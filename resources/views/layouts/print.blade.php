@@ -63,6 +63,7 @@
         $tagline = $site['brand_tagline'] ?? 'Petrol Pump & CNG Management System';
         $logoPath = $site['logo_path'] ?? null;
         $supportLine = trim(collect([$site['support_phone'] ?? null, $site['support_email'] ?? null])->filter()->implode(' • '));
+        $businessAddress = $site['business_address'] ?? null;
         $stationName = ($station ?? null)?->name ?? $user?->currentStation?->name;
     @endphp
 
@@ -99,6 +100,9 @@
                     @endif
                     @if ($supportLine)
                         <p class="text-[11px] text-slate-400">{{ $supportLine }}</p>
+                    @endif
+                    @if ($businessAddress)
+                        <p class="text-[11px] text-slate-400">{{ $businessAddress }}</p>
                     @endif
                 </div>
             </div>

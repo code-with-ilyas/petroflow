@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Manual & Meter Sales — PSO ERP')
+@section('title', 'Manual & Meter Sales — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     <div>

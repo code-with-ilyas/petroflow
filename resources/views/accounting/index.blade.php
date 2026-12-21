@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Double-Entry Accounting — PSO ERP')
+@section('title', 'Double-Entry Accounting — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     <div>
