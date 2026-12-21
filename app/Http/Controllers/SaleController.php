@@ -98,7 +98,9 @@ class SaleController extends Controller
             }
         }
 
-        DB::transaction(function () use ($validated, $request, $qty, $price, $total) {
+        $saleId = null;
+
+        DB::transaction(function () use ($validated, $request, $qty, $price, $total, &$saleId) {
             $product = Product::where('tenant_id', $request->user()->tenant_id)
                 ->lockForUpdate()
                 ->findOrFail($validated['product_id']);
@@ -155,9 +157,36 @@ class SaleController extends Controller
                 $sale->id,
                 $request->user()->id
             );
+
+            $saleId = $sale->id;
         });
 
-        return back()->with('status', 'Manual sale recorded, inventory & accounting updated.');
+        return back()
+            ->with('status', 'Manual sale recorded, inventory & accounting updated.')
+            ->with('receipt_id', $saleId);
+    }
+
+    public function receipt(Request $request, Sale $sale): View
+    {
+        if ((int) $sale->tenant_id !== (int) $request->user()->tenant_id) {
+            abort(403);
+        }
+
+        $this->authorizeStationId($request, $sale->station_id);
+
+        $sale->load(['product', 'station', 'customer', 'creator']);
+
+        $amountInWords = null;
+        if (class_exists(\NumberFormatter::class)) {
+            $formatter = new \NumberFormatter('en', \NumberFormatter::SPELLOUT);
+            $amountInWords = ucfirst($formatter->format((float) $sale->total_amount)) . ' Rupees Only';
+        }
+
+        return view('sales.receipt', [
+            'sale' => $sale,
+            'amountInWords' => $amountInWords,
+            'paper' => $request->query('paper') === 'thermal' ? 'thermal' : 'a4',
+        ]);
     }
 
     public function reverse(Request $request, Sale $sale): RedirectResponse

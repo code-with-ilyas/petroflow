@@ -154,6 +154,7 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/sales', [SaleController::class, 'index'])->middleware('permission:sales.view')->name('sales.index');
     Route::post('/sales', [SaleController::class, 'store'])->middleware('permission:sales.create')->name('sales.store');
     Route::post('/sales/{sale}/reverse', [SaleController::class, 'reverse'])->middleware('permission:sales.reverse')->name('sales.reverse');
+    Route::get('/sales/{sale}/receipt', [SaleController::class, 'receipt'])->middleware('permission:sales.view')->name('sales.receipt');
 
     // Drivers & Driver Trips
     Route::get('/drivers', [DriverController::class, 'index'])->middleware('permission:sales.view')->name('drivers.index');
