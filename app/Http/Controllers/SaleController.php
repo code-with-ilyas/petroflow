@@ -1,0 +1,215 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Concerns\ResolvesStationScope;
+use App\Models\Customer;
+use App\Models\FuelTank;
+use App\Models\JournalEntry;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Services\AccountingService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class SaleController extends Controller
+{
+    use ResolvesStationScope;
+
+    public function __construct(private readonly AccountingService $accounting)
+    {
+    }
+
+    public function index(Request $request): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $tenantId = $request->user()->tenant_id;
+
+        $products = Product::with('station')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('is_active', true)
+            ->get();
+
+        $customers = Customer::where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('is_active', true)
+            ->get();
+
+        $sales = Sale::with(['product', 'station', 'creator', 'customer'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->latest('sold_at')
+            ->paginate(15);
+
+        return view('sales.index', [
+            'products' => $products,
+            'customers' => $customers,
+            'sales' => $sales,
+            'stations' => $scope['stations'],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'customer_id' => ['nullable', 'integer'],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'unit_price' => ['required', 'numeric', 'min:0'],
+            'payment_method' => ['required', 'in:cash,card,bank_transfer,credit'],
+            'customer_name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $product = Product::where('tenant_id', $request->user()->tenant_id)
+            ->findOrFail($validated['product_id']);
+
+        $this->authorizeStationId($request, $product->station_id);
+
+        $qty = (float) $validated['quantity'];
+        $price = (float) $validated['unit_price'];
+        $total = round($qty * $price, 2);
+
+        if ($validated['payment_method'] === 'credit' && ! empty($validated['customer_id'])) {
+            $customerCheck = Customer::where('tenant_id', $product->tenant_id)
+                ->where('station_id', $product->station_id)
+                ->findOrFail($validated['customer_id']);
+
+            $newBalance = (float) $customerCheck->balance + $total;
+            if ((float) $customerCheck->credit_limit > 0 && $newBalance > (float) $customerCheck->credit_limit) {
+                $excess = $newBalance - (float) $customerCheck->credit_limit;
+
+                return back()->withInput()->with('limit_modal', [
+                    'title' => 'Credit Limit Exceeded',
+                    'message' => "This credit sale cannot be completed because {$customerCheck->name} has reached their assigned credit limit.",
+                    'details' => [
+                        'Customer' => $customerCheck->name,
+                        'Current Udhar' => 'Rs. ' . number_format((float) $customerCheck->balance, 2),
+                        'Credit Limit' => 'Rs. ' . number_format((float) $customerCheck->credit_limit, 2),
+                        'Requested Sale' => 'Rs. ' . number_format($total, 2),
+                        'Exceeded By' => 'Rs. ' . number_format($excess, 2),
+                    ],
+                    'action_label' => 'Update Limit / Receive Payment',
+                    'action_url' => route('customers.index'),
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($validated, $request, $qty, $price, $total) {
+            $product = Product::where('tenant_id', $request->user()->tenant_id)
+                ->lockForUpdate()
+                ->findOrFail($validated['product_id']);
+
+            $customer = null;
+            if ($validated['payment_method'] === 'credit' && ! empty($validated['customer_id'])) {
+                $customer = Customer::where('tenant_id', $product->tenant_id)
+                    ->where('station_id', $product->station_id)
+                    ->lockForUpdate()
+                    ->findOrFail($validated['customer_id']);
+
+                $customer->increment('balance', $total);
+            }
+
+            $sale = Sale::create([
+                'tenant_id' => $product->tenant_id,
+                'station_id' => $product->station_id,
+                'invoice_no' => 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
+                'sale_type' => 'manual',
+                'product_id' => $product->id,
+                'customer_id' => $customer?->id,
+                'quantity' => $qty,
+                'unit_price' => $price,
+                'total_amount' => $total,
+                'payment_method' => $validated['payment_method'],
+                'customer_name' => $customer?->name ?? ($validated['customer_name'] ?? null),
+                'status' => 'completed',
+                'sold_at' => now(),
+                'created_by' => $request->user()->id,
+            ]);
+
+            $product->decrement('current_stock', $qty);
+
+            $tank = FuelTank::where('product_id', $product->id)->lockForUpdate()->first();
+            if ($tank) {
+                $tank->decrement('current_stock', $qty);
+            }
+
+            $debitCode = match ($validated['payment_method']) {
+                'card', 'bank_transfer' => '1020',
+                'credit' => '1100',
+                default => '1010',
+            };
+
+            $this->accounting->postByAccountCodes(
+                $product->tenant_id,
+                $product->station_id,
+                now()->toDateString(),
+                "Sale {$sale->invoice_no} ({$product->name})",
+                $debitCode,
+                '4010',
+                $total,
+                Sale::class,
+                $sale->id,
+                $request->user()->id
+            );
+        });
+
+        return back()->with('status', 'Manual sale recorded, inventory & accounting updated.');
+    }
+
+    public function reverse(Request $request, Sale $sale): RedirectResponse
+    {
+        if ((int) $sale->tenant_id !== (int) $request->user()->tenant_id) {
+            abort(403);
+        }
+        $this->authorizeStationId($request, $sale->station_id);
+
+        $validated = $request->validate([
+            'reversal_reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        DB::transaction(function () use ($sale, $validated, $request) {
+            $lockedSale = Sale::lockForUpdate()->findOrFail($sale->id);
+
+            if ($lockedSale->status === 'reversed') {
+                abort(422, 'Sale is already reversed.');
+            }
+
+            $lockedSale->update([
+                'status' => 'reversed',
+                'reversed_by' => $request->user()->id,
+                'reversal_reason' => $validated['reversal_reason'],
+            ]);
+
+            if ($lockedSale->customer_id) {
+                $customer = Customer::lockForUpdate()->find($lockedSale->customer_id);
+                if ($customer) {
+                    $customer->decrement('balance', $lockedSale->total_amount);
+                }
+            }
+
+            $product = Product::lockForUpdate()->find($lockedSale->product_id);
+            if ($product) {
+                $product->increment('current_stock', $lockedSale->quantity);
+                $tank = FuelTank::where('product_id', $product->id)->lockForUpdate()->first();
+                if ($tank) {
+                    $tank->increment('current_stock', $lockedSale->quantity);
+                }
+            }
+
+            $entry = JournalEntry::where('reference_type', Sale::class)
+                ->where('reference_id', $lockedSale->id)
+                ->where('status', 'posted')
+                ->first();
+
+            if ($entry) {
+                $this->accounting->reverseEntry($entry, $request->user()->id);
+            }
+        });
+
+        return back()->with('status', "Sale {$sale->invoice_no} reversed and stock/accounting restored.");
+    }
+}

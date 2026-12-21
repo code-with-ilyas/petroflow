@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Dashboard — PSO Petrol Pump & CNG ERP')</title>
+    @php
+        $faviconSettings = \App\Models\SiteSetting::allAsMap(auth()->check() ? auth()->user()->tenant_id : null);
+        $faviconUrl = ! empty($faviconSettings['logo_path']) ? asset($faviconSettings['logo_path']) : asset('favicon.svg');
+    @endphp
+    <link rel="icon" href="{{ $faviconUrl }}">
+    <link rel="apple-touch-icon" href="{{ $faviconUrl }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    {{-- Mobile Slide-Over Sidebar --}}
+    <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden">
+        <div class="fixed inset-0 bg-navy-900/60 backdrop-blur-sm" onclick="document.getElementById('mobileDrawer').classList.add('hidden')"></div>
+        <div class="relative w-72 max-w-[85vw] h-full bg-navy-800 text-white p-4 overflow-y-auto shadow-2xl flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+                    @include('partials.logo', ['light' => true])
+                    <button type="button" onclick="document.getElementById('mobileDrawer').classList.add('hidden')" class="p-1.5 rounded-lg bg-white/10 text-white text-xs font-bold">✕</button>
+                </div>
+                <nav class="space-y-1 text-xs font-semibold">
+                    <a href="{{ route('home') }}" class="block px-3 py-2 rounded-xl text-slate-300 hover:bg-white/10">Home Page</a>
+                    @if (auth()->user()->isSuperAdmin())
+                        <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Super Admin</a>
+                        <a href="{{ route('admin.tenants.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Clients &amp; Subscriptions</a>
+                        <a href="{{ route('admin.settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Home Page Settings</a>
+                        <a href="{{ route('admin.themes.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Theme &amp; Colors</a>
+                    @else
+                        <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dashboard</a>
+                        @can('stock.view')
+                            <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
+                            <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
+                        @endcan
+                        @can('sales.view')
+                            <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>
+                            <a href="{{ route('sales.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Sales &amp; Billing</a>
+                            <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>
+                            <a href="{{ route('drivers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Drivers</a>
+                        @endcan
+                        @can('purchases.view')
+                            <a href="{{ route('purchases.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Purchases &amp; Suppliers</a>
+                        @endcan
+                        @can('sales.view')
+                            <a href="{{ route('customers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Customer Credit</a>
+                        @endcan
+                        @can('expenses.view')
+                            <a href="{{ route('finance.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash &amp; Bank Accounts</a>
+                            <a href="{{ route('expenses.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Expenses</a>
+                        @endcan
+                        @can('daily_closing.view')
+                            <a href="{{ route('closings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Shifts &amp; Daily Closing</a>
+                        @endcan
+                        @can('employees.view')
+                            <a href="{{ route('employees.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Employees &amp; Roles</a>
+                        @endcan
+                        @can('accounting.view')
+                            <a href="{{ route('accounting.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Double-Entry Accounting</a>
+                        @endcan
+                        @can('reports.view')
+                            <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Reports &amp; Export</a>
+                            <a href="{{ route('reports.stock') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Month-End Stock Report</a>
+                        @endcan
+                    @endif
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    @php
+        $dashTheme = \App\Models\SiteSetting::query()
+            ->where('tenant_id', auth()->user()->tenant_id)
+            ->where('key', 'like', 'theme_%')
+            ->pluck('value', 'key')
+            ->all();
+
+        $tp = $dashTheme['theme_primary'] ?? '#0b2545';
+        $tpd = $dashTheme['theme_primary_dark'] ?? '#081c36';
+        $tpl = $dashTheme['theme_primary_light'] ?? '#10345e';
+        $ta = $dashTheme['theme_accent'] ?? '#00a859';
+        $tah = $dashTheme['theme_accent_hover'] ?? '#00914d';
+        $ts = $dashTheme['theme_surface'] ?? '#f4f7fa';
+        $tc = $dashTheme['theme_card'] ?? '#ffffff';
+        $tth = $dashTheme['theme_table_header'] ?? '#f8fafc';
+        $tt = $dashTheme['theme_text'] ?? '#0f2942';
+    @endphp
+    <style>
+        :root {
+            --theme-primary: {{ $tp }};
+            --theme-primary-dark: {{ $tpd }};
+            --theme-primary-light: {{ $tpl }};
+            --theme-accent: {{ $ta }};
+            --theme-accent-hover: {{ $tah }};
+            --theme-surface: {{ $ts }};
+            --theme-card: {{ $tc }};
+            --theme-table-header: {{ $tth }};
+            --theme-text: {{ $tt }};
+        }
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background-color: var(--theme-surface); color: var(--theme-text); }
+        .card-shadow { box-shadow: 0 4px 20px rgba(11, 37, 69, 0.06); background-color: var(--theme-card); }
+        table thead tr { background-color: var(--theme-table-header); }
+        table thead th { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        navy: { 900: '{{ $tpd }}', 800: '{{ $tp }}', 700: '{{ $tpl }}', 600: '{{ $tpl }}' },
+                        emerald: { 500: '{{ $ta }}', 600: '{{ $tah }}', 400: '{{ $ta }}' },
+                        surface: '{{ $ts }}',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex bg-surface text-slate-800 antialiased">
+    {{-- Deep Navy Fixed Sidebar --}}
+    <aside class="hidden lg:flex lg:flex-col w-[264px] lg:h-screen lg:overflow-y-auto bg-gradient-to-b from-navy-800 to-navy-900 text-white shrink-0 justify-between border-r border-navy-900/50">
+        <div class="min-w-0">
+            <div class="px-4 py-3.5 min-h-[4rem] flex items-center border-b border-white/10 bg-navy-900/40">
+                @include('partials.logo', ['light' => true])
+            </div>
+
+            <nav class="p-3.5 space-y-1 text-[13px] font-medium">
+                <a href="{{ route('home') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white transition-all">
+                    <x-icon name="home" />
+                    <span>Home Page</span>
+                </a>
+                @if (auth()->user()->isSuperAdmin())
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <x-icon name="shield" />
+                        <span>Super Admin</span>
+                    </a>
+                    <a href="{{ route('admin.tenants.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.tenants.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <x-icon name="clients" />
+                        <span>Clients &amp; Subscriptions</span>
+                    </a>
+                    <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.settings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <x-icon name="settings" />
+                        <span>Home Page Settings</span>
+                    </a>
+                    <a href="{{ route('admin.themes.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.themes.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <x-icon name="palette" />
+                        <span>Theme &amp; Colors</span>
+                    </a>
+                @else
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('dashboard') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <x-icon name="dashboard" />
+                        <span>Dashboard</span>
+                    </a>
+
+                    @canany(['stock.view', 'sales.view'])
+                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Fuel &amp; Sales</div>
+                    @endcanany
+                    @can('stock.view')
+                        <a href="{{ route('products.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('products.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="fuel" />
+                            <span>Products &amp; Prices</span>
+                        </a>
+                        <a href="{{ route('tanks.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('tanks.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="tank" />
+                            <span>Tanks &amp; Dip Stock</span>
+                        </a>
+                    @endcan
+                    @can('sales.view')
+                        <a href="{{ route('meters.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('meters.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="meter" />
+                            <span>Meters &amp; CNG</span>
+                        </a>
+                        <a href="{{ route('sales.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('sales.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="sales" />
+                            <span>Sales &amp; Billing</span>
+                        </a>
+                        <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('trips.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="truck" />
+                            <span>Driver Trips</span>
+                        </a>
+                        <a href="{{ route('drivers.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('drivers.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="employees" />
+                            <span>Drivers</span>
+                        </a>
+                    @endcan
+
+                    @canany(['purchases.view', 'sales.view', 'expenses.view', 'daily_closing.view', 'employees.view'])
+                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Finance &amp; Closing</div>
+                    @endcanany
+                    @can('purchases.view')
+                        <a href="{{ route('purchases.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('purchases.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="purchase" />
+                            <span>Purchases &amp; Suppliers</span>
+                        </a>
+                    @endcan
+                    @can('sales.view')
+                        <a href="{{ route('customers.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('customers.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="credit" />
+                            <span>Customer Credit</span>
+                        </a>
+                    @endcan
+                    @can('expenses.view')
+                        <a href="{{ route('finance.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('finance.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="wallet" />
+                            <span>Cash &amp; Bank Accounts</span>
+                        </a>
+                        <a href="{{ route('expenses.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('expenses.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="expense" />
+                            <span>Expenses</span>
+                        </a>
+                    @endcan
+                    @can('daily_closing.view')
+                        <a href="{{ route('closings.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('closings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="closing" />
+                            <span>Shifts &amp; Daily Closing</span>
+                        </a>
+                    @endcan
+                    @can('employees.view')
+                        <a href="{{ route('employees.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('employees.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="employees" />
+                            <span>Employees &amp; Roles</span>
+                        </a>
+                    @endcan
+
+                    @canany(['accounting.view', 'reports.view'])
+                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Accounting &amp; Reports</div>
+                    @endcanany
+                    @can('accounting.view')
+                        <a href="{{ route('accounting.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="accounting" />
+                            <span>Double-Entry Accounting</span>
+                        </a>
+                    @endcan
+                    @can('reports.view')
+                        <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('reports.index') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="reports" />
+                            <span>Reports &amp; Export</span>
+                        </a>
+                        <a href="{{ route('reports.stock') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('reports.stock*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="tank" />
+                            <span>Month-End Stock Report</span>
+                        </a>
+                    @endcan
+                @endif
+            </nav>
+        </div>
+
+        @php
+            $dashSite = \App\Models\SiteSetting::allAsMap(auth()->user()->tenant_id);
+            $sidebarImg = $dashSite['sidebar_card_image'] ?? ($dashSite['logo_path'] ?? null);
+        @endphp
+        <div class="p-4">
+            <div class="rounded-2xl overflow-hidden relative bg-navy-900 border border-white/10 p-4">
+                @if ($sidebarImg)
+                    <img src="{{ asset($sidebarImg) }}" alt="Brand" class="w-9 h-9 rounded-xl object-cover mb-2.5 border border-white/15 shadow-sm">
+                @endif
+                <div class="text-xs font-bold text-white">{{ $dashSite['sidebar_card_title'] ?? 'Fueling a' }}</div>
+                <div class="text-sm font-extrabold text-emerald-400">{{ $dashSite['sidebar_card_highlight'] ?? 'Better Tomorrow' }}</div>
+                <div class="mt-2 text-[10px] text-slate-400 truncate">
+                    {{ ! empty($dashSite['sidebar_card_subtitle']) ? $dashSite['sidebar_card_subtitle'] : (auth()->user()->isSuperAdmin() ? 'Platform Control Center' : (auth()->user()->tenant->name ?? 'PSO ERP')) }}
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    {{-- Main Column (Locked Header + Independent Scrollable Content) --}}
+    <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
+        {{-- Premium Top Header --}}
+        <header class="shrink-0 min-h-[68px] bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03] px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" onclick="document.getElementById('mobileDrawer').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-surface border border-slate-200 text-navy-800 hover:bg-slate-100 shrink-0" aria-label="Menu">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <a href="{{ route('home') }}" class="lg:hidden font-extrabold text-navy-800 text-sm shrink-0">PSO <span class="text-emerald-500">ERP</span></a>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="text-sm sm:text-base font-extrabold text-navy-800 tracking-tight truncate">
+                            {{ $dashSite['footer_title'] ?? 'Petrol Pump & CNG Management System' }}
+                        </h1>
+                        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10px] font-bold text-emerald-700 shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Live
+                        </span>
+                    </div>
+                    <p class="hidden sm:block text-[11px] font-medium text-slate-400 truncate">
+                        {{ auth()->user()->isSuperAdmin() ? 'SaaS Super Admin Console' : (auth()->user()->tenant->name ?? 'Station Operations') }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+                {{-- Multi-Pump Station Switcher OR Single Pump Badge --}}
+                @if (! auth()->user()->isSuperAdmin() && auth()->user()->tenant)
+                    @php
+                        $headerTenant = auth()->user()->tenant;
+                        $headerStations = auth()->user()->accessibleStations();
+                        $selectedId = session('selected_station_id', 'all');
+                    @endphp
+
+                    @if ($headerTenant->isMultiPump() && $headerStations->count() > 1)
+                        <form method="POST" action="{{ route('stations.switch') }}" class="flex items-center">
+                            @csrf
+                            <select name="station_id" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-surface text-xs font-bold text-navy-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                                @if (auth()->user()->isBusinessOwner())
+                                    <option value="all" {{ $selectedId === 'all' ? 'selected' : '' }}>All Branches ({{ $headerStations->count() }})</option>
+                                @endif
+                                @foreach ($headerStations as $st)
+                                    <option value="{{ $st->id }}" {{ (string) $selectedId === (string) $st->id ? 'selected' : '' }}>
+                                        {{ $st->name }} ({{ $st->code }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @elseif ($headerStations->first())
+                        <span class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-surface border border-slate-200/80 text-xs font-bold text-navy-800">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            {{ $headerStations->first()->name }}
+                        </span>
+                    @endif
+                @endif
+
+                {{-- Pro User Profile Dropdown --}}
+                <div class="relative pl-3 border-l border-slate-200/80" id="userDropdownWrapper">
+                    <button type="button" onclick="toggleUserDropdown()" class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-surface border border-transparent hover:border-slate-200/80 transition-all focus:outline-none">
+                        @if (auth()->user()->profile_photo)
+                            <img src="{{ asset(auth()->user()->profile_photo) }}" alt="{{ auth()->user()->name }}" class="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-500/25">
+                        @else
+                            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-navy-800 to-navy-700 text-white text-xs font-extrabold flex items-center justify-center ring-2 ring-emerald-500/20">
+                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            </div>
+                        @endif
+                        <div class="hidden sm:block text-left leading-tight">
+                            <div class="text-xs font-bold text-navy-800">{{ auth()->user()->name }}</div>
+                            <div class="text-[10px] font-semibold text-emerald-600">{{ auth()->user()->getRoleNames()->first() ?? 'User' }}</div>
+                        </div>
+                        <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <div id="userDropdownMenu" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50">
+                        <div class="px-4 py-2.5 border-b border-slate-100">
+                            <div class="text-xs font-extrabold text-navy-800 truncate">{{ auth()->user()->name }}</div>
+                            <div class="text-[11px] text-slate-500 truncate">{{ auth()->user()->email }}</div>
+                        </div>
+
+                        <div class="py-1 text-xs font-semibold text-slate-700">
+                            <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface hover:text-navy-800">
+                                <x-icon name="user" class="w-4 h-4 text-slate-400" />
+                                <span>My Profile &amp; Photo</span>
+                            </a>
+                            <a href="{{ auth()->user()->isSuperAdmin() ? route('admin.dashboard') : route('dashboard') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface hover:text-navy-800">
+                                <x-icon name="dashboard" class="w-4 h-4 text-slate-400" />
+                                <span>Dashboard</span>
+                            </a>
+                            <a href="{{ route('home') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface hover:text-navy-800">
+                                <x-icon name="home" class="w-4 h-4 text-slate-400" />
+                                <span>Public Home Page</span>
+                            </a>
+                            @if (auth()->user()->isSuperAdmin())
+                                <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface text-emerald-700">
+                                    <x-icon name="settings" class="w-4 h-4" />
+                                    <span>Home Page Settings</span>
+                                </a>
+                                <a href="{{ route('admin.themes.index') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface text-navy-800">
+                                    <x-icon name="palette" class="w-4 h-4" />
+                                    <span>Theme &amp; Colors</span>
+                                </a>
+                            @endif
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-1 mt-1">
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50">
+                                    <x-icon name="logout" class="w-4 h-4" />
+                                    <span>Sign Out</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        {{-- Page Body (Scrollable Area) --}}
+        <main class="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
+            @if (session('status'))
+                <div class="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium">
+                    {{ session('status') }}
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-medium space-y-0.5">
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
+
+        {{-- Footer Status Bar --}}
+        <footer class="bg-white border-t border-slate-200 px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>
+                <span class="font-semibold text-navy-800">{{ $dashSite['footer_title'] ?? 'PSO Petrol Pump & CNG Management System' }}</span>
+                <span class="mx-2 text-slate-300">|</span>
+                <span>Powered by <strong class="text-slate-700">Laravel 12</strong></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span>{{ ! empty($dashSite['app_version']) ? $dashSite['app_version'] : 'Version 1.0.0' }}</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-600">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> {{ ! empty($dashSite['system_status']) ? $dashSite['system_status'] : 'System Online' }}
+                </span>
+            </div>
+        </footer>
+    </div>
+
+    {{-- Global Pro Limit / Alert Modal --}}
+    @if (session('limit_modal'))
+        @php $lm = session('limit_modal'); @endphp
+        <div id="limitAlertModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-navy-900/60 backdrop-blur-sm">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden animate-[fadeIn_0.18s_ease-out]">
+                <div class="bg-gradient-to-r from-amber-500 to-red-500 px-6 py-4 text-white flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-extrabold text-sm">!</div>
+                        <h3 class="text-base font-extrabold tracking-tight">{{ $lm['title'] ?? 'Limit Reached' }}</h3>
+                    </div>
+                    <button type="button" onclick="document.getElementById('limitAlertModal').remove()" class="text-white/80 hover:text-white font-bold text-lg leading-none">×</button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <p class="text-sm text-slate-600 leading-relaxed">{{ $lm['message'] ?? '' }}</p>
+
+                    @if (! empty($lm['details']))
+                        <div class="rounded-2xl bg-surface border border-slate-200/80 p-4 space-y-2 text-xs">
+                            @foreach ($lm['details'] as $label => $value)
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-500 font-semibold">{{ $label }}</span>
+                                    <span class="font-extrabold text-navy-800">{{ $value }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <div class="flex items-center justify-end gap-2.5 pt-2">
+                        @if (! empty($lm['action_url']) && ! empty($lm['action_label']))
+                            <a href="{{ $lm['action_url'] }}" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">
+                                {{ $lm['action_label'] }}
+                            </a>
+                        @endif
+                        <button type="button" onclick="document.getElementById('limitAlertModal').remove()" class="px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">
+                            Understood
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Mobile Slide-Over Sidebar --}}
+    <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden">
+        <div class="fixed inset-0 bg-navy-900/60 backdrop-blur-sm" onclick="document.getElementById('mobileDrawer').classList.add('hidden')"></div>
+        <div class="relative w-72 max-w-[85vw] h-full bg-navy-800 text-white p-4 overflow-y-auto shadow-2xl flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+                    @include('partials.logo', ['light' => true])
+                    <button type="button" onclick="document.getElementById('mobileDrawer').classList.add('hidden')" class="p-1.5 rounded-lg bg-white/10 text-white text-xs font-bold">✕</button>
+                </div>
+                <nav class="space-y-1 text-xs font-semibold">
+                    <a href="{{ route('home') }}" class="block px-3 py-2 rounded-xl text-slate-300 hover:bg-white/10">Home Page</a>
+                    @if (auth()->user()->isSuperAdmin())
+                        <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Super Admin</a>
+                        <a href="{{ route('admin.tenants.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Clients &amp; Subscriptions</a>
+                        <a href="{{ route('admin.settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Home Page Settings</a>
+                        <a href="{{ route('admin.themes.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Theme &amp; Colors</a>
+                    @else
+                        <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dashboard</a>
+                        @can('stock.view')
+                            <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
+                            <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
+                        @endcan
+                        @can('sales.view')
+                            <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>
+                            <a href="{{ route('sales.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Sales &amp; Billing</a>
+                            <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>
+                            <a href="{{ route('drivers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Drivers</a>
+                        @endcan
+                        @can('purchases.view')
+                            <a href="{{ route('purchases.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Purchases &amp; Suppliers</a>
+                        @endcan
+                        @can('sales.view')
+                            <a href="{{ route('customers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Customer Credit</a>
+                        @endcan
+                        @can('expenses.view')
+                            <a href="{{ route('finance.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash &amp; Bank Accounts</a>
+                            <a href="{{ route('expenses.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Expenses</a>
+                        @endcan
+                        @can('daily_closing.view')
+                            <a href="{{ route('closings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Shifts &amp; Daily Closing</a>
+                        @endcan
+                        @can('employees.view')
+                            <a href="{{ route('employees.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Employees &amp; Roles</a>
+                        @endcan
+                        @can('accounting.view')
+                            <a href="{{ route('accounting.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Double-Entry Accounting</a>
+                        @endcan
+                        @can('reports.view')
+                            <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Reports &amp; Export</a>
+                            <a href="{{ route('reports.stock') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Month-End Stock Report</a>
+                        @endcan
+                    @endif
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleUserDropdown() {
+            const menu = document.getElementById('userDropdownMenu');
+            if (menu) {
+                menu.classList.toggle('hidden');
+            }
+        }
+        document.addEventListener('click', function (event) {
+            const wrapper = document.getElementById('userDropdownWrapper');
+            const menu = document.getElementById('userDropdownMenu');
+            if (wrapper && menu && !wrapper.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                const menu = document.getElementById('userDropdownMenu');
+                if (menu) menu.classList.add('hidden');
+                document.querySelectorAll('.pro-select-panel').forEach(p => p.classList.add('hidden'));
+            }
+        });
+
+        (function initProSearchableDropdowns() {
+            function enhanceSelect(select) {
+                if (select.dataset.proSelectInit === '1') return;
+                select.dataset.proSelectInit = '1';
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'relative pro-select-wrapper w-full';
+                if (select.classList.contains('w-auto')) {
+                    wrapper.classList.remove('w-full');
+                }
+
+                select.parentNode.insertBefore(wrapper, select);
+                wrapper.appendChild(select);
+
+                // Keep select focusable for native HTML5 validation while visually hidden
+                select.style.position = 'absolute';
+                select.style.opacity = '0';
+                select.style.pointerEvents = 'none';
+                select.style.width = '1px';
+                select.style.height = '1px';
+                select.tabIndex = -1;
+
+                const trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'pro-select-trigger w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-left text-xs font-medium text-navy-800 hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'truncate';
+
+                const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                chevron.setAttribute('class', 'w-3.5 h-3.5 text-slate-400 shrink-0');
+                chevron.setAttribute('fill', 'none');
+                chevron.setAttribute('viewBox', '0 0 24 24');
+                chevron.setAttribute('stroke', 'currentColor');
+                chevron.setAttribute('stroke-width', '2.2');
+                chevron.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>';
+
+                trigger.appendChild(labelSpan);
+                trigger.appendChild(chevron);
+                wrapper.appendChild(trigger);
+
+                const panel = document.createElement('div');
+                panel.className = 'pro-select-panel hidden absolute left-0 right-0 mt-1.5 z-50 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden min-w-[210px]';
+
+                const searchWrap = document.createElement('div');
+                searchWrap.className = 'p-2 border-b border-slate-100 bg-slate-50/80';
+
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.placeholder = 'Search...';
+                searchInput.className = 'w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-navy-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500';
+                searchWrap.appendChild(searchInput);
+
+                const list = document.createElement('div');
+                list.className = 'max-h-56 overflow-y-auto py-1 text-xs';
+
+                panel.appendChild(searchWrap);
+                panel.appendChild(list);
+                wrapper.appendChild(panel);
+
+                function syncTriggerLabel() {
+                    const selected = select.options[select.selectedIndex];
+                    labelSpan.textContent = selected ? selected.text : 'Select...';
+                }
+
+                function renderOptions(filterText = '') {
+                    list.innerHTML = '';
+                    const q = filterText.trim().toLowerCase();
+                    let visibleCount = 0;
+
+                    Array.from(select.options).forEach((opt) => {
+                        if (opt.hidden || opt.style.display === 'none') return;
+                        if (q && !opt.text.toLowerCase().includes(q)) return;
+
+                        visibleCount++;
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        const isSelected = opt.value === select.value;
+                        item.className = 'w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors ' +
+                            (isSelected ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-slate-700 hover:bg-slate-50');
+                        item.textContent = opt.text;
+                        if (opt.disabled) {
+                            item.disabled = true;
+                            item.className += ' opacity-50 cursor-not-allowed';
+                        } else {
+                            item.addEventListener('click', function () {
+                                select.value = opt.value;
+                                syncTriggerLabel();
+                                panel.classList.add('hidden');
+                                select.dispatchEvent(new Event('change', { bubbles: true }));
+                            });
+                        }
+                        list.appendChild(item);
+                    });
+
+                    if (visibleCount === 0) {
+                        const empty = document.createElement('div');
+                        empty.className = 'px-3 py-2.5 text-center text-slate-400 text-xs';
+                        empty.textContent = 'No matching options';
+                        list.appendChild(empty);
+                    }
+                }
+
+                trigger.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const wasHidden = panel.classList.contains('hidden');
+                    document.querySelectorAll('.pro-select-panel').forEach(p => p.classList.add('hidden'));
+                    if (wasHidden) {
+                        searchInput.value = '';
+                        renderOptions('');
+                        panel.classList.remove('hidden');
+                        setTimeout(() => searchInput.focus(), 10);
+                    }
+                });
+
+                searchInput.addEventListener('input', function () {
+                    renderOptions(this.value);
+                });
+
+                searchInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const firstBtn = list.querySelector('button:not([disabled])');
+                        if (firstBtn) firstBtn.click();
+                    }
+                });
+
+                panel.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                });
+
+                select.addEventListener('change', syncTriggerLabel);
+                syncTriggerLabel();
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('select:not([multiple]):not([data-no-search])').forEach(enhanceSelect);
+            });
+
+            document.addEventListener('click', function () {
+                document.querySelectorAll('.pro-select-panel').forEach(p => p.classList.add('hidden'));
+            });
+        })();
+    </script>
+</body>
+</html>

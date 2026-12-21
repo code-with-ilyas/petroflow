@@ -1,0 +1,151 @@
+@extends('layouts.dashboard')
+
+@section('title', 'Clients & Subscriptions — Super Admin')
+
+@section('content')
+    <div>
+        <h2 class="text-2xl font-extrabold text-navy-800">Clients &amp; Subscriptions</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Create Single Pump or Multiple Pump clients, set station limits, and manage subscriptions.</p>
+    </div>
+
+    {{-- Create New Client Form --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 sm:p-6">
+        <h3 class="text-base font-extrabold text-navy-800 mb-4">Create New Client Tenant</h3>
+        <form method="POST" action="{{ route('admin.tenants.store') }}" enctype="multipart/form-data" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+            @csrf
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Company Name</label>
+                <input type="text" name="name" required placeholder="XYZ Petroleum" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Owner Name</label>
+                <input type="text" name="owner_name" required placeholder="Ahmed Khan" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Owner Email</label>
+                <input type="email" name="email" required placeholder="owner@xyz.com" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Password</label>
+                <input type="password" name="password" required placeholder="Min 8 chars" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Pump Mode</label>
+                <select name="pump_mode" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    <option value="single">Single Pump (1 Station)</option>
+                    <option value="multiple">Multiple Pumps</option>
+                </select>
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Station Limit (blank = Unlimited)</label>
+                <input type="number" name="station_limit" min="1" placeholder="e.g. 3" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Initial Station Name</label>
+                <input type="text" name="station_name" required placeholder="Main Station" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Station Code</label>
+                <input type="text" name="station_code" required placeholder="XYZ-01" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Subscription Type</label>
+                <select name="billing_type" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    <option value="lifetime">Lifetime Subscription</option>
+                    <option value="expiring">Expiring (Annual + 7-Day Grace)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Plan Amount (Rs.)</label>
+                <input type="number" name="plan_amount" value="150000" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div class="flex items-center gap-4 pt-4">
+                <label class="inline-flex items-center gap-1.5 font-bold text-navy-800">
+                    <input type="checkbox" name="has_petrol" value="1" checked class="rounded border-slate-300 text-emerald-500"> Petrol
+                </label>
+                <label class="inline-flex items-center gap-1.5 font-bold text-navy-800">
+                    <input type="checkbox" name="has_diesel" value="1" class="rounded border-slate-300 text-emerald-500"> Diesel
+                </label>
+                <label class="inline-flex items-center gap-1.5 font-bold text-navy-800">
+                    <input type="checkbox" name="has_cng" value="1" class="rounded border-slate-300 text-emerald-500"> CNG
+                </label>
+            </div>
+            <div>
+                <label class="block font-bold text-navy-800 mb-1">Owner Photo (Optional)</label>
+                <input type="file" name="profile_photo" accept="image/*" class="w-full text-xs text-slate-600">
+            </div>
+            <div class="flex items-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm">
+                    Create Client &amp; Station
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {{-- Client List --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                    <th class="pb-2.5 font-bold">Client</th>
+                    <th class="pb-2.5 font-bold">Mode &amp; Limit</th>
+                    <th class="pb-2.5 font-bold">Subscription</th>
+                    <th class="pb-2.5 font-bold">Status</th>
+                    <th class="pb-2.5 font-bold text-right">Controls</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach ($tenants as $t)
+                    <tr>
+                        <td class="py-3">
+                            <div class="font-bold text-navy-800">{{ $t->name }}</div>
+                            <div class="text-xs text-slate-500">{{ $t->owner_name }} • {{ $t->email }}</div>
+                        </td>
+                        <td class="py-3">
+                            <form method="POST" action="{{ route('admin.tenants.limit', $t) }}" class="flex items-center gap-1.5">
+                                @csrf
+                                <select name="pump_mode" class="px-2 py-1 rounded-lg border border-slate-200 text-xs">
+                                    <option value="single" {{ $t->pump_mode === 'single' ? 'selected' : '' }}>Single</option>
+                                    <option value="multiple" {{ $t->pump_mode === 'multiple' ? 'selected' : '' }}>Multiple</option>
+                                </select>
+                                <input type="number" name="station_limit" value="{{ $t->station_limit }}" placeholder="∞" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs">
+                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 text-white text-[11px] font-bold">Save</button>
+                            </form>
+                            <div class="text-[11px] text-slate-400 mt-1">Used: {{ $t->stations->count() }}</div>
+                            @if ($t->canAddStation())
+                                <form method="POST" action="{{ route('admin.tenants.stations.store', $t) }}" class="mt-2 flex items-center gap-1">
+                                    @csrf
+                                    <input type="text" name="name" required placeholder="Branch Name" class="w-24 px-2 py-1 rounded-lg border border-slate-200 text-[11px]">
+                                    <input type="text" name="code" required placeholder="Code" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-[11px]">
+                                    <button type="submit" class="px-2 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-bold">+ Station</button>
+                                </form>
+                            @endif
+                        </td>
+                        <td class="py-3 text-xs">
+                            <div class="font-semibold text-navy-800">{{ $t->latestSubscription?->plan_name ?? 'None' }}</div>
+                            <form method="POST" action="{{ route('admin.tenants.renew', $t) }}" class="mt-1 flex items-center gap-1">
+                                @csrf
+                                <input type="hidden" name="billing_type" value="lifetime">
+                                <button type="submit" class="text-[11px] font-bold text-emerald-600 hover:underline">Set Lifetime</button>
+                            </form>
+                        </td>
+                        <td class="py-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $t->isActive() ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">
+                                {{ ucfirst($t->status) }}
+                            </span>
+                        </td>
+                        <td class="py-3 text-right">
+                            <form method="POST" action="{{ route('admin.tenants.toggle', $t) }}">
+                                @csrf
+                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold {{ $t->isActive() ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                    {{ $t->isActive() ? 'Suspend' : 'Activate' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <div class="mt-4">{{ $tenants->links() }}</div>
+    </div>
+@endsection

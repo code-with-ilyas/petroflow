@@ -1,0 +1,219 @@
+<?php
+
+use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\Admin\SiteSettingController;
+use App\Http\Controllers\Admin\SuperAdminDashboardController;
+use App\Http\Controllers\Admin\TenantManagementController;
+use App\Http\Controllers\Admin\ThemeController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DriverController;
+use App\Http\Controllers\DriverTripController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\MeterReadingController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SaleController;
+use App\Http\Controllers\ShiftClosingController;
+use App\Http\Controllers\StationController;
+use App\Http\Controllers\TankController;
+use App\Models\Expense;
+use App\Models\FuelTank;
+use App\Models\Purchase;
+use App\Models\Sale;
+use App\Models\SiteSetting;
+use App\Models\Station;
+use App\Models\Tenant;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function (Request $request) {
+    $clientSlug = $request->query('client');
+    $brandTenantId = null;
+
+    if ($clientSlug) {
+        $brandTenantId = Tenant::where('slug', $clientSlug)->value('id');
+    } elseif ($request->user() && $request->user()->tenant_id) {
+        $brandTenantId = $request->user()->tenant_id;
+    }
+
+    $site = $brandTenantId ? SiteSetting::allAsMap($brandTenantId) : [];
+
+    $salesQuery = Sale::where('status', 'completed')
+        ->when($brandTenantId, fn ($q) => $q->where('tenant_id', $brandTenantId));
+
+    $totalSales = (float) (clone $salesQuery)->sum('total_amount');
+    $todaySales = (float) (clone $salesQuery)->whereDate('sold_at', today())->sum('total_amount');
+    $cngSales = (float) (clone $salesQuery)
+        ->whereHas('product', fn ($q) => $q->where('category', 'cng'))
+        ->sum('total_amount');
+
+    $totalPurchases = (float) Purchase::where('status', 'completed')
+        ->when($brandTenantId, fn ($q) => $q->where('tenant_id', $brandTenantId))
+        ->sum('total_amount');
+
+    $totalExpenses = (float) Expense::when($brandTenantId, fn ($q) => $q->where('tenant_id', $brandTenantId))
+        ->sum('amount');
+
+    $netProfit = $totalSales - $totalPurchases - $totalExpenses;
+
+    $tanks = FuelTank::with('product')
+        ->when($brandTenantId, fn ($q) => $q->where('tenant_id', $brandTenantId))
+        ->get();
+
+    $calcStock = function (string $category) use ($tanks): array {
+        $filtered = $tanks->filter(fn ($t) => $t->product && $t->product->category === $category);
+        $stock = (float) $filtered->sum('current_stock');
+        $cap = (float) $filtered->sum('capacity');
+        $pct = $cap > 0 ? (int) min(100, max(0, round(($stock / $cap) * 100))) : 0;
+
+        return ['stock' => $stock, 'pct' => $pct];
+    };
+
+    $activeStationsCount = Station::where('is_active', true)
+        ->when($brandTenantId, fn ($q) => $q->where('tenant_id', $brandTenantId))
+        ->count();
+
+    $liveStats = [
+        'total_sales' => $totalSales,
+        'today_sales' => $todaySales,
+        'cng_sales' => $cngSales,
+        'total_purchases' => $totalPurchases,
+        'net_profit' => $netProfit,
+        'stations_count' => $activeStationsCount,
+        'petrol' => $calcStock('petrol'),
+        'diesel' => $calcStock('diesel'),
+        'cng' => $calcStock('cng'),
+    ];
+
+    return view('home', compact('site', 'brandTenantId', 'liveStats'));
+})->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+// User Profile & Password (All authenticated users)
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+});
+
+// Super Admin Routes
+Route::middleware(['auth', 'role:Super Admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/tenants', [TenantManagementController::class, 'index'])->name('tenants.index');
+        Route::post('/tenants', [TenantManagementController::class, 'store'])->name('tenants.store');
+        Route::post('/tenants/{tenant}/toggle', [TenantManagementController::class, 'toggleStatus'])->name('tenants.toggle');
+        Route::post('/tenants/{tenant}/limit', [TenantManagementController::class, 'updateLimit'])->name('tenants.limit');
+        Route::post('/tenants/{tenant}/renew', [TenantManagementController::class, 'renewSubscription'])->name('tenants.renew');
+        Route::post('/tenants/{tenant}/stations', [TenantManagementController::class, 'storeStation'])->name('tenants.stations.store');
+        Route::get('/backup', [SuperAdminDashboardController::class, 'downloadBackup'])->name('backup');
+        Route::get('/settings', [SiteSettingController::class, 'index'])->name('settings.index');
+        Route::post('/settings', [SiteSettingController::class, 'update'])->name('settings.update');
+        Route::get('/themes', [ThemeController::class, 'index'])->name('themes.index');
+        Route::post('/themes', [ThemeController::class, 'update'])->name('themes.update');
+        Route::post('/themes/reset', [ThemeController::class, 'reset'])->name('themes.reset');
+    });
+
+// Tenant Owner & Station Staff Routes (Protected by Tenant, Station, and Spatie Permission middleware)
+Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('/stations/switch', [StationController::class, 'switchStation'])->name('stations.switch');
+
+    // Products & Tanks
+    Route::get('/products', [ProductController::class, 'index'])->middleware('permission:stock.view')->name('products.index');
+    Route::post('/products', [ProductController::class, 'store'])->middleware('permission:stock.manage')->name('products.store');
+    Route::post('/products/{product}/price', [ProductController::class, 'updatePrice'])->middleware('permission:stock.manage')->name('products.price');
+
+    Route::get('/tanks', [TankController::class, 'index'])->middleware('permission:stock.view')->name('tanks.index');
+    Route::post('/tanks', [TankController::class, 'store'])->middleware('permission:stock.manage')->name('tanks.store');
+    Route::post('/tanks/dip', [TankController::class, 'recordDip'])->middleware('permission:stock.manage')->name('tanks.dip');
+
+    // Meters, CNG & Sales
+    Route::get('/meters', [MeterReadingController::class, 'index'])->middleware('permission:sales.view')->name('meters.index');
+    Route::post('/meters/reading', [MeterReadingController::class, 'storeReading'])->middleware('permission:sales.create')->name('meters.reading');
+    Route::post('/meters/cng', [MeterReadingController::class, 'storeCngReading'])->middleware('permission:sales.create')->name('meters.cng');
+
+    Route::get('/sales', [SaleController::class, 'index'])->middleware('permission:sales.view')->name('sales.index');
+    Route::post('/sales', [SaleController::class, 'store'])->middleware('permission:sales.create')->name('sales.store');
+    Route::post('/sales/{sale}/reverse', [SaleController::class, 'reverse'])->middleware('permission:sales.reverse')->name('sales.reverse');
+
+    // Drivers & Driver Trips
+    Route::get('/drivers', [DriverController::class, 'index'])->middleware('permission:sales.view')->name('drivers.index');
+    Route::post('/drivers', [DriverController::class, 'store'])->middleware('permission:sales.create')->name('drivers.store');
+    Route::get('/drivers/{driver}/edit', [DriverController::class, 'edit'])->middleware('permission:sales.create')->name('drivers.edit');
+    Route::post('/drivers/{driver}/update', [DriverController::class, 'update'])->middleware('permission:sales.create')->name('drivers.update');
+    Route::post('/drivers/{driver}/toggle', [DriverController::class, 'toggleStatus'])->middleware('permission:sales.create')->name('drivers.toggle');
+
+    Route::get('/trips', [DriverTripController::class, 'index'])->middleware('permission:sales.view')->name('trips.index');
+    Route::post('/trips', [DriverTripController::class, 'store'])->middleware('permission:sales.create')->name('trips.store');
+    Route::post('/trips/{trip}/status', [DriverTripController::class, 'updateStatus'])->middleware('permission:sales.create')->name('trips.status');
+    Route::get('/trips/{trip}/print', [DriverTripController::class, 'printSlip'])->middleware('permission:sales.view')->name('trips.print');
+
+    // Purchases & Customers
+    Route::get('/purchases', [PurchaseController::class, 'index'])->middleware('permission:purchases.view')->name('purchases.index');
+    Route::post('/purchases/suppliers', [PurchaseController::class, 'storeSupplier'])->middleware('permission:purchases.create')->name('purchases.suppliers.store');
+    Route::post('/purchases', [PurchaseController::class, 'storePurchase'])->middleware('permission:purchases.create')->name('purchases.store');
+    Route::post('/purchases/pay', [PurchaseController::class, 'paySupplier'])->middleware('permission:purchases.create')->name('purchases.pay');
+
+    Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:sales.view')->name('customers.index');
+    Route::get('/customers/print', [CustomerController::class, 'printLedger'])->middleware('permission:sales.view')->name('customers.print');
+    Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:sales.create')->name('customers.store');
+    Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->middleware('permission:sales.create')->name('customers.edit');
+    Route::post('/customers/{customer}/update', [CustomerController::class, 'update'])->middleware('permission:sales.create')->name('customers.update');
+    Route::post('/customers/pay', [CustomerController::class, 'receivePayment'])->middleware('permission:sales.create')->name('customers.pay');
+    Route::post('/customers/{customer}/limit', [CustomerController::class, 'updateLimit'])->middleware('permission:sales.create')->name('customers.limit');
+    Route::post('/customers/{customer}/email-statement', [CustomerController::class, 'sendUdharEmail'])->middleware('permission:sales.view')->name('customers.email');
+
+    // Finance & Expenses
+    Route::get('/finance', [FinanceController::class, 'index'])->middleware('permission:expenses.view')->name('finance.index');
+    Route::get('/expenses', [FinanceController::class, 'expensesIndex'])->middleware('permission:expenses.view')->name('expenses.index');
+    Route::post('/finance/accounts', [FinanceController::class, 'storeAccount'])->middleware('permission:expenses.manage')->name('finance.accounts.store');
+    Route::post('/finance/expenses', [FinanceController::class, 'storeExpense'])->middleware('permission:expenses.manage')->name('finance.expenses.store');
+    Route::post('/finance/transfer', [FinanceController::class, 'transferFunds'])->middleware('permission:expenses.manage')->name('finance.transfer');
+
+    // Employees, Roles & Closings
+    Route::get('/employees', [EmployeeController::class, 'index'])->middleware('permission:employees.view')->name('employees.index');
+    Route::post('/employees', [EmployeeController::class, 'store'])->middleware('permission:employees.manage')->name('employees.store');
+    Route::post('/employees/{employee}/update', [EmployeeController::class, 'updateEmployee'])->middleware('permission:employees.manage')->name('employees.update');
+    Route::post('/employees/{employee}/toggle', [EmployeeController::class, 'toggleStatus'])->middleware('permission:employees.manage')->name('employees.toggle');
+    Route::post('/employees/roles', [EmployeeController::class, 'storeRole'])->middleware('permission:employees.manage')->name('employees.roles.store');
+    Route::post('/employees/roles/{role}/permissions', [EmployeeController::class, 'updateRolePermissions'])->middleware('permission:employees.manage')->name('employees.roles.permissions');
+    Route::delete('/employees/roles/{role}', [EmployeeController::class, 'destroyRole'])->middleware('permission:employees.manage')->name('employees.roles.destroy');
+
+    Route::get('/closings', [ShiftClosingController::class, 'index'])->middleware('permission:daily_closing.view')->name('closings.index');
+    Route::post('/closings/shifts', [ShiftClosingController::class, 'openShift'])->middleware('permission:daily_closing.view')->name('closings.shifts.open');
+    Route::post('/closings/shifts/{shift}/close', [ShiftClosingController::class, 'closeShift'])->middleware('permission:daily_closing.view')->name('closings.shifts.close');
+    Route::post('/closings', [ShiftClosingController::class, 'storeClosing'])->middleware('permission:daily_closing.view')->name('closings.store');
+    Route::post('/closings/{closing}/approve', [ShiftClosingController::class, 'approveClosing'])->middleware('permission:daily_closing.approve')->name('closings.approve');
+
+    // Accounting & Reports
+    Route::get('/accounting', [AccountingController::class, 'index'])->middleware('permission:accounting.view')->name('accounting.index');
+    Route::post('/accounting/entries', [AccountingController::class, 'storeEntry'])->middleware('permission:accounting.manage')->name('accounting.entries.store');
+    Route::post('/accounting/entries/{entry}/reverse', [AccountingController::class, 'reverseEntry'])->middleware('permission:accounting.manage')->name('accounting.entries.reverse');
+
+    Route::get('/reports', [ReportController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
+    Route::get('/reports/print', [ReportController::class, 'printReport'])->middleware('permission:reports.view')->name('reports.print');
+    Route::get('/reports/stock', [ReportController::class, 'stockReport'])->middleware('permission:reports.view')->name('reports.stock');
+    Route::post('/reports/stock/snapshot', [ReportController::class, 'generateStockSnapshot'])->middleware('permission:reports.view')->name('reports.stock.snapshot');
+    Route::get('/reports/stock/print', [ReportController::class, 'printStockReport'])->middleware('permission:reports.view')->name('reports.stock.print');
+    Route::get('/reports/export', [ReportController::class, 'exportCsv'])->middleware('permission:reports.export')->name('reports.export');
+    Route::get('/reports/pdf', [ReportController::class, 'exportPdf'])->middleware('permission:reports.export')->name('reports.pdf');
+});

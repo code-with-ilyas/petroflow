@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Concerns\ResolvesStationScope;
+use App\Models\AuditLog;
+use App\Models\Expense;
+use App\Models\MonthlyStockReport;
+use App\Models\Purchase;
+use App\Models\Sale;
+use App\Services\StockReportService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ReportController extends Controller
+{
+    use ResolvesStationScope;
+
+    /**
+     * Build date-filtered report dataset shared by index and print views.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildReportData(Request $request): array
+    {
+        $scope = $this->resolveStationScope($request);
+        $tenantId = $request->user()->tenant_id;
+
+        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
+        $toDate = $request->input('to_date', now()->toDateString());
+
+        $sales = Sale::with(['product', 'station'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('status', 'completed')
+            ->whereDate('sold_at', '>=', $fromDate)
+            ->whereDate('sold_at', '<=', $toDate)
+            ->latest('sold_at')
+            ->get();
+
+        $purchases = Purchase::with(['supplier', 'product', 'station'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->whereDate('purchased_at', '>=', $fromDate)
+            ->whereDate('purchased_at', '<=', $toDate)
+            ->latest('purchased_at')
+            ->get();
+
+        $expenses = Expense::with(['station'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->whereDate('expense_date', '>=', $fromDate)
+            ->whereDate('expense_date', '<=', $toDate)
+            ->latest('expense_date')
+            ->get();
+
+        return [
+            'fromDate' => $fromDate,
+            'toDate' => $toDate,
+            'sales' => $sales,
+            'purchases' => $purchases,
+            'expenses' => $expenses,
+            'salesTotal' => (float) $sales->sum('total_amount'),
+            'purchasesTotal' => (float) $purchases->sum('total_amount'),
+            'expensesTotal' => (float) $expenses->sum('amount'),
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        $data = $this->buildReportData($request);
+        $data['auditLogs'] = AuditLog::with('user')
+            ->where('tenant_id', $request->user()->tenant_id)
+            ->latest()
+            ->take(15)
+            ->get();
+
+        return view('reports.index', $data);
+    }
+
+    public function printReport(Request $request): View
+    {
+        return view('reports.print', $this->buildReportData($request));
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $scope = $this->resolveStationScope($request);
+        $tenantId = $request->user()->tenant_id;
+
+        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
+        $toDate = $request->input('to_date', now()->toDateString());
+
+        $sales = Sale::with(['product', 'station'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('status', 'completed')
+            ->whereDate('sold_at', '>=', $fromDate)
+            ->whereDate('sold_at', '<=', $toDate)
+            ->latest('sold_at')
+            ->get();
+
+        $filename = 'pso_sales_report_' . $fromDate . '_to_' . $toDate . '.csv';
+
+        return response()->streamDownload(function () use ($sales) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Invoice', 'Date', 'Station', 'Type', 'Product', 'Quantity', 'Unit Price', 'Payment Method', 'Total Amount']);
+
+            foreach ($sales as $sale) {
+                fputcsv($handle, [
+                    $sale->invoice_no,
+                    $sale->sold_at->format('Y-m-d H:i'),
+                    $sale->station->name,
+                    $sale->sale_type,
+                    $sale->product->name,
+                    $sale->quantity,
+                    $sale->unit_price,
+                    $sale->payment_method,
+                    $sale->total_amount,
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv',
+        ]);
+    }
+
+    public function exportPdf(Request $request): Response
+    {
+        $scope = $this->resolveStationScope($request);
+        $tenantId = $request->user()->tenant_id;
+
+        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
+        $toDate = $request->input('to_date', now()->toDateString());
+
+        $sales = Sale::with(['product', 'station'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('status', 'completed')
+            ->whereDate('sold_at', '>=', $fromDate)
+            ->whereDate('sold_at', '<=', $toDate)
+            ->latest('sold_at')
+            ->get();
+
+        $pdf = Pdf::loadView('reports.pdf', [
+            'tenant' => $request->user()->tenant,
+            'fromDate' => $fromDate,
+            'toDate' => $toDate,
+            'sales' => $sales,
+            'salesTotal' => (float) $sales->sum('total_amount'),
+        ]);
+
+        return $pdf->download("pso_sales_report_{$fromDate}_to_{$toDate}.pdf");
+    }
+
+    public function stockReport(Request $request, StockReportService $stockService): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $tenantId = $request->user()->tenant_id;
+        $month = $request->input('month', now()->format('Y-m'));
+
+        $data = $stockService->buildForScope($tenantId, $scope['stationIds'], $month);
+        $data['snapshots'] = MonthlyStockReport::with('station')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->latest('report_month')
+            ->latest('generated_at')
+            ->take(24)
+            ->get();
+
+        return view('reports.stock', $data);
+    }
+
+    public function generateStockSnapshot(Request $request, StockReportService $stockService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'month' => ['nullable', 'date_format:Y-m'],
+        ]);
+
+        $month = $validated['month'] ?? now()->format('Y-m');
+        $count = $stockService->generateMonthlySnapshots($month, $request->user()->tenant_id);
+
+        return back()->with('status', "Saved month-end stock snapshot for {$count} station(s) ({$month}).");
+    }
+
+    public function printStockReport(Request $request, StockReportService $stockService): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $month = $request->input('month', now()->format('Y-m'));
+
+        return view('reports.stock-print', $stockService->buildForScope(
+            $request->user()->tenant_id,
+            $scope['stationIds'],
+            $month
+        ));
+    }
+}

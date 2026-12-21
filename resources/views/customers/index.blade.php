@@ -1,0 +1,196 @@
+@extends('layouts.dashboard')
+
+@section('title', 'Customer Udhar & Credit — PSO ERP')
+
+@section('content')
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h2 class="text-2xl font-extrabold text-navy-800">Customer Credit (Udhar) &amp; Recovery</h2>
+            <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, Petrol/Diesel/CNG credit ledger, balances, and payment receipts.</p>
+        </div>
+        <a href="{{ route('customers.print', ['customer_id' => $filterCustomerId ?: null, 'auto' => 1]) }}" target="_blank" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm print:hidden">
+            Print Udhar Ledger
+        </a>
+    </div>
+
+    {{-- One-Time Customer Entry & Receive Payment --}}
+    <div class="grid lg:grid-cols-2 gap-5 print:hidden">
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Customer (One-Time Entry)</h3>
+            <form method="POST" action="{{ route('customers.store') }}" class="grid grid-cols-2 gap-3 text-xs">
+                @csrf
+                <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
+                    @foreach ($stations as $st)
+                        <option value="{{ $st->id }}">{{ $st->name }}</option>
+                    @endforeach
+                </select>
+                <input type="text" name="name" required placeholder="Customer / Fleet Name" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="text" name="phone" placeholder="Phone Number" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="email" name="email" placeholder="Customer Email (for Udhar Khata)" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="text" name="vehicle_no" placeholder="Vehicle No. (e.g. LEA-9988)" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="number" step="0.01" name="credit_limit" required placeholder="Credit Limit (Rs.)" class="px-3 py-2 rounded-xl border border-slate-300">
+                <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Save Customer</button>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Receive Udhar Payment</h3>
+            <form method="POST" action="{{ route('customers.pay') }}" class="space-y-3 text-xs">
+                @csrf
+                <div class="grid grid-cols-2 gap-3">
+                    <select name="customer_id" required class="px-3 py-2 rounded-xl border border-slate-300">
+                        @foreach ($allCustomers as $c)
+                            <option value="{{ $c->id }}">{{ $c->name }} (Udhar: Rs. {{ number_format($c->balance) }})</option>
+                        @endforeach
+                    </select>
+                    <select name="account_id" required class="px-3 py-2 rounded-xl border border-slate-300">
+                        @foreach ($accounts as $acc)
+                            <option value="{{ $acc->id }}">{{ $acc->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <input type="number" step="0.01" name="amount" required placeholder="Amount (Rs.)" class="px-3 py-2 rounded-xl border border-slate-300">
+                    <input type="text" name="reference_no" placeholder="Receipt / Ref No." class="px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold">Record Payment</button>
+            </form>
+        </div>
+    </div>
+
+    {{-- Registered Customers & Balances (Paginated) --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-base font-extrabold text-navy-800">Registered Customers &amp; Outstanding Udhar</h3>
+            <div class="flex flex-wrap items-center gap-2 text-xs print:hidden">
+                <input type="text" oninput="filterCustomerTable(this.value)" placeholder="Search name, phone, vehicle..." class="px-3 py-1.5 rounded-xl border border-slate-200 bg-surface">
+                <form method="GET" action="{{ route('customers.index') }}" class="flex items-center gap-2">
+                    <select name="customer_id" onchange="this.form.submit()" class="px-3 py-1.5 rounded-xl border border-slate-200">
+                        <option value="">All Customers</option>
+                        @foreach ($allCustomers as $c)
+                            <option value="{{ $c->id }}" {{ $filterCustomerId === $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
+        </div>
+        <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                    <th class="pb-2 font-bold w-10">S.No</th>
+                    <th class="pb-2 font-bold">Customer</th>
+                    <th class="pb-2 font-bold">Phone / Vehicle</th>
+                    <th class="pb-2 font-bold">Station</th>
+                    <th class="pb-2 font-bold">Credit Limit</th>
+                    <th class="pb-2 font-bold text-right">Outstanding Udhar</th>
+                    <th class="pb-2 font-bold text-right print:hidden">Send Khata</th>
+                    <th class="pb-2 font-bold text-right print:hidden">Edit</th>
+                </tr>
+            </thead>
+            <tbody id="customersTableBody" class="divide-y divide-slate-100">
+                @forelse ($customers as $c)
+                    <tr>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 font-bold text-navy-800">{{ $c->name }}</td>
+                        <td class="py-2.5 text-xs text-slate-500">{{ $c->phone ?? '—' }} • {{ $c->vehicle_no ?? '—' }}</td>
+                        <td class="py-2.5">{{ $c->station->name }}</td>
+                        <td class="py-2.5">
+                            <form method="POST" action="{{ route('customers.limit', $c) }}" class="inline-flex items-center gap-1 print:hidden">
+                                @csrf
+                                <input type="number" step="0.01" name="credit_limit" value="{{ $c->credit_limit }}" class="w-24 px-2 py-1 rounded-lg border border-slate-200 text-xs font-semibold">
+                                <button type="submit" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-navy-800">Save</button>
+                            </form>
+                            <span class="hidden print:inline">Rs. {{ number_format($c->credit_limit, 2) }}</span>
+                        </td>
+                        <td class="py-2.5 text-right font-extrabold {{ $c->balance > 0 ? 'text-amber-600' : 'text-emerald-600' }}">Rs. {{ number_format($c->balance, 2) }}</td>
+                        <td class="py-2.5 text-right print:hidden">
+                            <form method="POST" action="{{ route('customers.email', $c) }}" class="inline-flex items-center gap-1">
+                                @csrf
+                                <input type="email" name="email" value="{{ $c->email }}" required placeholder="email@..." class="w-36 px-2 py-1 rounded-lg border border-slate-200 text-xs">
+                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">Email</button>
+                            </form>
+                        </td>
+                        <td class="py-2.5 text-right print:hidden">
+                            <a href="{{ route('customers.edit', $c) }}" class="inline-flex items-center px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">
+                                Edit
+                            </a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="py-4 text-slate-500 text-xs">No customers registered yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <div class="mt-4 print:hidden">{{ $customers->links() }}</div>
+    </div>
+
+    {{-- Udhar Fuel Sales History (Paginated) --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <h3 class="text-base font-extrabold text-navy-800 mb-3">Udhar (Credit) Petrol / Diesel / CNG Sales History</h3>
+        <table class="w-full text-left text-xs">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="pb-2 font-bold">Date / Invoice</th>
+                    <th class="pb-2 font-bold">Customer</th>
+                    <th class="pb-2 font-bold">Fuel / Product</th>
+                    <th class="pb-2 font-bold">Qty</th>
+                    <th class="pb-2 font-bold text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody id="customersTableBody" class="divide-y divide-slate-100">
+                @forelse ($creditSales as $cs)
+                    <tr>
+                        <td class="py-2.5">
+                            <span class="font-bold text-navy-800">{{ $cs->invoice_no }}</span>
+                            <span class="block text-[10px] text-slate-400">{{ $cs->sold_at->format('d M Y H:i') }}</span>
+                        </td>
+                        <td class="py-2.5 font-semibold text-navy-800">{{ $cs->customer?->name ?? ($cs->customer_name ?? 'Credit Customer') }}</td>
+                        <td class="py-2.5">{{ $cs->product->name }}</td>
+                        <td class="py-2.5">{{ number_format($cs->quantity, 2) }} {{ $cs->product->unit }}</td>
+                        <td class="py-2.5 text-right font-extrabold text-amber-600">Rs. {{ number_format($cs->total_amount, 2) }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="py-4 text-slate-500">No credit (udhar) sales recorded yet. Record a credit sale from Sales &amp; Billing.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <div class="mt-4 print:hidden">{{ $creditSales->links() }}</div>
+    </div>
+
+    {{-- Customer Payments History (Paginated) --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <h3 class="text-base font-extrabold text-navy-800 mb-3">Customer Payments Received</h3>
+        <table class="w-full text-left text-xs">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="pb-2 font-bold">Date</th>
+                    <th class="pb-2 font-bold">Customer</th>
+                    <th class="pb-2 font-bold">Method / Ref</th>
+                    <th class="pb-2 font-bold text-right">Amount Paid</th>
+                </tr>
+            </thead>
+            <tbody id="customersTableBody" class="divide-y divide-slate-100">
+                @forelse ($payments as $pay)
+                    <tr>
+                        <td class="py-2.5 text-slate-500">{{ $pay->paid_at->format('d M Y H:i') }}</td>
+                        <td class="py-2.5 font-bold text-navy-800">{{ $pay->customer->name }}</td>
+                        <td class="py-2.5 uppercase">{{ $pay->payment_method }} {{ $pay->reference_no ? '• ' . $pay->reference_no : '' }}</td>
+                        <td class="py-2.5 text-right font-extrabold text-emerald-600">Rs. {{ number_format($pay->amount, 2) }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="py-4 text-slate-500">No customer payments recorded yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <div class="mt-4 print:hidden">{{ $payments->links() }}</div>
+    </div>
+
+    <script>
+        function filterCustomerTable(query) {
+            const q = query.toLowerCase();
+            document.querySelectorAll('#customersTableBody tr').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        }
+    </script>
+@endsection

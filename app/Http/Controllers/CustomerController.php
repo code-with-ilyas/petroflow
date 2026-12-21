@@ -1,0 +1,305 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Concerns\ResolvesStationScope;
+use App\Mail\CustomerUdharStatementMail;
+use App\Models\Customer;
+use App\Models\CustomerPayment;
+use App\Models\FinancialAccount;
+use App\Models\Sale;
+use App\Services\AccountingService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\View\View;
+
+class CustomerController extends Controller
+{
+    use ResolvesStationScope;
+
+    public function __construct(private readonly AccountingService $accounting)
+    {
+    }
+
+    public function index(Request $request): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $tenantId = $request->user()->tenant_id;
+        $filterCustomerId = $request->integer('customer_id');
+
+        $customers = Customer::with('station')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->latest()
+            ->paginate(10, ['*'], 'customers_page')
+            ->withQueryString();
+
+        $allCustomers = Customer::where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->orderBy('name')
+            ->get();
+
+        $accounts = FinancialAccount::where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->get();
+
+        $creditSalesQuery = Sale::with(['customer', 'product', 'station'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('payment_method', 'credit')
+            ->where('status', 'completed')
+            ->latest('sold_at');
+
+        if ($filterCustomerId) {
+            $creditSalesQuery->where('customer_id', $filterCustomerId);
+        }
+
+        $creditSales = $creditSalesQuery
+            ->paginate(10, ['*'], 'udhar_page')
+            ->withQueryString();
+
+        $paymentsQuery = CustomerPayment::with('customer')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->latest('paid_at');
+
+        if ($filterCustomerId) {
+            $paymentsQuery->where('customer_id', $filterCustomerId);
+        }
+
+        $payments = $paymentsQuery
+            ->paginate(10, ['*'], 'payments_page')
+            ->withQueryString();
+
+        return view('customers.index', [
+            'customers' => $customers,
+            'allCustomers' => $allCustomers,
+            'accounts' => $accounts,
+            'creditSales' => $creditSales,
+            'payments' => $payments,
+            'stations' => $scope['stations'],
+            'filterCustomerId' => $filterCustomerId,
+        ]);
+    }
+
+    public function printLedger(Request $request): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $tenantId = $request->user()->tenant_id;
+        $filterCustomerId = $request->integer('customer_id');
+
+        $customersQuery = Customer::with('station')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->orderBy('name');
+
+        $selectedCustomer = null;
+        if ($filterCustomerId) {
+            $customersQuery->where('id', $filterCustomerId);
+            $selectedCustomer = Customer::where('tenant_id', $tenantId)
+                ->whereIn('station_id', $scope['stationIds'])
+                ->find($filterCustomerId);
+        }
+
+        $customers = $customersQuery->get();
+
+        $creditSales = Sale::with(['customer', 'product', 'station'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('payment_method', 'credit')
+            ->where('status', 'completed')
+            ->when($filterCustomerId, fn ($q) => $q->where('customer_id', $filterCustomerId))
+            ->latest('sold_at')
+            ->get();
+
+        $payments = CustomerPayment::with('customer')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->when($filterCustomerId, fn ($q) => $q->where('customer_id', $filterCustomerId))
+            ->latest('paid_at')
+            ->get();
+
+        return view('customers.print', [
+            'customers' => $customers,
+            'creditSales' => $creditSales,
+            'payments' => $payments,
+            'selectedCustomer' => $selectedCustomer,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'vehicle_no' => ['nullable', 'string', 'max:50'],
+            'credit_limit' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+
+        Customer::create([
+            'tenant_id' => $request->user()->tenant_id,
+            'station_id' => $validated['station_id'],
+            'name' => $validated['name'],
+            'phone' => $validated['phone'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'vehicle_no' => $validated['vehicle_no'] ?? null,
+            'credit_limit' => $validated['credit_limit'],
+        ]);
+
+        return back()->with('status', 'Customer registered successfully (one-time setup complete).');
+    }
+
+    public function receivePayment(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'customer_id' => ['required', 'integer'],
+            'account_id' => ['required', 'integer'],
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'reference_no' => ['nullable', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        DB::transaction(function () use ($validated, $request) {
+            $tenantId = $request->user()->tenant_id;
+
+            $customer = Customer::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($validated['customer_id']);
+            $account = FinancialAccount::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($validated['account_id']);
+
+            $this->authorizeStationId($request, $customer->station_id);
+
+            $amount = (float) $validated['amount'];
+
+            $payment = CustomerPayment::create([
+                'tenant_id' => $tenantId,
+                'station_id' => $customer->station_id,
+                'customer_id' => $customer->id,
+                'amount' => $amount,
+                'payment_method' => $account->type,
+                'reference_no' => $validated['reference_no'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+                'paid_at' => now(),
+                'created_by' => $request->user()->id,
+            ]);
+
+            $customer->decrement('balance', $amount);
+            $account->increment('balance', $amount);
+
+            $debitCode = $account->type === 'bank' ? '1020' : '1010';
+            $this->accounting->postByAccountCodes(
+                $tenantId,
+                $customer->station_id,
+                now()->toDateString(),
+                "Customer payment from {$customer->name}",
+                $debitCode,
+                '1100',
+                $amount,
+                CustomerPayment::class,
+                $payment->id,
+                $request->user()->id
+            );
+        });
+
+        return back()->with('status', 'Customer payment received and balance updated.');
+    }
+
+    public function sendUdharEmail(Request $request, Customer $customer): RedirectResponse
+    {
+        if ((int) $customer->tenant_id !== (int) $request->user()->tenant_id) {
+            abort(403);
+        }
+        $this->authorizeStationId($request, $customer->station_id);
+
+        $targetEmail = $request->input('email') ?: $customer->email;
+        if (! $targetEmail || ! filter_var($targetEmail, FILTER_VALIDATE_EMAIL)) {
+            return back()->withErrors(['email' => 'Please provide a valid email address for this customer.']);
+        }
+
+        if ($request->filled('email') && $targetEmail !== $customer->email) {
+            $customer->update(['email' => $targetEmail]);
+        }
+
+        $creditSales = Sale::with('product')
+            ->where('customer_id', $customer->id)
+            ->where('payment_method', 'credit')
+            ->where('status', 'completed')
+            ->latest('sold_at')
+            ->take(20)
+            ->get();
+
+        $payments = CustomerPayment::where('customer_id', $customer->id)
+            ->latest('paid_at')
+            ->take(15)
+            ->get();
+
+        Mail::to($targetEmail)->send(new CustomerUdharStatementMail($customer, $creditSales, $payments));
+
+        return back()->with('status', "Udhar Khata statement sent to {$targetEmail}.");
+    }
+
+    private function authorizeCustomer(Request $request, Customer $customer): void
+    {
+        if ((int) $customer->tenant_id !== (int) $request->user()->tenant_id) {
+            abort(403);
+        }
+
+        $this->authorizeStationId($request, $customer->station_id);
+    }
+
+    public function edit(Request $request, Customer $customer): View
+    {
+        $this->authorizeCustomer($request, $customer);
+        $scope = $this->resolveStationScope($request);
+
+        return view('customers.edit', [
+            'customer' => $customer,
+            'stations' => $scope['stations'],
+        ]);
+    }
+
+    public function update(Request $request, Customer $customer): RedirectResponse
+    {
+        $this->authorizeCustomer($request, $customer);
+
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'vehicle_no' => ['nullable', 'string', 'max:50'],
+            'credit_limit' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+
+        $customer->update([
+            'station_id' => $validated['station_id'],
+            'name' => $validated['name'],
+            'phone' => $validated['phone'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'vehicle_no' => $validated['vehicle_no'] ?? null,
+            'credit_limit' => $validated['credit_limit'],
+        ]);
+
+        return redirect()->route('customers.index')
+            ->with('status', "Customer '{$customer->name}' updated successfully.");
+    }
+
+    public function updateLimit(Request $request, Customer $customer): RedirectResponse
+    {
+        $this->authorizeCustomer($request, $customer);
+
+        $validated = $request->validate([
+            'credit_limit' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $customer->update(['credit_limit' => $validated['credit_limit']]);
+
+        return back()->with('status', "Updated credit limit for {$customer->name} to Rs. " . number_format((float) $validated['credit_limit'], 2) . '.');
+    }
+}

@@ -1,0 +1,108 @@
+@extends('layouts.dashboard')
+
+@section('title', 'Meter Readings & CNG — PSO ERP')
+
+@section('content')
+    <div>
+        <h2 class="text-2xl font-extrabold text-navy-800">Meter-Based Sales &amp; CNG Readings</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Record nozzle meter readings with automatic litre/amount calculation, rollover support, and duplicate protection.</p>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-5">
+        {{-- Petrol/Diesel Nozzle Meter Reading --}}
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Nozzle Meter Reading</h3>
+            <form method="POST" action="{{ route('meters.reading') }}" class="space-y-3 text-xs">
+                @csrf
+                <select name="nozzle_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    @foreach ($nozzles as $n)
+                        <option value="{{ $n->id }}">
+                            {{ $n->station->code }} • {{ $n->dispenser->name }} — {{ $n->name }} ({{ $n->product->name }} | Prev: {{ $n->current_reading }})
+                        </option>
+                    @endforeach
+                </select>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="number" step="0.01" name="current_reading" required placeholder="Current Reading" class="px-3 py-2 rounded-xl border border-slate-300">
+                    <input type="date" name="reading_date" value="{{ date('Y-m-d') }}" required class="px-3 py-2 rounded-xl border border-slate-300">
+                    <select name="shift_label" class="px-3 py-2 rounded-xl border border-slate-300">
+                        <option value="Morning">Morning</option>
+                        <option value="Evening">Evening</option>
+                        <option value="Night">Night</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                    <label class="inline-flex items-center gap-1.5">
+                        <input type="checkbox" name="is_rollover" value="1" class="rounded border-slate-300"> Meter Rollover
+                    </label>
+                    <label class="inline-flex items-center gap-1.5">
+                        <input type="checkbox" name="is_replacement" value="1" class="rounded border-slate-300"> Meter Replacement
+                    </label>
+                </div>
+                <input type="text" name="notes" placeholder="Optional notes" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
+                    Submit Meter Reading
+                </button>
+            </form>
+        </div>
+
+        {{-- CNG Compressor & Meter Reading --}}
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Record CNG Meter &amp; Compressor Reading</h3>
+            @if ($cngProducts->isNotEmpty())
+                <form method="POST" action="{{ route('meters.cng') }}" class="space-y-3 text-xs">
+                    @csrf
+                    <select name="product_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        @foreach ($cngProducts as $cp)
+                            <option value="{{ $cp->id }}">{{ $cp->station->name }} — {{ $cp->name }} (Rs. {{ $cp->selling_price }}/Kg)</option>
+                        @endforeach
+                    </select>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="text" name="compressor_name" required placeholder="Compressor Name (e.g. Comp-1)" class="px-3 py-2 rounded-xl border border-slate-300">
+                        <input type="number" step="0.01" name="pressure_bar" placeholder="Pressure (Bar)" class="px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input type="number" step="0.01" name="previous_meter" required placeholder="Prev Meter (Kg)" class="px-3 py-2 rounded-xl border border-slate-300">
+                        <input type="number" step="0.01" name="current_meter" required placeholder="Curr Meter (Kg)" class="px-3 py-2 rounded-xl border border-slate-300">
+                        <input type="date" name="reading_date" value="{{ date('Y-m-d') }}" required class="px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold">
+                        Submit CNG Reading
+                    </button>
+                </form>
+            @else
+                <p class="text-xs text-slate-500">No CNG products configured for the selected station(s).</p>
+            @endif
+        </div>
+    </div>
+
+    {{-- Meter History Table --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Nozzle Readings</h3>
+        <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                    <th class="pb-2.5 font-bold w-10">S.No</th>
+                    <th class="pb-2.5 font-bold">Date / Shift</th>
+                    <th class="pb-2.5 font-bold">Nozzle</th>
+                    <th class="pb-2.5 font-bold">Prev → Curr</th>
+                    <th class="pb-2.5 font-bold">Litres Sold</th>
+                    <th class="pb-2.5 font-bold text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($readings as $r)
+                    <tr>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5">{{ $r->reading_date->format('d M Y') }} <span class="text-xs text-slate-500">({{ $r->shift_label }})</span></td>
+                        <td class="py-2.5 font-bold text-navy-800">{{ $r->nozzle->name }} • {{ $r->station->code }}</td>
+                        <td class="py-2.5 text-slate-600">{{ $r->previous_reading }} → {{ $r->current_reading }}</td>
+                        <td class="py-2.5 font-semibold text-emerald-600">{{ number_format($r->quantity_sold, 2) }} L</td>
+                        <td class="py-2.5 text-right font-extrabold text-navy-800">Rs. {{ number_format($r->total_amount, 2) }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="py-4 text-slate-500 text-xs">No meter readings recorded yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+@endsection
