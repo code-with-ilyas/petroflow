@@ -3,8 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Print Document — PSO ERP')</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    @php
+        $printTenantId = auth()->check() ? auth()->user()->tenant_id : null;
+        $softwareName = \App\Models\SiteSetting::softwareName($printTenantId);
+        $faviconUrl = \App\Models\SiteSetting::faviconUrl($printTenantId);
+    @endphp
+    <title>@yield('title', 'Print Document — ' . $softwareName)</title>
+    <link rel="icon" href="{{ $faviconUrl }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @page {
@@ -44,10 +49,11 @@
     @php
         $user = auth()->user();
         $tenant = $user?->tenant;
-        $site = $tenant ? \App\Models\SiteSetting::allAsMap($tenant->id) : [];
+        $site = \App\Models\SiteSetting::branding($tenant?->id);
         $companyName = trim(($site['brand_name'] ?? ($tenant->name ?? 'PSO')) . ' ' . ($site['brand_accent'] ?? ''));
         $tagline = $site['brand_tagline'] ?? 'Petrol Pump & CNG Management System';
         $logoPath = $site['logo_path'] ?? null;
+        $supportLine = trim(collect([$site['support_phone'] ?? null, $site['support_email'] ?? null])->filter()->implode(' • '));
     @endphp
 
     {{-- Floating Action Toolbar (Hidden when printing) --}}
@@ -71,13 +77,16 @@
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-slate-800">
             <div class="flex items-center gap-3">
                 @if ($logoPath)
-                    <img src="{{ asset($logoPath) }}" alt="{{ $companyName }}" class="w-12 h-12 rounded-xl object-cover border border-slate-200">
+                    <img src="{{ \App\Models\SiteSetting::imageUrl($logoPath) }}" alt="{{ $companyName }}" class="w-12 h-12 rounded-xl object-cover border border-slate-200">
                 @else
                     <img src="{{ asset('favicon.svg') }}" alt="{{ $companyName }}" class="w-12 h-12 rounded-xl">
                 @endif
                 <div>
                     <h1 class="text-xl font-extrabold text-[#0b2545] tracking-tight">{{ $companyName }}</h1>
                     <p class="text-xs text-slate-500 font-medium">{{ $tagline }}</p>
+                    @if ($supportLine)
+                        <p class="text-[11px] text-slate-400">{{ $supportLine }}</p>
+                    @endif
                 </div>
             </div>
 

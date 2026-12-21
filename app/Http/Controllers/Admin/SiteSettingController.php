@@ -50,14 +50,16 @@ class SiteSettingController extends Controller
             'plan_single_badge', 'plan_single_title', 'plan_single_desc',
             'plan_multi_badge', 'plan_multi_title', 'plan_multi_desc',
             'sidebar_card_title', 'sidebar_card_highlight', 'sidebar_card_subtitle',
-            'footer_desc', 'support_email', 'footer_title', 'app_version', 'system_status',
+            'footer_desc', 'support_email', 'support_phone', 'footer_title', 'app_version', 'system_status',
         ];
 
         $rules = [
             'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
             'brand_name' => ['required', 'string', 'max:50'],
             'support_email' => ['required', 'email', 'max:150'],
+            'support_phone' => ['nullable', 'string', 'max:30'],
             'logo_file' => ['nullable', 'image', 'max:2048'],
+            'favicon_file' => ['nullable', 'file', 'mimes:png,ico,jpg,jpeg', 'max:1024'],
             'hero_image_file' => ['nullable', 'image', 'max:4096'],
             'card1_image_file' => ['nullable', 'image', 'max:4096'],
             'card2_image_file' => ['nullable', 'image', 'max:4096'],
@@ -117,6 +119,7 @@ class SiteSettingController extends Controller
 
         $imageInputs = [
             'logo_file' => 'logo_path',
+            'favicon_file' => 'favicon_path',
             'hero_image_file' => 'hero_image',
             'card1_image_file' => 'card1_image',
             'card2_image_file' => 'card2_image',
@@ -124,18 +127,30 @@ class SiteSettingController extends Controller
             'sidebar_card_image_file' => 'sidebar_card_image',
         ];
 
+        $existing = SiteSetting::allAsMap($tenantId);
+
         foreach ($imageInputs as $inputName => $settingKey) {
             if ($request->hasFile($inputName)) {
                 $file = $request->file($inputName);
                 $prefix = ($tenantId ? "t{$tenantId}-" : 'global-') . $settingKey;
-                $filename = $prefix . '-' . time() . '-' . Str::random(4) . '.' . $file->getClientOriginalExtension();
-                $file->move($uploadDir, $filename);
+                $filename = $prefix . '-' . time() . '-' . Str::random(4) . '.' . strtolower($file->getClientOriginalExtension());
+                $this->storeUploadedFile($file, $uploadDir, $filename);
                 $pairs[$settingKey] = 'uploads/' . $filename;
+
+                // Remove the replaced file so old branding does not pile up.
+                $oldPath = $existing[$settingKey] ?? null;
+                if ($oldPath && $oldPath !== $pairs[$settingKey] && File::exists(public_path($oldPath))) {
+                    File::delete(public_path($oldPath));
+                }
             }
         }
 
         if ($request->boolean('reset_logo')) {
             $pairs['logo_path'] = null;
+        }
+
+        if ($request->boolean('reset_favicon')) {
+            $pairs['favicon_path'] = null;
         }
 
         SiteSetting::setMany($pairs, $tenantId);
@@ -145,5 +160,31 @@ class SiteSettingController extends Controller
         return redirect()
             ->route('admin.settings.index', $tenantId ? ['tenant_id' => $tenantId] : [])
             ->with('status', "Home Page & Brand settings saved for: {$targetLabel}.");
+    }
+
+    /**
+     * Move an uploaded branding file into public/uploads.
+     * Guards the empty Windows temp path ("Path must not be empty"): when the
+     * uploaded file has no real path, fall back to copying from its pathname.
+     */
+    private function storeUploadedFile($file, string $uploadDir, string $filename): void
+    {
+        File::ensureDirectoryExists($uploadDir);
+
+        $realPath = $file->getRealPath();
+        if ($realPath && File::exists($realPath)) {
+            $file->move($uploadDir, $filename);
+
+            return;
+        }
+
+        $pathname = $file->getPathname();
+        if ($pathname && File::exists($pathname)) {
+            File::copy($pathname, $uploadDir . DIRECTORY_SEPARATOR . $filename);
+
+            return;
+        }
+
+        $file->move($uploadDir, $filename);
     }
 }

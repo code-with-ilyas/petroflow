@@ -1,9 +1,6 @@
 @php
     $resolvedTenantId = $brandTenantId ?? (auth()->check() ? auth()->user()->tenant_id : null);
-    $loadSuperAdminBrand = $resolvedTenantId === null && auth()->check() && auth()->user()->isSuperAdmin() && request()->routeIs('admin.*');
-    $site = ($resolvedTenantId !== null || $loadSuperAdminBrand)
-        ? \App\Models\SiteSetting::allAsMap($resolvedTenantId)
-        : [];
+    $site = \App\Models\SiteSetting::branding($resolvedTenantId);
     $brandName = $site['brand_name'] ?? 'PSO';
     $brandAccent = $site['brand_accent'] ?? 'ERP';
     $brandTagline = $site['brand_tagline'] ?? 'Petrol Pump & CNG';
@@ -11,7 +8,7 @@
 @endphp
 <a href="{{ route('home') }}" class="inline-flex items-center gap-3 group min-w-0 max-w-full">
     @if ($logoPath)
-        <img src="{{ asset($logoPath) }}" alt="{{ $brandName }}" class="w-9 h-9 rounded-xl object-cover shadow-md shrink-0">
+        <img src="{{ \App\Models\SiteSetting::imageUrl($logoPath) }}" alt="{{ $brandName }}" class="w-9 h-9 rounded-xl object-cover shadow-md shrink-0">
     @else
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-md shadow-emerald-500/25 group-hover:scale-105 transition-transform shrink-0">
             <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">

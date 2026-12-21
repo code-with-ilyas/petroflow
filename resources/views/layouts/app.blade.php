@@ -4,9 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'PSO — Petrol Pump & CNG Management System')</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <link rel="apple-touch-icon" href="{{ asset('favicon.svg') }}">
+    @php
+        $brandTenantIdForHead = $brandTenantId ?? (auth()->check() ? auth()->user()->tenant_id : null);
+        $softwareName = \App\Models\SiteSetting::softwareName($brandTenantIdForHead);
+        $faviconUrl = \App\Models\SiteSetting::faviconUrl($brandTenantIdForHead);
+    @endphp
+    <title>@yield('title', $softwareName . ' — Petrol Pump & CNG Management System')</title>
+    <link rel="icon" href="{{ $faviconUrl }}">
+    <link rel="apple-touch-icon" href="{{ $faviconUrl }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
