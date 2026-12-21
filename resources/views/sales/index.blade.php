@@ -8,6 +8,16 @@
         <p class="text-xs sm:text-sm text-slate-500">Create manual or credit sales for fuels &amp; lubricants with live customer remaining credit limit and stock updates.</p>
     </div>
 
+    @if (session('receipt_id'))
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm font-bold text-emerald-800">Sale record ho gayi — receipt print karen?</p>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('sales.receipt', session('receipt_id')) }}?auto=1" target="_blank" class="px-4 py-2 rounded-xl bg-[#0b2545] hover:bg-[#081c36] text-white text-xs font-bold">Print Receipt (A4)</a>
+                <a href="{{ route('sales.receipt', session('receipt_id')) }}?auto=1&paper=thermal" target="_blank" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">Thermal 80mm</a>
+            </div>
+        </div>
+    @endif
+
     {{-- New Manual Sale --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 space-y-3">
         <h3 class="text-base font-extrabold text-navy-800">New Manual Sale</h3>
@@ -106,6 +116,7 @@
                             </span>
                         </td>
                         <td class="py-3 text-right">
+                            <a href="{{ route('sales.receipt', $s) }}?auto=1" target="_blank" class="px-2.5 py-1 rounded-lg bg-[#0b2545] hover:bg-[#081c36] text-white text-xs font-bold inline-block">Print</a>
                             @if ($s->status === 'completed')
                                 <form method="POST" action="{{ route('sales.reverse', $s) }}" class="inline-flex items-center gap-1">
                                     @csrf
