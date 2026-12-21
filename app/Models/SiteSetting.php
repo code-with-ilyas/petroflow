@@ -53,22 +53,31 @@ class SiteSetting extends Model
     }
 
     /**
-     * Software branding with strict tenant isolation:
-     * - tenant context (tenantId given): only that tenant's brand keys, so
-     *   Super Admin global branding never leaks into a client dashboard.
-     * - global context (no tenant): the Super Admin software branding used on
-     *   the login page, public home page, Super Admin area and print headers
-     *   for the Super Admin. The Super Admin sets each tenant's branding from
-     *   the same Settings page via the tenant selector.
+     * Software branding with tenant-first fallback:
+     * - tenant context (tenantId given): the tenant's own brand keys win;
+     *   any key the tenant has not set falls back to the Super Admin global
+     *   default (platform branding), then to built-in defaults in callers.
+     *   Tenant settings are managed by the client inside their own account
+     *   (Site Settings page); the Super Admin page only sets the platform
+     *   default used on login/home and for tenants without own branding.
+     * - global context (no tenant): the Super Admin platform branding.
      */
     public static function branding(?int $tenantId = null): array
     {
-        $map = static::allAsMap($tenantId);
+        $keys = ['brand_name', 'brand_accent', 'brand_tagline', 'logo_path', 'favicon_path', 'support_email', 'support_phone', 'business_address'];
 
-        $keys = ['brand_name', 'brand_accent', 'brand_tagline', 'logo_path', 'favicon_path', 'support_email', 'support_phone'];
+        $tenantMap = $tenantId ? static::allAsMap($tenantId) : [];
+        $globalMap = static::allAsMap(null);
+
         $branding = [];
         foreach ($keys as $key) {
-            $branding[$key] = $map[$key] ?? null;
+            // A tenant value that was saved (even an empty string, e.g. a
+            // cleared accent) wins; only a missing/null tenant value falls
+            // back to the platform default.
+            $tenantValue = $tenantMap[$key] ?? null;
+            $branding[$key] = $tenantValue !== null
+                ? $tenantValue
+                : ($globalMap[$key] ?? null);
         }
 
         return $branding;

@@ -67,6 +67,9 @@
                             <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Reports &amp; Export</a>
                             <a href="{{ route('reports.stock') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Month-End Stock Report</a>
                         @endcan
+                        @can('settings.manage')
+                            <a href="{{ route('site-settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Site Settings</a>
+                        @endcan
                     @endif
                 </nav>
             </div>
@@ -247,6 +250,14 @@
                             <span>Month-End Stock Report</span>
                         </a>
                     @endcan
+
+                    @can('settings.manage')
+                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Settings</div>
+                        <a href="{{ route('site-settings.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('site-settings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="settings" />
+                            <span>Site Settings</span>
+                        </a>
+                    @endcan
                 @endif
             </nav>
         </div>
@@ -374,6 +385,13 @@
                                     <x-icon name="palette" class="w-4 h-4" />
                                     <span>Theme &amp; Colors</span>
                                 </a>
+                            @else
+                                @can('settings.manage')
+                                    <a href="{{ route('site-settings.index') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface text-emerald-700">
+                                        <x-icon name="settings" class="w-4 h-4" />
+                                        <span>Site Settings</span>
+                                    </a>
+                                @endcan
                             @endif
                         </div>
 
@@ -518,6 +536,9 @@
                         @can('reports.view')
                             <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Reports &amp; Export</a>
                             <a href="{{ route('reports.stock') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Month-End Stock Report</a>
+                        @endcan
+                        @can('settings.manage')
+                            <a href="{{ route('site-settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Site Settings</a>
                         @endcan
                     @endif
                 </nav>

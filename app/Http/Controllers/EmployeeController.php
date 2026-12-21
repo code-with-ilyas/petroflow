@@ -69,6 +69,9 @@ class EmployeeController extends Controller
                 'reports.view' => 'View Financial & Operational Reports',
                 'reports.export' => 'Export Reports (CSV / PDF)',
             ],
+            'Site Settings' => [
+                'settings.manage' => 'Manage Site Settings (Logo, Favicon, Name)',
+            ],
         ];
     }
 

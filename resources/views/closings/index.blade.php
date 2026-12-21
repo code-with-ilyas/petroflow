@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Shifts & Daily Closing — PSO ERP')
+@section('title', 'Shifts & Daily Closing — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     <div>

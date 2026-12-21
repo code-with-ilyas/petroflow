@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Purchases & Suppliers — PSO ERP')
+@section('title', 'Purchases & Suppliers — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     <div>

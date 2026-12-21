@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Drivers — PSO ERP')
+@section('title', 'Drivers — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

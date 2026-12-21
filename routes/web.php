@@ -21,6 +21,7 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ShiftClosingController;
 use App\Http\Controllers\StationController;
 use App\Http\Controllers\TankController;
+use App\Http\Controllers\TenantSiteSettingController;
 use App\Models\Expense;
 use App\Models\FuelTank;
 use App\Models\Purchase;
@@ -217,4 +218,8 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/reports/stock/print', [ReportController::class, 'printStockReport'])->middleware('permission:reports.view')->name('reports.stock.print');
     Route::get('/reports/export', [ReportController::class, 'exportCsv'])->middleware('permission:reports.export')->name('reports.export');
     Route::get('/reports/pdf', [ReportController::class, 'exportPdf'])->middleware('permission:reports.export')->name('reports.pdf');
+
+    // Tenant Site Settings (client-managed branding inside their own account)
+    Route::get('/site-settings', [TenantSiteSettingController::class, 'index'])->middleware('permission:settings.manage')->name('site-settings.index');
+    Route::post('/site-settings', [TenantSiteSettingController::class, 'update'])->middleware('permission:settings.manage')->name('site-settings.update');
 });

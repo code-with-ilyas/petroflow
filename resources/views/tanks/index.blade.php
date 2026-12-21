@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Fuel Tanks & Dip Readings — PSO ERP')
+@section('title', 'Fuel Tanks & Dip Readings — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     <div>

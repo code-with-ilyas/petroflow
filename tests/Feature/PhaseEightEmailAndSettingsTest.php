@@ -74,7 +74,9 @@ class PhaseEightEmailAndSettingsTest extends TestCase
             ->assertStatus(200)
             ->assertDontSee('Al-Noor');
 
-        // Super Admin updating Global Default (tenant_id = null) does NOT leak to clients
+        // Super Admin updating Global Default (tenant_id = null) becomes the
+        // platform default: tenants WITHOUT their own branding fall back to
+        // it, while a tenant WITH its own branding stays unaffected.
         $this->actingAs($admin);
         $this->post(route('admin.settings.update'), [
             'brand_name' => 'Ilyas Admin',
@@ -88,10 +90,26 @@ class PhaseEightEmailAndSettingsTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Ilyas Admin');
 
+        // Multi-pump tenant has no own branding yet, so the platform default applies.
         $this->actingAs($multiOwner);
         $this->get(route('dashboard'))
             ->assertStatus(200)
-            ->assertDontSee('Ilyas Admin')
-            ->assertDontSee('Ilyas Admin Portal');
+            ->assertSee('Ilyas Admin');
+
+        // Once the tenant sets its own branding, it wins over the default.
+        \App\Models\SiteSetting::setMany([
+            'brand_name' => 'MultiOwn',
+            'brand_accent' => 'Fuels',
+        ], $multiOwner->tenant_id);
+
+        $this->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertSee('MultiOwn')
+            ->assertDontSee('Ilyas Admin');
+
+        // The Al-Noor tenant branding set earlier is still intact.
+        $this->get(route('home', ['client' => $singleTenant->slug]))
+            ->assertStatus(200)
+            ->assertSee('Al-Noor');
     }
 }

@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Dashboard — PSO Petrol Pump & CNG ERP')
+@section('title', 'Dashboard — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     {{-- 7-Day Grace Period Warning Banner --}}

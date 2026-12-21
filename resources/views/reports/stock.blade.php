@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Month-End & Current Stock Report — PSO ERP')
+@section('title', 'Month-End & Current Stock Report — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
