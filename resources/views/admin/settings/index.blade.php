@@ -106,6 +106,23 @@
                     @include('partials.logo', ['brandTenantId' => $selectedTenant?->id])
                 </div>
             </div>
+            <div class="grid sm:grid-cols-2 gap-4 items-center p-4 rounded-xl bg-surface border border-slate-200/80">
+                <div>
+                    <label class="block text-xs font-bold text-navy-800 mb-1">Upload Favicon (Browser Tab Icon)</label>
+                    <input type="file" name="favicon_file" accept=".png,.ico,.jpg,.jpeg,image/png,image/x-icon" class="w-full text-xs text-slate-600">
+                    <p class="text-[11px] text-slate-500 mt-1">PNG or ICO, square image recommended (32×32 or larger), max 1 MB. Agar favicon na ho to logo istemal hoga.</p>
+                    @if (! empty($settings['favicon_path']))
+                        <label class="inline-flex items-center gap-1.5 text-xs text-red-600 font-semibold mt-2 cursor-pointer">
+                            <input type="checkbox" name="reset_favicon" value="1"> Reset Favicon
+                        </label>
+                    @endif
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold text-slate-500">Current Favicon:</span>
+                    <img src="{{ \App\Models\SiteSetting::faviconUrl($selectedTenant?->id) }}" alt="Favicon" class="w-8 h-8 rounded-lg border border-slate-200 object-cover bg-white">
+                    <span class="text-[11px] text-slate-500">Software Name (Brand Name + Accent) browser tab, sidebar, login aur print headers mein nazar ayega.</span>
+                </div>
+            </div>
         </div>
 
         {{-- 2. Hero Section --}}
@@ -261,6 +278,10 @@
                 <div>
                     <label class="block text-xs font-bold text-navy-800 mb-1">Support Email</label>
                     <input type="email" name="support_email" required value="{{ old('support_email', $settings['support_email'] ?? 'support@pso-erp.local') }}" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-navy-800 mb-1">Support Phone</label>
+                    <input type="text" name="support_phone" value="{{ old('support_phone', $settings['support_phone'] ?? '') }}" placeholder="03XX-XXXXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-navy-800 mb-1">App Version &amp; Status Text</label>

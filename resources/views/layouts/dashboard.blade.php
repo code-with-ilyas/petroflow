@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard — PSO Petrol Pump & CNG ERP')</title>
     @php
-        $faviconSettings = \App\Models\SiteSetting::allAsMap(auth()->check() ? auth()->user()->tenant_id : null);
-        $faviconUrl = ! empty($faviconSettings['logo_path']) ? asset($faviconSettings['logo_path']) : asset('favicon.svg');
+        $headTenantId = auth()->check() ? auth()->user()->tenant_id : null;
+        $softwareName = \App\Models\SiteSetting::softwareName($headTenantId);
+        $faviconUrl = \App\Models\SiteSetting::faviconUrl($headTenantId);
     @endphp
+    <title>@yield('title', 'Dashboard — ' . $softwareName)</title>
     <link rel="icon" href="{{ $faviconUrl }}">
     <link rel="apple-touch-icon" href="{{ $faviconUrl }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Sign In — PSO Petrol Pump & CNG Management System')
+@php $loginSoftwareName = \App\Models\SiteSetting::softwareName(); @endphp
+@section('title', 'Sign In — ' . $loginSoftwareName)
 
 @section('content')
     <div class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row">
@@ -25,7 +26,7 @@
                 </span>
 
                 <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">
-                    Sign In to <span class="text-emerald-400">PSO ERP</span>
+                    Sign In to <span class="text-emerald-400">{{ $loginSoftwareName }}</span>
                 </h1>
 
                 <p class="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-md">
@@ -43,7 +44,7 @@
             </div>
 
             <div class="relative z-10 text-[11px] text-slate-400 flex items-center justify-between border-t border-white/10 pt-3">
-                <span>PSO Petrol Pump &amp; CNG</span>
+                <span>{{ $loginSoftwareName }}</span>
                 <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> System Online
                 </span>
