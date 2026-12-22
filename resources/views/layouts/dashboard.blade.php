@@ -307,6 +307,15 @@
                     </svg>
                 </button>
                 @endif
+                @if ($hideSidebar)
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-[22px] font-extrabold text-slate-900 tracking-tight truncate">POS Sale — {{ auth()->user()->accessibleStations()->first()?->name ?? auth()->user()->tenant->name }}</h1>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shrink-0">● Live</span>
+                    </div>
+                    <p class="hidden sm:block text-xs text-slate-400 truncate">Petrol Pump Management System · Item card par tap karen, cart mein add ho jayega. Ek invoice par kai items.</p>
+                </div>
+                @else
                 <a href="{{ route('home') }}" class="lg:hidden font-extrabold text-navy-800 text-sm shrink-0">PSO <span class="text-emerald-500">ERP</span></a>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2.5">
@@ -322,11 +331,12 @@
                         {{ auth()->user()->isSuperAdmin() ? 'SaaS Super Admin Console' : (auth()->user()->tenant->name ?? 'Station Operations') }}
                     </p>
                 </div>
+                @endif
             </div>
 
             <div class="flex items-center gap-3 shrink-0">
                 {{-- Multi-Pump Station Switcher OR Single Pump Badge --}}
-                @if (! auth()->user()->isSuperAdmin() && auth()->user()->tenant)
+                @if (! $hideSidebar && ! auth()->user()->isSuperAdmin() && auth()->user()->tenant)
                     @php
                         $headerTenant = auth()->user()->tenant;
                         $headerStations = auth()->user()->accessibleStations();
@@ -355,16 +365,16 @@
                     @endif
                 @endif
 
-                @include('partials.notification-bell')
+                @unless ($hideSidebar) @include('partials.notification-bell') @endunless
 
                 {{-- Pro User Profile Dropdown --}}
-                <div class="relative pl-3 border-l border-slate-200/80" id="userDropdownWrapper">
+                <div class="relative {{ $hideSidebar ? '' : 'pl-3 border-l border-slate-200/80' }}" id="userDropdownWrapper">
                     <button type="button" onclick="toggleUserDropdown()" class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-surface border border-transparent hover:border-slate-200/80 transition-all focus:outline-none">
                         @if (auth()->user()->profile_photo)
                             <img src="{{ asset(auth()->user()->profile_photo) }}" alt="{{ auth()->user()->name }}" class="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-500/25">
                         @else
                             <div class="w-9 h-9 rounded-full {{ $hideSidebar ? 'bg-amber-500' : 'bg-gradient-to-br from-navy-800 to-navy-700 ring-2 ring-emerald-500/20' }} text-white text-xs font-extrabold flex items-center justify-center">
-                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                                {{ $hideSidebar ? collect(explode(' ', auth()->user()->name))->map(fn($w)=>strtoupper(substr($w,0,1)))->take(2)->implode('') : strtoupper(substr(auth()->user()->name, 0, 1)) }}
                             </div>
                         @endif
                         <div class="hidden sm:block text-left leading-tight">
