@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GuardsOperations;
 use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Mail\CustomerUdharStatementMail;
 use App\Models\Customer;
@@ -17,6 +18,7 @@ use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
+    use GuardsOperations;
     use ResolvesStationScope;
 
     public function __construct(private readonly AccountingService $accounting)
@@ -165,7 +167,7 @@ class CustomerController extends Controller
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
-        DB::transaction(function () use ($validated, $request) {
+        $blockModal = DB::transaction(function () use ($validated, $request) {
             $tenantId = $request->user()->tenant_id;
 
             $customer = Customer::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($validated['customer_id']);
@@ -174,6 +176,11 @@ class CustomerController extends Controller
             $this->authorizeStationId($request, $customer->station_id);
 
             $amount = (float) $validated['amount'];
+
+            // Phase 1: customer balance can never go negative.
+            if ($modal = $this->overpaymentModal($customer, $amount)) {
+                return $modal;
+            }
 
             $payment = CustomerPayment::create([
                 'tenant_id' => $tenantId,
@@ -203,7 +210,12 @@ class CustomerController extends Controller
                 $payment->id,
                 $request->user()->id
             );
+            return null;
         });
+
+        if ($blockModal) {
+            return back()->withInput()->with('limit_modal', $blockModal);
+        }
 
         return back()->with('status', 'Customer payment received and balance updated.');
     }

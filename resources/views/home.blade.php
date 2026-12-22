@@ -139,14 +139,14 @@
                                     <span class="text-[11px] font-bold text-slate-500 uppercase">{{ $site['hero_card1_label'] ?? "Today's Fuel Sales" }}</span>
                                     <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">Live</span>
                                 </div>
-                                <div class="text-lg font-extrabold text-navy-800 mt-0.5">Rs. {{ number_format($liveStats['today_sales'] ?? 0) }}</div>
+                                <div class="text-lg font-extrabold text-navy-800 mt-0.5">@if (! empty($showLiveStats)) Rs. {{ number_format($liveStats['today_sales'] ?? 0) }} @else Private — login to view @endif</div>
                             </div>
                             <div class="bg-navy-800/95 backdrop-blur rounded-xl p-3 shadow-lg border border-white/10 text-white">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[11px] font-bold text-slate-300 uppercase">{{ $site['hero_card2_label'] ?? 'Petrol Tank Level' }}</span>
                                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 </div>
-                                <div class="text-lg font-extrabold text-emerald-400 mt-0.5">{{ $liveStats['petrol']['pct'] ?? 0 }}% Stock Active</div>
+                                <div class="text-lg font-extrabold text-emerald-400 mt-0.5">@if (! empty($showLiveStats)) {{ $liveStats['petrol']['pct'] ?? 0 }}% Stock Active @else Private — login to view @endif</div>
                             </div>
                         </div>
                     </div>
@@ -281,22 +281,22 @@
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                             <div class="rounded-xl p-4 bg-gradient-to-br from-[#0d47a1] to-[#1565c0] text-white">
                                 <div class="text-xs text-blue-100 font-medium">Total Sales</div>
-                                <div class="text-lg font-extrabold mt-1">Rs. {{ number_format($liveStats['total_sales'] ?? 0) }}</div>
+                                <div class="text-lg font-extrabold mt-1">@if (! empty($showLiveStats)) Rs. {{ number_format($liveStats['total_sales'] ?? 0) }} @else Private @endif</div>
                                 <div class="text-xs text-emerald-300 font-semibold mt-1">Live Database</div>
                             </div>
                             <div class="rounded-xl p-4 bg-gradient-to-br from-emerald-500 to-emerald-600 text-white">
                                 <div class="text-xs text-emerald-50 font-medium">CNG Sales</div>
-                                <div class="text-lg font-extrabold mt-1">Rs. {{ number_format($liveStats['cng_sales'] ?? 0) }}</div>
+                                <div class="text-lg font-extrabold mt-1">@if (! empty($showLiveStats)) Rs. {{ number_format($liveStats['cng_sales'] ?? 0) }} @else Private @endif</div>
                                 <div class="text-xs text-white/90 font-semibold mt-1">Live CNG Revenue</div>
                             </div>
                             <div class="rounded-xl p-4 bg-white border border-slate-200/80">
                                 <div class="text-xs text-slate-500 font-medium">Total Purchases</div>
-                                <div class="text-lg font-extrabold text-navy-800 mt-1">Rs. {{ number_format($liveStats['total_purchases'] ?? 0) }}</div>
-                                <div class="text-xs text-emerald-500 font-semibold mt-1">{{ $liveStats['stations_count'] ?? 0 }} Active Stations</div>
+                                <div class="text-lg font-extrabold text-navy-800 mt-1">@if (! empty($showLiveStats)) Rs. {{ number_format($liveStats['total_purchases'] ?? 0) }} @else Private @endif</div>
+                                <div class="text-xs text-emerald-500 font-semibold mt-1">@if (! empty($showLiveStats)) {{ $liveStats['stations_count'] ?? 0 }} Active Stations @else Login to view live figures @endif</div>
                             </div>
                             <div class="rounded-xl p-4 bg-white border border-slate-200/80">
                                 <div class="text-xs text-slate-500 font-medium">Net Position</div>
-                                <div class="text-lg font-extrabold text-navy-800 mt-1">Rs. {{ number_format($liveStats['net_profit'] ?? 0) }}</div>
+                                <div class="text-lg font-extrabold text-navy-800 mt-1">@if (! empty($showLiveStats)) Rs. {{ number_format($liveStats['net_profit'] ?? 0) }} @else Private @endif</div>
                                 <div class="text-xs text-emerald-500 font-semibold mt-1">Sales - Purchases - Exp</div>
                             </div>
                         </div>
@@ -333,7 +333,7 @@
                                 <div class="space-y-3 text-xs">
                                     <div>
                                         <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                                            <span>Petrol ({{ number_format($liveStats['petrol']['stock'] ?? 0) }} L)</span><span>{{ $liveStats['petrol']['pct'] ?? 0 }}%</span>
+                                            @if (! empty($showLiveStats)) <span>Petrol ({{ number_format($liveStats['petrol']['stock'] ?? 0) }} L)</span><span>{{ $liveStats['petrol']['pct'] ?? 0 }}%</span> @else <span>Petrol</span><span>Private</span> @endif
                                         </div>
                                         <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
                                             <div class="h-full bg-[#0d47a1] rounded-full" style="width: {{ $liveStats['petrol']['pct'] ?? 0 }}%"></div>
@@ -341,7 +341,7 @@
                                     </div>
                                     <div>
                                         <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                                            <span>Diesel ({{ number_format($liveStats['diesel']['stock'] ?? 0) }} L)</span><span>{{ $liveStats['diesel']['pct'] ?? 0 }}%</span>
+                                            @if (! empty($showLiveStats)) <span>Diesel ({{ number_format($liveStats['diesel']['stock'] ?? 0) }} L)</span><span>{{ $liveStats['diesel']['pct'] ?? 0 }}%</span> @else <span>Diesel</span><span>Private</span> @endif
                                         </div>
                                         <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
                                             <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $liveStats['diesel']['pct'] ?? 0 }}%"></div>
@@ -349,7 +349,7 @@
                                     </div>
                                     <div>
                                         <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                                            <span>CNG ({{ number_format($liveStats['cng']['stock'] ?? 0) }} Kg)</span><span>{{ $liveStats['cng']['pct'] ?? 0 }}%</span>
+                                            @if (! empty($showLiveStats)) <span>CNG ({{ number_format($liveStats['cng']['stock'] ?? 0) }} Kg)</span><span>{{ $liveStats['cng']['pct'] ?? 0 }}%</span> @else <span>CNG</span><span>Private</span> @endif
                                         </div>
                                         <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
                                             <div class="h-full bg-amber-500 rounded-full" style="width: {{ $liveStats['cng']['pct'] ?? 0 }}%"></div>
