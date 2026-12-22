@@ -65,146 +65,205 @@ class SaleController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'product_id' => ['required', 'integer'],
+            'product_id' => ['nullable', 'integer'],
+            'quantity' => ['nullable', 'numeric', 'gt:0'],
+            'unit_price' => ['nullable', 'numeric', 'min:0'],
+            'items' => ['nullable', 'array', 'min:1'],
+            'items.*.product_id' => ['required_with:items', 'integer'],
+            'items.*.quantity' => ['required_with:items', 'numeric', 'gt:0'],
+            'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'received_amount' => ['nullable', 'numeric', 'min:0'],
             'customer_id' => ['nullable', 'integer'],
-            'quantity' => ['required', 'numeric', 'gt:0'],
-            'unit_price' => ['required', 'numeric', 'min:0'],
             'payment_method' => ['required', 'in:cash,card,bank_transfer,credit'],
             'customer_name' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $product = Product::where('tenant_id', $request->user()->tenant_id)
-            ->findOrFail($validated['product_id']);
-
-        $this->authorizeStationId($request, $product->station_id);
-
-        // Phase 2: deactivated product cannot be sold (it is already
-        // hidden from the sale dropdown; this guards direct posts).
-        if (! $product->is_active) {
-            return back()->withInput()->with('limit_modal', [
-                'title' => 'Product Inactive',
-                'message' => "{$product->name} is deactivated, so it cannot be sold. Reactivate the product first.",
-                'details' => ['Product' => $product->name],
-            ]);
+        $rawItems = $validated['items'] ?? [[
+            'product_id' => $validated['product_id'] ?? null,
+            'quantity' => $validated['quantity'] ?? null,
+            'unit_price' => $validated['unit_price'] ?? null,
+        ]];
+        if (empty($rawItems[0]['product_id']) || empty($rawItems[0]['quantity'])) {
+            return back()->withInput()->withErrors(['items' => 'Cart mein kam az kam ek item add karen.']);
         }
 
-        $qty = (float) $validated['quantity'];
-        $price = (float) $validated['unit_price'];
-        $total = round($qty * $price, 2);
+        // Merge duplicate cart lines for the same product.
+        $merged = [];
+        foreach ($rawItems as $item) {
+            $id = (int) $item['product_id'];
+            if (! isset($merged[$id])) $merged[$id] = $item;
+            else $merged[$id]['quantity'] = (float) $merged[$id]['quantity'] + (float) $item['quantity'];
+        }
+        $rawItems = array_values($merged);
 
-        if ($validated['payment_method'] === 'credit' && ! empty($validated['customer_id'])) {
-            $customerCheck = Customer::where('tenant_id', $product->tenant_id)
-                ->where('station_id', $product->station_id)
-                ->findOrFail($validated['customer_id']);
+        $products = Product::where('tenant_id', $request->user()->tenant_id)
+            ->whereIn('id', collect($rawItems)->pluck('product_id'))->get()->keyBy('id');
+        if ($products->count() !== count($rawItems)) abort(404);
+        foreach ($products as $product) $this->authorizeStationId($request, $product->station_id);
 
-            $newBalance = (float) $customerCheck->balance + $total;
-            if ((float) $customerCheck->credit_limit > 0 && $newBalance > (float) $customerCheck->credit_limit) {
-                $excess = $newBalance - (float) $customerCheck->credit_limit;
-
+        $stationIds = $products->pluck('station_id')->unique();
+        if ($stationIds->count() > 1) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'One Station Per Invoice',
+                'message' => 'Ek invoice par sirf ek station ke items aa sakte hain. Station select karke dobara try karen.',
+                'details' => [],
+            ]);
+        }
+        $stationId = (int) $stationIds->first();
+        foreach ($products as $product) {
+            if (! $product->is_active) {
                 return back()->withInput()->with('limit_modal', [
-                    'title' => 'Credit Limit Exceeded',
-                    'message' => "This credit sale cannot be completed because {$customerCheck->name} has reached their assigned credit limit.",
-                    'details' => [
-                        'Customer' => $customerCheck->name,
-                        'Current Udhar' => 'Rs. ' . number_format((float) $customerCheck->balance, 2),
-                        'Credit Limit' => 'Rs. ' . number_format((float) $customerCheck->credit_limit, 2),
-                        'Requested Sale' => 'Rs. ' . number_format($total, 2),
-                        'Exceeded By' => 'Rs. ' . number_format($excess, 2),
-                    ],
-                    'action_label' => 'Update Limit / Receive Payment',
-                    'action_url' => route('customers.index'),
+                    'title' => 'Product Inactive',
+                    'message' => "{$product->name} is deactivated, so it cannot be sold. Reactivate the product first.",
+                    'details' => ['Product' => $product->name],
+                ]);
+            }
+            if (! in_array($product->category, $request->user()->tenant->allowedProductCategories(), true)) {
+                return back()->withInput()->with('limit_modal', [
+                    'title' => 'Type Not Selected',
+                    'message' => "{$product->name} selected types mein nahi hai, is liye POS par sale nahi ho sakti.",
+                    'details' => ['Product' => $product->name],
                 ]);
             }
         }
 
+        $lines = [];
+        $subtotal = 0.0;
+        foreach ($rawItems as $item) {
+            $product = $products[(int) $item['product_id']];
+            $qty = (float) $item['quantity'];
+            $price = isset($item['unit_price']) && $item['unit_price'] !== null ? (float) $item['unit_price'] : (float) $product->selling_price;
+            $lineTotal = round($qty * $price, 2);
+            $subtotal += $lineTotal;
+            $lines[] = compact('product', 'qty', 'price', 'lineTotal');
+        }
+        $subtotal = round($subtotal, 2);
+        $discount = round((float) ($validated['discount'] ?? 0), 2);
+        if ($discount > $subtotal) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'Discount Too High',
+                'message' => 'Discount invoice total se zyada nahi ho sakta.',
+                'details' => ['Subtotal' => 'Rs. ' . number_format($subtotal, 2), 'Discount' => 'Rs. ' . number_format($discount, 2)],
+            ]);
+        }
+        $total = round($subtotal - $discount, 2);
+        $received = isset($validated['received_amount']) && $validated['received_amount'] !== null
+            ? round((float) $validated['received_amount'], 2)
+            : ($validated['payment_method'] === 'credit' ? 0.0 : $total);
+
+        if ($validated['payment_method'] === 'credit' && empty($validated['customer_id']) && isset($validated['items'])) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'Customer Required for Udhar',
+                'message' => 'Credit (udhar) sale ke liye customer select karen, ya Cash/Card/Bank payment choose karen.',
+                'details' => ['Invoice Total' => 'Rs. ' . number_format($total, 2)],
+            ]);
+        }
+        if ($validated['payment_method'] !== 'credit' && $received < $total) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'Received Amount Kam Hai',
+                'message' => 'Received amount invoice total se kam hai. Poori raqam likhen, ya udhar ke liye Credit select karen.',
+                'details' => ['Invoice Total' => 'Rs. ' . number_format($total, 2), 'Received' => 'Rs. ' . number_format($received, 2), 'Due' => 'Rs. ' . number_format($total - $received, 2)],
+            ]);
+        }
+
+        // Allocate discount proportionally; last line absorbs rounding.
+        $allocated = 0.0;
+        foreach ($lines as $i => &$line) {
+            if ($i === count($lines) - 1) $lineDiscount = round($discount - $allocated, 2);
+            else {
+                $lineDiscount = $subtotal > 0 ? round($discount * $line['lineTotal'] / $subtotal, 2) : 0.0;
+                $allocated += $lineDiscount;
+            }
+            $line['discount'] = $lineDiscount;
+            $line['netTotal'] = round($line['lineTotal'] - $lineDiscount, 2);
+        }
+        unset($line);
+
         $saleId = null;
+        $invoiceNo = 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5));
 
-        $blockModal = DB::transaction(function () use ($validated, $request, $qty, $price, $total, &$saleId) {
-            $product = Product::where('tenant_id', $request->user()->tenant_id)
-                ->lockForUpdate()
-                ->findOrFail($validated['product_id']);
-
-            // Phase 1: approved closing locks today and everything before it.
-            if ($modal = $this->closingLockModal($product->tenant_id, $product->station_id, now(), 'sale')) {
-                return $modal;
-            }
-
-            $tank = FuelTank::where('product_id', $product->id)->lockForUpdate()->first();
-
-            // Phase 1: stock can never go negative (product or tank).
-            if ($modal = $this->insufficientStockModal($product, $qty, $tank ? (float) $tank->current_stock : null, $tank?->name)) {
-                return $modal;
-            }
+        $blockModal = DB::transaction(function () use ($validated, $request, $lines, $total, $received, $stationId, $invoiceNo, &$saleId) {
+            if ($modal = $this->closingLockModal($request->user()->tenant_id, $stationId, now(), 'sale')) return $modal;
 
             $customer = null;
-            if ($validated['payment_method'] === 'credit' && ! empty($validated['customer_id'])) {
-                $customer = Customer::where('tenant_id', $product->tenant_id)
-                    ->where('station_id', $product->station_id)
-                    ->lockForUpdate()
-                    ->findOrFail($validated['customer_id']);
-
-                $customer->increment('balance', $total);
+            if (! empty($validated['customer_id'])) {
+                $customer = Customer::where('tenant_id', $request->user()->tenant_id)
+                    ->where('station_id', $stationId)->lockForUpdate()->findOrFail($validated['customer_id']);
+            }
+            if ($validated['payment_method'] === 'credit' && $customer) {
+                $newBalance = (float) $customer->balance + $total;
+                if ((float) $customer->credit_limit > 0 && $newBalance > (float) $customer->credit_limit) {
+                    return [
+                        'title' => 'Credit Limit Exceeded',
+                        'message' => "This credit sale cannot be completed because {$customer->name} has reached their assigned credit limit.",
+                        'details' => [
+                            'Customer' => $customer->name,
+                            'Current Udhar' => 'Rs. ' . number_format((float) $customer->balance, 2),
+                            'Credit Limit' => 'Rs. ' . number_format((float) $customer->credit_limit, 2),
+                            'Requested Sale' => 'Rs. ' . number_format($total, 2),
+                            'Exceeded By' => 'Rs. ' . number_format($newBalance - (float) $customer->credit_limit, 2),
+                        ],
+                        'action_label' => 'Update Limit / Receive Payment',
+                        'action_url' => route('customers.index'),
+                    ];
+                }
             }
 
-            $sale = Sale::create([
-                'tenant_id' => $product->tenant_id,
-                'station_id' => $product->station_id,
-                'invoice_no' => 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
-                'sale_type' => 'manual',
-                'product_id' => $product->id,
-                'customer_id' => $customer?->id,
-                'quantity' => $qty,
-                'unit_price' => $price,
-                'total_amount' => $total,
-                'payment_method' => $validated['payment_method'],
-                'customer_name' => $customer?->name ?? ($validated['customer_name'] ?? null),
-                'status' => 'completed',
-                'sold_at' => now(),
-                'created_by' => $request->user()->id,
-            ]);
-
-            $product->decrement('current_stock', $qty);
-
-            if ($tank) {
-                $tank->decrement('current_stock', $qty);
+            // Check every line's stock BEFORE any mutation, so a blocked
+            // item can never leave a half-saved invoice behind.
+            $lockedLines = [];
+            foreach ($lines as $line) {
+                $product = Product::where('tenant_id', $request->user()->tenant_id)->lockForUpdate()->findOrFail($line['product']->id);
+                $tank = FuelTank::where('product_id', $product->id)->lockForUpdate()->first();
+                if ($modal = $this->insufficientStockModal($product, $line['qty'], $tank ? (float) $tank->current_stock : null, $tank?->name)) return $modal;
+                $lockedLines[] = [$line, $product, $tank];
             }
+            if ($validated['payment_method'] === 'credit' && $customer) $customer->increment('balance', $total);
 
-            $debitCode = match ($validated['payment_method']) {
-                'card', 'bank_transfer' => '1020',
-                'credit' => '1100',
-                default => '1010',
-            };
+            foreach ($lockedLines as [$line, $product, $tank]) {
 
-            $this->accounting->postByAccountCodes(
-                $product->tenant_id,
-                $product->station_id,
-                now()->toDateString(),
-                "Sale {$sale->invoice_no} ({$product->name})",
-                $debitCode,
-                '4010',
-                $total,
-                Sale::class,
-                $sale->id,
-                $request->user()->id
-            );
+                $sale = Sale::create([
+                    'tenant_id' => $product->tenant_id,
+                    'station_id' => $product->station_id,
+                    'invoice_no' => $invoiceNo,
+                    'sale_type' => 'manual',
+                    'product_id' => $product->id,
+                    'customer_id' => $customer?->id,
+                    'quantity' => $line['qty'],
+                    'unit_price' => $line['price'],
+                    'total_amount' => $line['netTotal'],
+                    'discount_amount' => $line['discount'],
+                    'received_amount' => $received,
+                    'payment_method' => $validated['payment_method'],
+                    'customer_name' => $customer?->name ?? ($validated['customer_name'] ?? null),
+                    'status' => 'completed',
+                    'sold_at' => now(),
+                    'created_by' => $request->user()->id,
+                ]);
+                $saleId ??= $sale->id;
+                $product->decrement('current_stock', $line['qty']);
+                if ($tank) $tank->decrement('current_stock', $line['qty']);
 
-            // Phase 3: stock ledger + COGS journal (Dr COGS / Cr Inventory).
-            $this->ledger->recordInOut($product, $tank, 'sale', $qty, false, null, Sale::class, $sale->id, $request->user()->id, "Sale {$sale->invoice_no}");
-            $this->ledger->postCogs($product, $qty, now()->toDateString(), "COGS {$sale->invoice_no} ({$product->name})", Sale::class, $sale->id, $request->user()->id);
-            $this->audit->log($request, 'sale.created', $sale, null, ['invoice_no' => $sale->invoice_no, 'product' => $product->name, 'quantity' => $qty, 'total_amount' => $total]);
-
-            $saleId = $sale->id;
-
+                $debitCode = match ($validated['payment_method']) {
+                    'card', 'bank_transfer' => '1020',
+                    'credit' => '1100',
+                    default => '1010',
+                };
+                if ($line['netTotal'] > 0) {
+                    $this->accounting->postByAccountCodes($product->tenant_id, $product->station_id, now()->toDateString(),
+                        "Sale {$invoiceNo} ({$product->name})", $debitCode, '4010', $line['netTotal'], Sale::class, $sale->id, $request->user()->id);
+                }
+                $this->ledger->recordInOut($product, $tank, 'sale', $line['qty'], false, null, Sale::class, $sale->id, $request->user()->id, "Sale {$invoiceNo}");
+                $this->ledger->postCogs($product, $line['qty'], now()->toDateString(), "COGS {$invoiceNo} ({$product->name})", Sale::class, $sale->id, $request->user()->id);
+                $this->audit->log($request, 'sale.created', $sale, null, ['invoice_no' => $invoiceNo, 'product' => $product->name, 'quantity' => $line['qty'], 'total_amount' => $line['netTotal']]);
+            }
             return null;
         });
 
-        if ($blockModal) {
-            return back()->withInput()->with('limit_modal', $blockModal);
-        }
+        if ($blockModal) return back()->withInput()->with('limit_modal', $blockModal);
 
-        return back()
-            ->with('status', 'Manual sale recorded, inventory & accounting updated.')
-            ->with('receipt_id', $saleId);
+        return back()->with('status', 'Sale recorded, inventory & accounting updated.')->with('receipt_id', $saleId);
     }
 
     public function receipt(Request $request, Sale $sale): View
@@ -216,15 +275,19 @@ class SaleController extends Controller
         $this->authorizeStationId($request, $sale->station_id);
 
         $sale->load(['product', 'station', 'customer', 'creator']);
+        $invoiceItems = Sale::with('product')->where('tenant_id', $sale->tenant_id)
+            ->where('station_id', $sale->station_id)->where('invoice_no', $sale->invoice_no)->orderBy('id')->get();
+        if ($invoiceItems->isEmpty()) $invoiceItems = collect([$sale]);
 
         $amountInWords = null;
         if (class_exists(\NumberFormatter::class)) {
             $formatter = new \NumberFormatter('en', \NumberFormatter::SPELLOUT);
-            $amountInWords = ucfirst($formatter->format((float) $sale->total_amount)) . ' Rupees Only';
+            $amountInWords = ucfirst($formatter->format((float) $invoiceItems->sum('total_amount'))) . ' Rupees Only';
         }
 
         return view('sales.receipt', [
             'sale' => $sale,
+            'invoiceItems' => $invoiceItems,
             'amountInWords' => $amountInWords,
             'paper' => $request->query('paper') === 'thermal' ? 'thermal' : 'a4',
         ]);

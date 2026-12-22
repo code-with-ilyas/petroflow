@@ -98,8 +98,10 @@
         }
     </script>
 </head>
+@php $hideSidebar = trim($__env->yieldContent('hide_sidebar')) === '1'; @endphp
 <body class="min-h-screen lg:h-screen lg:overflow-hidden flex bg-surface text-slate-800 antialiased">
-    {{-- Deep Navy Fixed Sidebar --}}
+    {{-- Deep Navy Fixed Sidebar (hidden only on POS sale page) --}}
+    @unless ($hideSidebar)
     <aside class="hidden lg:flex lg:flex-col w-[264px] lg:h-screen lg:overflow-y-auto bg-gradient-to-b from-navy-800 to-navy-900 text-white shrink-0 justify-between border-r border-navy-900/50">
         <div class="min-w-0">
             <div class="px-4 py-3.5 min-h-[4rem] flex items-center border-b border-white/10 bg-navy-900/40">
@@ -289,17 +291,22 @@
             </div>
         </div>
     </aside>
+    @endunless
 
     {{-- Main Column (Locked Header + Independent Scrollable Content) --}}
     <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
         {{-- Premium Top Header --}}
         <header class="shrink-0 min-h-[68px] bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03] px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
             <div class="flex items-center gap-3 min-w-0">
+                @if ($hideSidebar)
+                    <a href="{{ route('dashboard') }}" class="px-3.5 py-2 rounded-xl bg-navy-800 text-white text-xs font-extrabold whitespace-nowrap">← Dashboard</a>
+                @else
                 <button type="button" onclick="document.getElementById('mobileDrawer').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-surface border border-slate-200 text-navy-800 hover:bg-slate-100 shrink-0" aria-label="Menu">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
                 </button>
+                @endif
                 <a href="{{ route('home') }}" class="lg:hidden font-extrabold text-navy-800 text-sm shrink-0">PSO <span class="text-emerald-500">ERP</span></a>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2.5">
@@ -422,7 +429,7 @@
         </header>
 
         {{-- Page Body (Scrollable Area) --}}
-        <main class="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
+        <main class="flex-1 overflow-y-auto overflow-x-hidden p-5 sm:p-7 space-y-6">
             @if (session('status'))
                 <div class="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium">
                     {{ session('status') }}
@@ -506,6 +513,7 @@
     @endif
 
     {{-- Mobile Slide-Over Sidebar --}}
+    @unless ($hideSidebar)
     <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden">
         <div class="fixed inset-0 bg-navy-900/60 backdrop-blur-sm" onclick="document.getElementById('mobileDrawer').classList.add('hidden')"></div>
         <div class="relative w-72 max-w-[85vw] h-full bg-navy-800 text-white p-4 overflow-y-auto shadow-2xl flex flex-col justify-between">
@@ -571,6 +579,7 @@
             </div>
         </div>
     </div>
+    @endunless
 
     <script>
         function toggleUserDropdown() {

@@ -23,6 +23,7 @@ class Product extends Model
         'current_stock',
         'minimum_stock_alert',
         'is_active',
+        'image_path',
     ];
 
     protected function casts(): array
@@ -56,6 +57,8 @@ class Product extends Model
     {
         return $this->hasMany(FuelTank::class);
     }
+
+    public function imageUrl(): ?string { return $this->image_path ? asset($this->image_path) : null; }
 
     public function profitMargin(): float
     {

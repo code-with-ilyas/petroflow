@@ -10,6 +10,8 @@ use App\Services\StockLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -57,6 +59,7 @@ class ProductController extends Controller
             'selling_price' => ['required', 'numeric', 'min:0'],
             'current_stock' => ['nullable', 'numeric', 'min:0'],
             'minimum_stock_alert' => ['nullable', 'numeric', 'min:0'],
+            'image' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $this->authorizeStationId($request, (int) $validated['station_id']);
@@ -72,6 +75,7 @@ class ProductController extends Controller
             'selling_price' => $validated['selling_price'],
             'current_stock' => $validated['current_stock'] ?? 0,
             'minimum_stock_alert' => $validated['minimum_stock_alert'] ?? 0,
+            'image_path' => $request->hasFile('image') ? $this->storeProductImage($request->file('image'), (int) $request->user()->tenant_id) : null,
         ]);
 
         // Phase 3: opening stock enters the ledger.
@@ -142,6 +146,8 @@ class ProductController extends Controller
             'purchase_price' => ['required', 'numeric', 'min:0'],
             'selling_price' => ['required', 'numeric', 'min:0'],
             'minimum_stock_alert' => ['nullable', 'numeric', 'min:0'],
+            'image' => ['nullable', 'image', 'max:2048'],
+            'remove_image' => ['nullable', 'boolean'],
         ]);
 
         DB::transaction(function () use ($product, $validated, $request) {
@@ -165,7 +171,12 @@ class ProductController extends Controller
 
             $oldPrices = ['purchase_price' => (float) $locked->purchase_price, 'selling_price' => (float) $locked->selling_price];
 
+            $imagePath = $locked->image_path;
+            if ($request->hasFile('image')) $imagePath = $this->storeProductImage($request->file('image'), (int) $locked->tenant_id);
+            elseif (! empty($validated['remove_image'])) $imagePath = null;
+
             $locked->update([
+                'image_path' => $imagePath,
                 'name' => $validated['name'],
                 'category' => $validated['category'],
                 'unit' => $validated['unit'],
@@ -181,6 +192,21 @@ class ProductController extends Controller
         });
 
         return back()->with('status', "Product {$validated['name']} updated.");
+    }
+
+    private function storeProductImage($file, int $tenantId): string
+    {
+        $dir = public_path("uploads/tenants/{$tenantId}/products");
+        File::ensureDirectoryExists($dir);
+        $filename = now()->format('YmdHis') . '-' . Str::random(8) . '.' . strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $pathname = $file->getPathname();
+        if ($pathname && is_file($pathname)) {
+            try { $file->move($dir, $filename); }
+            catch (\Throwable) { File::copy($pathname, $dir . DIRECTORY_SEPARATOR . $filename); }
+        } else {
+            $file->move($dir, $filename);
+        }
+        return "uploads/tenants/{$tenantId}/products/{$filename}";
     }
 
     /**

@@ -21,6 +21,11 @@
         $customerName = $sale->customer?->name ?? ($sale->customer_name ?: 'Walk-in Customer');
         $isCredit = $sale->payment_method === 'credit';
         $baqaya = $isCredit && $sale->customer ? (float) $sale->customer->balance : null;
+        $invoiceItems = $invoiceItems ?? collect([$sale]);
+        $grandTotal = (float) $invoiceItems->sum('total_amount');
+        $discountTotal = (float) $invoiceItems->sum('discount_amount');
+        $subtotal = $grandTotal + $discountTotal;
+        $received = $sale->received_amount !== null ? (float) $sale->received_amount : ($isCredit ? 0 : $grandTotal);
     @endphp
 
     @if ($sale->status !== 'completed')
@@ -64,18 +69,22 @@
             </tr>
         </thead>
         <tbody>
+            @foreach ($invoiceItems as $item)
             <tr class="border-t border-slate-100">
-                <td class="px-3 py-2.5">1</td>
-                <td class="px-3 py-2.5 font-semibold text-[#0b2545]">{{ $sale->product?->name ?? '—' }}</td>
-                <td class="px-3 py-2.5 text-right">{{ number_format((float) $sale->quantity, 2) }} {{ $sale->product?->unit }}</td>
-                <td class="px-3 py-2.5 text-right">Rs. {{ number_format((float) $sale->unit_price, 2) }}</td>
-                <td class="px-3 py-2.5 text-right font-bold">Rs. {{ number_format((float) $sale->total_amount, 2) }}</td>
+                <td class="px-3 py-2.5">{{ $loop->iteration }}</td>
+                <td class="px-3 py-2.5 font-semibold text-[#0b2545]">{{ $item->product?->name ?? '—' }}</td>
+                <td class="px-3 py-2.5 text-right">{{ number_format((float) $item->quantity, 2) }} {{ $item->product?->unit }}</td>
+                <td class="px-3 py-2.5 text-right">Rs. {{ number_format((float) $item->unit_price, 2) }}</td>
+                <td class="px-3 py-2.5 text-right font-bold">Rs. {{ number_format((float) $item->quantity * (float) $item->unit_price, 2) }}</td>
             </tr>
+            @endforeach
         </tbody>
         <tfoot>
+            <tr class="bg-slate-50 border-t border-slate-200"><td colspan="4" class="px-3 py-2 text-right font-bold">Subtotal</td><td class="px-3 py-2 text-right font-bold">Rs. {{ number_format($subtotal,2) }}</td></tr>
+            @if ($discountTotal > 0)<tr class="bg-slate-50"><td colspan="4" class="px-3 py-2 text-right font-bold">Discount</td><td class="px-3 py-2 text-right font-bold">− Rs. {{ number_format($discountTotal,2) }}</td></tr>@endif
             <tr class="bg-slate-50 border-t-2 border-slate-300">
                 <td colspan="4" class="px-3 py-2.5 text-right font-extrabold text-[#0b2545]">Grand Total</td>
-                <td class="px-3 py-2.5 text-right font-extrabold text-[#0b2545]">Rs. {{ number_format((float) $sale->total_amount, 2) }}</td>
+                <td class="px-3 py-2.5 text-right font-extrabold text-[#0b2545]">Rs. {{ number_format($grandTotal, 2) }}</td>
             </tr>
         </tfoot>
     </table>
@@ -92,8 +101,9 @@
         </div>
         <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2.5">
             <div class="text-emerald-700 font-semibold">{{ $isCredit ? 'Credit (Udhar)' : 'Received' }}</div>
-            <div class="font-extrabold text-emerald-800 mt-0.5">Rs. {{ number_format((float) $sale->total_amount, 2) }}</div>
+            <div class="font-extrabold text-emerald-800 mt-0.5">Rs. {{ number_format($isCredit ? $grandTotal : $received, 2) }}</div>
         </div>
+        @if (! $isCredit && $received > $grandTotal)<div class="rounded-xl bg-blue-50 border border-blue-200 px-3 py-2.5"><div class="text-blue-700 font-semibold">Change</div><div class="font-extrabold text-blue-800 mt-0.5">Rs. {{ number_format($received-$grandTotal,2) }}</div></div>@endif
         @if ($baqaya !== null)
             <div class="rounded-xl bg-red-50 border border-red-200 px-3 py-2.5">
                 <div class="text-red-700 font-semibold">Total Baqaya (Balance)</div>
