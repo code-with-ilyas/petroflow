@@ -33,6 +33,10 @@ class DatabaseSeeder extends Seeder
                 DemoPhaseFiveSeeder::class,
             ]);
 
+            // Phase 3: opening stock-ledger balances for demo data so
+            // ledger balance equals seeded stock from day one.
+            app(\App\Services\StockLedgerService::class)->backfillOpeningBalances();
+
             return;
         }
 

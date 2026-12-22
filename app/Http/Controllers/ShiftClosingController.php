@@ -8,6 +8,7 @@ use App\Models\Expense;
 use App\Models\Sale;
 use App\Models\Shift;
 use App\Models\SupplierPayment;
+use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,10 @@ use Illuminate\View\View;
 class ShiftClosingController extends Controller
 {
     use ResolvesStationScope;
+
+    public function __construct(private readonly AuditService $audit)
+    {
+    }
 
     public function index(Request $request): View
     {
@@ -173,11 +178,16 @@ class ShiftClosingController extends Controller
         }
         $this->authorizeStationId($request, $closing->station_id);
 
+        $oldStatus = $closing->status;
         $closing->update([
             'status' => 'approved',
             'approved_by' => $request->user()->id,
             'approved_at' => now(),
         ]);
+
+        $this->audit->log($request, 'closing.approved', $closing,
+            ['status' => $oldStatus],
+            ['status' => 'approved', 'closing_date' => optional($closing->closing_date)->toDateString() ?? (string) $closing->closing_date]);
 
         return back()->with('status', 'Daily closing approved.');
     }

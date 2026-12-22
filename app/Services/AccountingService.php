@@ -23,6 +23,7 @@ class AccountingService
             ['code' => '4010', 'name' => 'Fuel & CNG Sales Revenue', 'type' => 'revenue'],
             ['code' => '5010', 'name' => 'Cost of Goods Sold', 'type' => 'expense'],
             ['code' => '5020', 'name' => 'Station Operating Expenses', 'type' => 'expense'],
+            ['code' => '5030', 'name' => 'Stock Variance (Dip)', 'type' => 'expense'],
         ];
 
         foreach ($defaults as $acc) {
@@ -162,5 +163,43 @@ class AccountingService
             $refId,
             $userId
         );
+    }
+
+    /**
+     * Signed balance of one account by code (debit-positive for
+     * asset/expense, credit-positive for liability/equity/revenue).
+     */
+    public function accountBalance(int $tenantId, string $code): float
+    {
+        $account = ChartOfAccount::where('tenant_id', $tenantId)->where('code', $code)->first();
+
+        if (! $account) {
+            return 0.0;
+        }
+
+        $debit = (float) $account->lines()->sum('debit');
+        $credit = (float) $account->lines()->sum('credit');
+
+        return in_array($account->type, ['asset', 'expense'], true)
+            ? round($debit - $credit, 2)
+            : round($credit - $debit, 2);
+    }
+
+    /**
+     * Reverse every posted journal entry for a reference (e.g. a sale
+     * has a revenue entry and, from Phase 3, a COGS entry).
+     */
+    public function reverseReferenceEntries(string $referenceType, int $referenceId, int $userId): int
+    {
+        $entries = JournalEntry::where('reference_type', $referenceType)
+            ->where('reference_id', $referenceId)
+            ->where('status', 'posted')
+            ->get();
+
+        foreach ($entries as $entry) {
+            $this->reverseEntry($entry, $userId);
+        }
+
+        return $entries->count();
     }
 }

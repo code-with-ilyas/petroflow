@@ -10,6 +10,7 @@ use App\Models\CustomerPayment;
 use App\Models\FinancialAccount;
 use App\Models\Sale;
 use App\Services\AccountingService;
+use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,10 @@ class CustomerController extends Controller
     use GuardsOperations;
     use ResolvesStationScope;
 
-    public function __construct(private readonly AccountingService $accounting)
+    public function __construct(
+        private readonly AccountingService $accounting,
+        private readonly AuditService $audit,
+    )
     {
     }
 
@@ -210,6 +214,8 @@ class CustomerController extends Controller
                 $payment->id,
                 $request->user()->id
             );
+
+            $this->audit->log($request, 'customer.payment', $payment, null, ['customer' => $customer->name, 'amount' => $amount]);
             return null;
         });
 

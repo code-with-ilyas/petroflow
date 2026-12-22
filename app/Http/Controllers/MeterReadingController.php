@@ -12,6 +12,7 @@ use App\Models\Nozzle;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\AccountingService;
+use App\Services\StockLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,10 @@ class MeterReadingController extends Controller
     use GuardsOperations;
     use ResolvesStationScope;
 
-    public function __construct(private readonly AccountingService $accounting)
+    public function __construct(
+        private readonly AccountingService $accounting,
+        private readonly StockLedgerService $ledger,
+    )
     {
     }
 
@@ -210,7 +214,7 @@ class MeterReadingController extends Controller
             $rate = (float) $product->selling_price;
             $totalAmount = round($quantitySold * $rate, 2);
 
-            MeterReading::create([
+            $reading = MeterReading::create([
                 'tenant_id' => $nozzle->tenant_id,
                 'station_id' => $nozzle->station_id,
                 'nozzle_id' => $nozzle->id,
@@ -263,6 +267,10 @@ class MeterReadingController extends Controller
                     $sale->id,
                     $request->user()->id
                 );
+
+                // Phase 3: stock ledger + COGS journal.
+                $this->ledger->recordInOut($product, $tank, 'meter_sale', $quantitySold, false, null, Sale::class, $sale->id, $request->user()->id, "Meter sale {$sale->invoice_no}");
+                $this->ledger->postCogs($product, $quantitySold, $validated['reading_date'], "COGS {$sale->invoice_no} ({$product->name})", Sale::class, $sale->id, $request->user()->id);
             }
             return null;
         });
@@ -381,7 +389,7 @@ class MeterReadingController extends Controller
             $rate = (float) $product->selling_price;
             $totalAmount = round($kgSold * $rate, 2);
 
-            CngReading::create([
+            $reading = CngReading::create([
                 'tenant_id' => $product->tenant_id,
                 'station_id' => $product->station_id,
                 'product_id' => $product->id,
@@ -429,6 +437,10 @@ class MeterReadingController extends Controller
                     $sale->id,
                     $request->user()->id
                 );
+
+                // Phase 3: stock ledger + COGS journal.
+                $this->ledger->recordInOut($product, $tank, 'cng_sale', $kgSold, false, null, Sale::class, $sale->id, $request->user()->id, "CNG sale {$sale->invoice_no}");
+                $this->ledger->postCogs($product, $kgSold, $validated['reading_date'], "COGS {$sale->invoice_no} ({$product->name})", Sale::class, $sale->id, $request->user()->id);
             }
             return null;
         });

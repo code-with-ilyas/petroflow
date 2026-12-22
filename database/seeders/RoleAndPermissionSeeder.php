@@ -37,6 +37,7 @@ class RoleAndPermissionSeeder extends Seeder
             'accounting.view',
             'accounting.manage',
             'settings.manage',
+            'audit.view',
         ];
 
         foreach ($permissions as $permission) {
@@ -64,6 +65,7 @@ class RoleAndPermissionSeeder extends Seeder
             'daily_closing.view', 'daily_closing.approve',
             'accounting.view',
             'settings.manage',
+            'audit.view',
         ]);
 
         // 4. Accountant

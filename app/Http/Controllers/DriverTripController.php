@@ -10,6 +10,7 @@ use App\Models\FuelTank;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\AccountingService;
+use App\Services\StockLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,10 @@ class DriverTripController extends Controller
 {
     use ResolvesStationScope;
 
-    public function __construct(private readonly AccountingService $accounting)
+    public function __construct(
+        private readonly AccountingService $accounting,
+        private readonly StockLedgerService $ledger,
+    )
     {
     }
 
@@ -219,6 +223,10 @@ class DriverTripController extends Controller
                     $sale->id,
                     $request->user()->id
                 );
+
+                // Phase 3: stock ledger + COGS journal.
+                $this->ledger->recordInOut($lockedProduct, $tank, 'trip_sale', $litres, false, null, Sale::class, $sale->id, $request->user()->id, "Driver trip fuel {$sale->invoice_no}");
+                $this->ledger->postCogs($lockedProduct, $litres, $validated['trip_date'], "COGS {$sale->invoice_no} ({$lockedProduct->name})", Sale::class, $sale->id, $request->user()->id);
             }
 
             return DriverTrip::create([

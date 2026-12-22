@@ -10,6 +10,8 @@ use App\Models\JournalEntry;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\AccountingService;
+use App\Services\AuditService;
+use App\Services\StockLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +23,11 @@ class SaleController extends Controller
     use GuardsOperations;
     use ResolvesStationScope;
 
-    public function __construct(private readonly AccountingService $accounting)
+    public function __construct(
+        private readonly AccountingService $accounting,
+        private readonly StockLedgerService $ledger,
+        private readonly AuditService $audit,
+    )
     {
     }
 
@@ -181,6 +187,11 @@ class SaleController extends Controller
                 $request->user()->id
             );
 
+            // Phase 3: stock ledger + COGS journal (Dr COGS / Cr Inventory).
+            $this->ledger->recordInOut($product, $tank, 'sale', $qty, false, null, Sale::class, $sale->id, $request->user()->id, "Sale {$sale->invoice_no}");
+            $this->ledger->postCogs($product, $qty, now()->toDateString(), "COGS {$sale->invoice_no} ({$product->name})", Sale::class, $sale->id, $request->user()->id);
+            $this->audit->log($request, 'sale.created', $sale, null, ['invoice_no' => $sale->invoice_no, 'product' => $product->name, 'quantity' => $qty, 'total_amount' => $total]);
+
             $saleId = $sale->id;
 
             return null;
@@ -262,16 +273,17 @@ class SaleController extends Controller
                 if ($tank) {
                     $tank->increment('current_stock', $lockedSale->quantity);
                 }
+
+                // Phase 3: reversal stock-in movement.
+                $this->ledger->recordInOut($product, $tank, 'sale_reversal', (float) $lockedSale->quantity, true, null, Sale::class, $lockedSale->id, $request->user()->id, "Reversal {$lockedSale->invoice_no}");
             }
 
-            $entry = JournalEntry::where('reference_type', Sale::class)
-                ->where('reference_id', $lockedSale->id)
-                ->where('status', 'posted')
-                ->first();
+            // Phase 3: reverse revenue AND COGS entries for this sale.
+            $this->accounting->reverseReferenceEntries(Sale::class, $lockedSale->id, $request->user()->id);
 
-            if ($entry) {
-                $this->accounting->reverseEntry($entry, $request->user()->id);
-            }
+            $this->audit->log($request, 'sale.reversed', $lockedSale,
+                ['status' => 'completed'],
+                ['status' => 'reversed', 'reason' => $validated['reversal_reason'], 'total_amount' => (float) $lockedSale->total_amount]);
         });
 
         return back()->with('status', "Sale {$sale->invoice_no} reversed and stock/accounting restored.");

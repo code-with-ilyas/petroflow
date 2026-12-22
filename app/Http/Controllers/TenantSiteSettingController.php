@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SiteSetting;
+use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -81,6 +82,9 @@ class TenantSiteSettingController extends Controller
         }
 
         SiteSetting::setMany($pairs, $tenantId);
+
+        app(AuditService::class)->log($request, 'settings.updated', $tenant,
+            array_intersect_key($existing, $pairs), $pairs);
 
         return redirect()
             ->route('site-settings.index')

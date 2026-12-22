@@ -38,6 +38,7 @@
                             <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
                             <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
                             <a href="{{ route('dispensers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dispensers &amp; Nozzles</a>
+                            <a href="{{ route('stock-ledger.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Stock Ledger</a>
                         @endcan
                         @can('sales.view')
                             <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>
@@ -63,10 +64,15 @@
                         @endcan
                         @can('accounting.view')
                             <a href="{{ route('accounting.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Double-Entry Accounting</a>
+                            <a href="{{ route('accounting.profit-loss') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Profit &amp; Loss</a>
+                            <a href="{{ route('accounting.balance-sheet') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Balance Sheet</a>
                         @endcan
                         @can('reports.view')
                             <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Reports &amp; Export</a>
                             <a href="{{ route('reports.stock') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Month-End Stock Report</a>
+                        @endcan
+                        @can('audit.view')
+                            <a href="{{ route('audit.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Audit Trail</a>
                         @endcan
                         @can('settings.manage')
                             <a href="{{ route('site-settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Site Settings</a>
@@ -178,6 +184,10 @@
                             <x-icon name="meter" />
                             <span>Dispensers &amp; Nozzles</span>
                         </a>
+                        <a href="{{ route('stock-ledger.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('stock-ledger.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="reports" />
+                            <span>Stock Ledger</span>
+                        </a>
                     @endcan
                     @can('sales.view')
                         <a href="{{ route('meters.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('meters.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
@@ -240,9 +250,17 @@
                         <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Accounting &amp; Reports</div>
                     @endcanany
                     @can('accounting.view')
-                        <a href="{{ route('accounting.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('accounting.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.index') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="accounting" />
                             <span>Double-Entry Accounting</span>
+                        </a>
+                        <a href="{{ route('accounting.profit-loss') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.profit-loss*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="reports" />
+                            <span>Profit &amp; Loss</span>
+                        </a>
+                        <a href="{{ route('accounting.balance-sheet') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.balance-sheet*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="accounting" />
+                            <span>Balance Sheet</span>
                         </a>
                     @endcan
                     @can('reports.view')
@@ -253,6 +271,13 @@
                         <a href="{{ route('reports.stock') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('reports.stock*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="tank" />
                             <span>Month-End Stock Report</span>
+                        </a>
+                    @endcan
+
+                    @can('audit.view')
+                        <a href="{{ route('audit.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('audit.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="settings" />
+                            <span>Audit Trail</span>
                         </a>
                     @endcan
 
@@ -513,6 +538,7 @@
                             <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
                             <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
                             <a href="{{ route('dispensers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dispensers &amp; Nozzles</a>
+                            <a href="{{ route('stock-ledger.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Stock Ledger</a>
                         @endcan
                         @can('sales.view')
                             <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>
@@ -538,10 +564,15 @@
                         @endcan
                         @can('accounting.view')
                             <a href="{{ route('accounting.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Double-Entry Accounting</a>
+                            <a href="{{ route('accounting.profit-loss') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Profit &amp; Loss</a>
+                            <a href="{{ route('accounting.balance-sheet') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Balance Sheet</a>
                         @endcan
                         @can('reports.view')
                             <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Reports &amp; Export</a>
                             <a href="{{ route('reports.stock') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Month-End Stock Report</a>
+                        @endcan
+                        @can('audit.view')
+                            <a href="{{ route('audit.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Audit Trail</a>
                         @endcan
                         @can('settings.manage')
                             <a href="{{ route('site-settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Site Settings</a>

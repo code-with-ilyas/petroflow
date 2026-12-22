@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,6 +37,8 @@ class AuthController extends Controller
             $request->session()->regenerate();
 
             $user = Auth::user();
+
+            app(AuditService::class)->log($request, 'auth.login', $user, null, ['email' => $user->email]);
 
             if ($user->isSuperAdmin()) {
                 return redirect()->intended(route('admin.dashboard'))
