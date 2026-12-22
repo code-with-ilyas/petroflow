@@ -6,7 +6,7 @@
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Stock Ledger</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Every litre in and out — purchases, sales, meter, CNG, dip adjustments and reversals, with running balance. Ledger balance always equals current stock.</p>
+            <p class="text-xs sm:text-sm text-slate-500">Every litre in and out — purchases, sales, meter{{ auth()->user()->tenant->hasFuelType('cng') ? ', CNG' : '' }}, dip adjustments and reversals, with running balance. Ledger balance always equals current stock.</p>
         </div>
         <div class="flex gap-2 text-xs font-bold">
             <a href="{{ route('stock-ledger.print', request()->query()) }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white">Print</a>

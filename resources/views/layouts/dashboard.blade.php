@@ -15,77 +15,6 @@
     {{-- Phase 4: local assets — software works without internet --}}
     <link href="{{ asset('vendor/fonts/plus-jakarta-sans.css') }}" rel="stylesheet">
     <script src="{{ asset('vendor/tailwind/tailwind.js') }}"></script>
-    {{-- Mobile Slide-Over Sidebar --}}
-    <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden">
-        <div class="fixed inset-0 bg-navy-900/60 backdrop-blur-sm" onclick="document.getElementById('mobileDrawer').classList.add('hidden')"></div>
-        <div class="relative w-72 max-w-[85vw] h-full bg-navy-800 text-white p-4 overflow-y-auto shadow-2xl flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
-                    @include('partials.logo', ['light' => true])
-                    <button type="button" onclick="document.getElementById('mobileDrawer').classList.add('hidden')" class="p-1.5 rounded-lg bg-white/10 text-white text-xs font-bold">✕</button>
-                </div>
-                <nav class="space-y-1 text-xs font-semibold">
-                    <a href="{{ route('home') }}" class="block px-3 py-2 rounded-xl text-slate-300 hover:bg-white/10">Home Page</a>
-                    @if (auth()->user()->isSuperAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Super Admin</a>
-                        <a href="{{ route('admin.tenants.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Clients &amp; Subscriptions</a>
-                        <a href="{{ route('admin.settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Home Page Settings</a>
-                        <a href="{{ route('admin.themes.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Theme &amp; Colors</a>
-                        <a href="{{ route('backup.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Backup &amp; Restore</a>
-                    @else
-                        <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dashboard</a>
-                        @can('stock.view')
-                            <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
-                            <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
-                            <a href="{{ route('dispensers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dispensers &amp; Nozzles</a>
-                            <a href="{{ route('stock-ledger.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Stock Ledger</a>
-                        @endcan
-                        @can('sales.view')
-                            <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>
-                            <a href="{{ route('sales.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Sales &amp; Billing</a>
-                            <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>
-                            <a href="{{ route('drivers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Drivers</a>
-                        @endcan
-                        @can('purchases.view')
-                            <a href="{{ route('purchases.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Purchases &amp; Suppliers</a>
-                        @endcan
-                        @can('sales.view')
-                            <a href="{{ route('customers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Customer Credit</a>
-                        @endcan
-                        @can('expenses.view')
-                            <a href="{{ route('finance.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash &amp; Bank Accounts</a>
-                            <a href="{{ route('expenses.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Expenses</a>
-                        @endcan
-                        @can('daily_closing.view')
-                            <a href="{{ route('closings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Shifts &amp; Daily Closing</a>
-                        @endcan
-                        @can('employees.view')
-                            <a href="{{ route('employees.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Employees &amp; Roles</a>
-                        @endcan
-                        @can('accounting.view')
-                            <a href="{{ route('accounting.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Double-Entry Accounting</a>
-                            <a href="{{ route('accounting.profit-loss') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Profit &amp; Loss</a>
-                            <a href="{{ route('accounting.balance-sheet') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Balance Sheet</a>
-                        @endcan
-                        @can('reports.view')
-                            <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Reports &amp; Export</a>
-                            <a href="{{ route('reports.stock') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Month-End Stock Report</a>
-                        @endcan
-                        @can('audit.view')
-                            <a href="{{ route('audit.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Audit Trail</a>
-                        @endcan
-                        @can('settings.manage')
-                            <a href="{{ route('site-settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Site Settings</a>
-                        @endcan
-                        @can('backup.manage')
-                            <a href="{{ route('backup.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Backup &amp; Restore</a>
-                        @endcan
-                    @endif
-                </nav>
-            </div>
-        </div>
-    </div>
-
     @php
         $dashTheme = \App\Models\SiteSetting::query()
             ->where('tenant_id', auth()->user()->tenant_id)
@@ -119,6 +48,24 @@
         .card-shadow { box-shadow: 0 4px 20px rgba(11, 37, 69, 0.06); background-color: var(--theme-card); }
         table thead tr { background-color: var(--theme-table-header); }
         table thead th { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        /* Mobile: whole software usable on phones, desktop unchanged */
+        @media (max-width: 1023px) {
+            main { padding: 1rem !important; }
+            header { padding-left: 1rem !important; padding-right: 1rem !important; }
+            .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+            table { min-width: 560px; }
+            input, select, textarea { font-size: 16px !important; min-height: 42px; }
+            button, a[class*="rounded-xl"], a[class*="rounded-lg"] { min-height: 38px; }
+            #mobileDrawer nav a { padding-top: 0.7rem; padding-bottom: 0.7rem; font-size: 13px; }
+            footer { padding-left: 1rem !important; padding-right: 1rem !important; }
+        }
+        @media (max-width: 480px) {
+            main { padding: 0.75rem !important; }
+            h2 { font-size: 1.25rem !important; }
+            main form .grid-cols-3, main form .grid-cols-2 { grid-template-columns: 1fr !important; }
+            .text-2xl { font-size: 1.35rem !important; }
+        }
+
     </style>
     <script>
         tailwind.config = {
@@ -199,7 +146,7 @@
                     @can('sales.view')
                         <a href="{{ route('meters.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('meters.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="meter" />
-                            <span>Meters &amp; CNG</span>
+                            <span>{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? 'Meters & CNG' : 'Meters' }}</span>
                         </a>
                         <a href="{{ route('sales.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('sales.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="sales" />
@@ -567,7 +514,7 @@
                             <a href="{{ route('stock-ledger.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Stock Ledger</a>
                         @endcan
                         @can('sales.view')
-                            <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>
+                            <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? 'Meters & CNG' : 'Meters' }}</a>
                             <a href="{{ route('sales.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Sales &amp; Billing</a>
                             <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>
                             <a href="{{ route('drivers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Drivers</a>

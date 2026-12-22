@@ -103,12 +103,20 @@ class DashboardController extends Controller
         $netProfit = $grossProfit - $totalExpenses;
 
         // Category-wise breakdown (Petrol, Diesel, CNG, Lubricants & Engine Oil)
-        $categories = [
-            'Petrol' => ['petrol'],
-            'Diesel' => ['diesel'],
-            'CNG' => ['cng'],
-            'Lubricants & Engine Oil' => ['lubricant', 'engine_oil'],
-        ];
+        // Only selected types appear — unselected (e.g. CNG) is absent.
+        $categories = [];
+        if ($tenant->hasFuelType('petrol')) {
+            $categories['Petrol'] = ['petrol'];
+        }
+        if ($tenant->hasFuelType('diesel')) {
+            $categories['Diesel'] = ['diesel'];
+        }
+        if ($tenant->hasFuelType('cng')) {
+            $categories['CNG'] = ['cng'];
+        }
+        if ($tenant->hasFuelType('lubricants')) {
+            $categories['Lubricants & Engine Oil'] = ['lubricant', 'engine_oil'];
+        }
 
         $categoryBreakdown = [];
         foreach ($categories as $label => $cats) {
@@ -129,6 +137,7 @@ class DashboardController extends Controller
         $tanks = FuelTank::with(['product', 'station'])
             ->where('tenant_id', $tenant->id)
             ->whereIn('station_id', $stationIds)
+            ->whereHas('product', fn ($q) => $q->whereIn('category', $tenant->allowedProductCategories()))
             ->get();
 
         $recentSales = Sale::with(['product', 'station'])

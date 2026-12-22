@@ -51,6 +51,49 @@ class Tenant extends Model
         return $this->hasOne(Subscription::class)->latestOfMany();
     }
 
+    /**
+     * Fuel/product types selected for this client (Super Admin picks
+     * Petrol / Diesel / CNG / Lubricants at account creation; stored
+     * on stations). A type counts when any station has it. Only
+     * selected types may appear anywhere in the client's software.
+     *
+     * @return array<int, string> subset of petrol, diesel, cng, lubricants
+     */
+    public function fuelTypes(): array
+    {
+        $stations = $this->relationLoaded('stations') ? $this->stations : $this->stations()->get();
+        $types = [];
+        foreach (['petrol', 'diesel', 'cng', 'lubricants'] as $type) {
+            if ($stations->contains(fn ($s) => (bool) $s->{'has_'.$type})) {
+                $types[] = $type;
+            }
+        }
+
+        return $types;
+    }
+
+    public function hasFuelType(string $type): bool
+    {
+        return in_array($type, $this->fuelTypes(), true);
+    }
+
+    /** Product categories this client may see/use. */
+    public function allowedProductCategories(): array
+    {
+        $cats = ['other'];
+        foreach (['petrol', 'diesel', 'cng'] as $type) {
+            if ($this->hasFuelType($type)) {
+                $cats[] = $type;
+            }
+        }
+        if ($this->hasFuelType('lubricants')) {
+            $cats[] = 'lubricant';
+            $cats[] = 'engine_oil';
+        }
+
+        return $cats;
+    }
+
     public function isSinglePump(): bool
     {
         return $this->pump_mode === 'single';

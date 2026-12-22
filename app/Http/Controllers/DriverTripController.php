@@ -35,6 +35,7 @@ class DriverTripController extends Controller
 
         $products = Product::with('station')
             ->where('tenant_id', $tenantId)
+            ->whereIn('category', $request->user()->tenant->allowedProductCategories())
             ->whereIn('station_id', $scope['stationIds'])
             ->where('is_active', true)
             ->orderBy('name')

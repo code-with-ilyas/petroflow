@@ -4,7 +4,7 @@
 
 @section('content')
     <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">Fuel, CNG &amp; Lubricant Products</h2>
+        <h2 class="text-2xl font-extrabold text-navy-800">{{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode(', ') }} Products</h2>
         <p class="text-xs sm:text-sm text-slate-500">Manage station-wise products, purchase/selling rates, profit margins, and price history.</p>
     </div>
 
@@ -21,11 +21,11 @@
             </select>
             <input type="text" name="name" required placeholder="Product Name (e.g. Hi-Octane)" class="px-3 py-2 rounded-xl border border-slate-300">
             <select name="category" required class="px-3 py-2 rounded-xl border border-slate-300">
-                <option value="petrol">Petrol</option>
-                <option value="diesel">Diesel</option>
-                <option value="cng">CNG</option>
-                <option value="lubricant">Lubricant</option>
-                <option value="engine_oil">Engine Oil</option>
+                @if (auth()->user()->tenant->hasFuelType('petrol'))<option value="petrol">Petrol</option>@endif
+                @if (auth()->user()->tenant->hasFuelType('diesel'))<option value="diesel">Diesel</option>@endif
+                @if (auth()->user()->tenant->hasFuelType('cng'))<option value="cng">CNG</option>@endif
+                @if (auth()->user()->tenant->hasFuelType('lubricants'))<option value="lubricant">Lubricant</option>@endif
+                @if (auth()->user()->tenant->hasFuelType('lubricants'))<option value="engine_oil">Engine Oil</option>@endif
                 <option value="other">Other</option>
             </select>
             <select name="unit" required class="px-3 py-2 rounded-xl border border-slate-300">
@@ -102,7 +102,7 @@
                                         @csrf
                                         <input type="text" name="name" value="{{ $p->name }}" required class="px-2 py-1 rounded-lg border border-slate-200 col-span-2" title="Product Name">
                                         <select name="category" required class="px-2 py-1 rounded-lg border border-slate-200" title="Category">
-                                            @foreach (['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricant' => 'Lubricant', 'engine_oil' => 'Engine Oil', 'other' => 'Other'] as $value => $label)
+                                            @foreach (collect(['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricant' => 'Lubricant', 'engine_oil' => 'Engine Oil', 'other' => 'Other'])->only(auth()->user()->tenant->allowedProductCategories()) as $value => $label)
                                                 <option value="{{ $value }}" @selected($p->category === $value)>{{ $label }}</option>
                                             @endforeach
                                         </select>

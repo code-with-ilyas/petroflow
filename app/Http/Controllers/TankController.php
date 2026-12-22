@@ -32,17 +32,19 @@ class TankController extends Controller
         $tanks = FuelTank::with(['station', 'product'])
             ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
+            ->whereHas('product', fn ($q) => $q->whereIn('category', $request->user()->tenant->allowedProductCategories()))
             ->paginate(5, ['*'], 'tanks_page')->withQueryString();
 
         $allTanks = FuelTank::with(['station', 'product'])
             ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
+            ->whereHas('product', fn ($q) => $q->whereIn('category', $request->user()->tenant->allowedProductCategories()))
             ->get();
 
         $products = Product::with('station')
             ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
-            ->whereIn('category', ['petrol', 'diesel', 'cng'])
+            ->whereIn('category', array_intersect(['petrol', 'diesel', 'cng'], $request->user()->tenant->allowedProductCategories()))
             ->where('is_active', true)
             ->get();
 

@@ -6,7 +6,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Customer Credit (Udhar) &amp; Recovery</h2>
-            <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, Petrol/Diesel/CNG credit ledger, balances, and payment receipts.</p>
+            <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, {{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode('/') }} credit ledger, balances, and payment receipts.</p>
         </div>
         <div class="flex gap-2 print:hidden">
             <a href="{{ route('customers.export-xlsx', ['customer_id' => $filterCustomerId ?: null]) }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
@@ -131,7 +131,7 @@
 
     {{-- Udhar Fuel Sales History (Paginated) --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
-        <h3 class="text-base font-extrabold text-navy-800 mb-3">Udhar (Credit) Petrol / Diesel / CNG Sales History</h3>
+        <h3 class="text-base font-extrabold text-navy-800 mb-3">Udhar (Credit) Sales History</h3>
         <table class="w-full text-left text-xs">
             <thead>
                 <tr class="border-b border-slate-200 text-slate-500">

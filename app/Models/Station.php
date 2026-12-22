@@ -23,6 +23,7 @@ class Station extends Model
         'has_petrol',
         'has_diesel',
         'has_cng',
+        'has_lubricants',
     ];
 
     protected function casts(): array
@@ -32,6 +33,7 @@ class Station extends Model
             'has_petrol' => 'boolean',
             'has_diesel' => 'boolean',
             'has_cng' => 'boolean',
+            'has_lubricants' => 'boolean',
         ];
     }
 

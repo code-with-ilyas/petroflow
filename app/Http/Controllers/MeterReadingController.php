@@ -282,6 +282,8 @@ class MeterReadingController extends Controller
 
     public function storeCngReading(Request $request): RedirectResponse
     {
+        // CNG not selected for this client: section does not exist.
+        abort_unless($request->user()->tenant?->hasFuelType('cng'), 403);
         $validated = $request->validate([
             'product_id' => ['required', 'integer'],
             'compressor_name' => ['required', 'string', 'max:100'],
