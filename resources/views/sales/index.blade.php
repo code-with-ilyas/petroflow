@@ -2,21 +2,41 @@
 @section('title', 'POS Sale — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 @section('hide_sidebar', '1')
 @section('content')
+<style>
+@media (max-width: 767px) {
+  #posForm { gap: .5rem; }
+  #posForm .rounded-2xl.bg-slate-50 { padding: .6rem .8rem; }
+  #posSave { padding-top: .8rem; padding-bottom: .8rem; }
+  #posHeader h2 { font-size: 1.1rem; }
+}
+</style>
 @php
     $stationName = $stations->first()?->name ?? auth()->user()->tenant->name;
     $catLabels = ['petrol'=>'Petrol','diesel'=>'Diesel','cng'=>'CNG','lubricant'=>'Lubricants','engine_oil'=>'Engine Oil','other'=>'Other'];
     $cats = $products->pluck('category')->unique()->values();
 @endphp
-<div id="posHeader" class="sticky top-0 z-40 -mx-5 sm:-mx-7 -mt-5 sm:-mt-7 px-5 sm:px-7 py-3 bg-[#f4f7fa]/95 backdrop-blur border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-    <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">POS Sale — {{ $stationName }}</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Item card par tap karen, cart mein add ho jayega. Ek invoice par kai items.</p>
+<div id="posPage" class="flex flex-col flex-1 min-h-0 gap-3">
+<div id="posHeader" class="shrink-0 bg-white rounded-2xl border border-slate-200/80 card-shadow px-4 py-3 space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-navy-800 leading-tight">POS Sale — {{ $stationName }}</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Item card par tap karen, cart mein add ho jayega. Ek invoice par kai items.</p>
+        </div>
+        @if ($stations->count() > 1)
+            <select id="posStation" data-no-search class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                @foreach ($stations as $st)<option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>@endforeach
+            </select>
+        @endif
     </div>
-    @if ($stations->count() > 1)
-        <select id="posStation" data-no-search class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
-            @foreach ($stations as $st)<option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>@endforeach
-        </select>
-    @endif
+    <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <input id="posSearch" type="search" placeholder="Search petrol, diesel, lubricant..." class="w-full lg:max-w-md px-4 py-2.5 rounded-xl border border-slate-300 text-sm">
+        <div class="flex flex-wrap gap-2" id="posChips">
+            <button type="button" data-cat="all" class="pos-chip px-3.5 py-2 rounded-full text-xs font-extrabold bg-navy-800 text-white">All Items</button>
+            @foreach ($cats as $cat)
+                <button type="button" data-cat="{{ $cat }}" class="pos-chip px-3.5 py-2 rounded-full text-xs font-extrabold bg-slate-100 text-navy-800">{{ $catLabels[$cat] ?? ucfirst($cat) }}</button>
+            @endforeach
+        </div>
+    </div>
 </div>
 
 @if (session('receipt_id'))
@@ -34,18 +54,8 @@
     </div>
 @endif
 
-<div class="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-5 items-start">
-    <section class="space-y-4 min-w-0">
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-4 space-y-3">
-            <input id="posSearch" type="search" placeholder="Search petrol, diesel, lubricant..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm">
-            <div class="flex flex-wrap gap-2" id="posChips">
-                <button type="button" data-cat="all" class="pos-chip px-3.5 py-2 rounded-full text-xs font-extrabold bg-navy-800 text-white">All Items</button>
-                @foreach ($cats as $cat)
-                    <button type="button" data-cat="{{ $cat }}" class="pos-chip px-3.5 py-2 rounded-full text-xs font-extrabold bg-slate-100 text-navy-800">{{ $catLabels[$cat] ?? ucfirst($cat) }}</button>
-                @endforeach
-            </div>
-        </div>
-
+<div class="flex flex-col xl:grid xl:grid-cols-[1fr_380px] gap-3 xl:gap-5 flex-1 min-h-0">
+    <section class="min-w-0 min-h-0 flex-1 overflow-y-auto pr-1">
         <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             @forelse ($products as $p)
                 @php $isFuel = in_array($p->category, ['petrol','diesel','cng'], true); @endphp
@@ -79,9 +89,9 @@
         </div>
     </section>
 
-    <aside class="bg-white rounded-3xl border border-slate-200/80 card-shadow p-5 xl:sticky xl:top-5">
+    <aside class="bg-white rounded-3xl border border-slate-200/80 card-shadow p-4 sm:p-5 flex flex-col min-h-0 shrink-0 max-h-[54dvh] xl:max-h-none xl:shrink overflow-hidden">
         <h3 class="text-lg font-extrabold text-navy-800">Cart / Invoice</h3>
-        <form id="posForm" method="POST" action="{{ route('sales.store') }}" class="mt-4 space-y-4 text-xs">
+        <form id="posForm" method="POST" action="{{ route('sales.store') }}" class="mt-3 flex flex-col flex-1 min-h-0 gap-3 text-xs [&>*]:shrink-0">
             @csrf
             <div id="cartInputs"></div>
             <div>
@@ -99,7 +109,7 @@
                 <div id="customerInfo" class="hidden mt-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold"></div>
             </div>
 
-            <div id="cartItems" class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+            <div id="cartItems" class="space-y-2 flex-1 min-h-[64px] overflow-y-auto pr-1 !shrink">
                 <div id="cartEmpty" class="rounded-2xl border border-dashed border-slate-300 p-5 text-center text-slate-500 font-semibold">Cart khali hai — item card par tap karen.</div>
             </div>
 
@@ -127,6 +137,8 @@
             <p class="text-[11px] text-slate-500 text-center">Save ke baad invoice dialog ayega, print karke POS par wapas.</p>
         </form>
     </aside>
+</div>
+
 </div>
 
 <div id="quickCustomer" class="hidden fixed inset-0 z-[95] flex items-center justify-center p-4 bg-navy-900/60 backdrop-blur-sm">
