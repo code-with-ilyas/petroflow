@@ -296,10 +296,10 @@
     {{-- Main Column (Locked Header + Independent Scrollable Content) --}}
     <div class="flex-1 flex flex-col min-w-0 {{ $hideSidebar ? 'h-full overflow-hidden' : 'lg:h-screen lg:overflow-hidden' }}">
         {{-- Premium Top Header --}}
-        <header class="shrink-0 min-h-[68px] bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03] px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
+        <header class="shrink-0 min-h-[68px] bg-white {{ $hideSidebar ? 'border-b-[3px] border-emerald-500' : 'border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03]' }} px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
             <div class="flex items-center gap-3 min-w-0">
                 @if ($hideSidebar)
-                    <a href="{{ route('dashboard') }}" class="px-3.5 py-2 rounded-xl bg-navy-800 text-white text-xs font-extrabold whitespace-nowrap">← Dashboard</a>
+                    <a href="{{ route('dashboard') }}" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold whitespace-nowrap">← Dashboard</a>
                 @else
                 <button type="button" onclick="document.getElementById('mobileDrawer').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-surface border border-slate-200 text-navy-800 hover:bg-slate-100 shrink-0" aria-label="Menu">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -363,7 +363,7 @@
                         @if (auth()->user()->profile_photo)
                             <img src="{{ asset(auth()->user()->profile_photo) }}" alt="{{ auth()->user()->name }}" class="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-500/25">
                         @else
-                            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-navy-800 to-navy-700 text-white text-xs font-extrabold flex items-center justify-center ring-2 ring-emerald-500/20">
+                            <div class="w-9 h-9 rounded-full {{ $hideSidebar ? 'bg-amber-500' : 'bg-gradient-to-br from-navy-800 to-navy-700 ring-2 ring-emerald-500/20' }} text-white text-xs font-extrabold flex items-center justify-center">
                                 {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                             </div>
                         @endif
