@@ -26,6 +26,28 @@ class LaragonTestDatabaseFixTest extends TestCase
         $this->assertStringContainsString('test', basename($database));
     }
 
+    /**
+     * Second Laragon incident (same day): bootstrap migrated
+     * petroflow_testing, yet every test app booted connected to
+     * the dev database because phpdotenv rewrote the DB_DATABASE
+     * it had set itself from .env. Env, config and the live
+     * connection must all agree on the testing database, even
+     * when a config cache existed at bootstrap time.
+     */
+    public function test_env_config_and_connection_agree_on_testing_database(): void
+    {
+        $live = (string) DB::connection()->getDatabaseName();
+        $connection = (string) config('database.default');
+        $configured = (string) config("database.connections.{$connection}.database");
+
+        $this->assertSame(basename($live), basename($configured));
+        $this->assertStringContainsString('test', basename((string) env('DB_DATABASE')));
+        $this->assertSame(
+            basename($live),
+            basename((string) getenv('PETROFLOW_TEST_DATABASE'))
+        );
+    }
+
     public function test_backup_only_includes_tables_from_current_database(): void
     {
         $payload = app(BackupService::class)->fullPayload();
