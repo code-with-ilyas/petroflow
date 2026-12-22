@@ -356,6 +356,28 @@ class CustomerController extends Controller
             ->with('status', "Customer '{$customer->name}' updated successfully.");
     }
 
+    public function destroy(Request $request, Customer $customer): RedirectResponse
+    {
+        $this->authorizeCustomer($request, $customer);
+
+        $hasHistory = Sale::where('customer_id', $customer->id)->exists()
+            || CustomerPayment::where('customer_id', $customer->id)->exists()
+            || DB::table('driver_trips')->where('customer_id', $customer->id)->exists();
+
+        if ((float) $customer->balance != 0.0 || $hasHistory) {
+            $customer->update(['is_active' => false]);
+            $this->audit->log($request, 'customer.deactivate', $customer, null, ['name' => $customer->name, 'balance' => (float) $customer->balance]);
+
+            return back()->with('status', "Customer '{$customer->name}' delete nahi ho sakta — sales/payment history ya udhar balance maujood hai. Customer ko deactivate kar diya gaya hai, record mehfooz hai.");
+        }
+
+        $name = $customer->name;
+        $this->audit->log($request, 'customer.delete', $customer, null, ['name' => $name]);
+        $customer->delete();
+
+        return back()->with('status', "Customer '{$name}' deleted successfully.");
+    }
+
     public function updateLimit(Request $request, Customer $customer): RedirectResponse
     {
         $this->authorizeCustomer($request, $customer);
