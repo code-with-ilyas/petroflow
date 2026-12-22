@@ -41,7 +41,7 @@ class CustomerController extends Controller
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest()
-            ->paginate(10, ['*'], 'customers_page')
+            ->paginate(5, ['*'], 'customers_page')
             ->withQueryString();
 
         $allCustomers = Customer::where('tenant_id', $tenantId)
@@ -65,7 +65,7 @@ class CustomerController extends Controller
         }
 
         $creditSales = $creditSalesQuery
-            ->paginate(10, ['*'], 'udhar_page')
+            ->paginate(5, ['*'], 'udhar_page')
             ->withQueryString();
 
         $paymentsQuery = CustomerPayment::with('customer')
@@ -78,7 +78,7 @@ class CustomerController extends Controller
         }
 
         $payments = $paymentsQuery
-            ->paginate(10, ['*'], 'payments_page')
+            ->paginate(5, ['*'], 'payments_page')
             ->withQueryString();
 
         return view('customers.index', [

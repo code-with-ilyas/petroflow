@@ -95,5 +95,6 @@
                 @endforelse
             </tbody>
         </table>
+        <div class="mt-4">{{ $closings->links() }}</div>
     </div>
 @endsection

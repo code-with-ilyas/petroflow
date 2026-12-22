@@ -64,7 +64,7 @@ class SiteSetting extends Model
      */
     public static function branding(?int $tenantId = null): array
     {
-        $keys = ['brand_name', 'brand_accent', 'brand_tagline', 'logo_path', 'favicon_path', 'support_email', 'support_phone', 'business_address'];
+        $keys = ['brand_name', 'brand_accent', 'brand_tagline', 'footer_tagline', 'dashboard_title', 'logo_path', 'favicon_path', 'support_email', 'support_phone', 'business_address'];
 
         $tenantMap = $tenantId ? static::allAsMap($tenantId) : [];
         $globalMap = static::allAsMap(null);
@@ -81,6 +81,24 @@ class SiteSetting extends Model
         }
 
         return $branding;
+    }
+
+    /** Footer / sidebar-card tagline, editable per tenant in Site Settings. */
+    public static function footerTagline(?int $tenantId = null): string
+    {
+        $branding = static::branding($tenantId);
+        $tagline = trim((string) ($branding['footer_tagline'] ?? ''));
+
+        return $tagline !== '' ? $tagline : 'Fueling a Better Tomorrow';
+    }
+
+    /** Dashboard header title, editable per tenant in Site Settings. */
+    public static function dashboardTitle(?int $tenantId = null): string
+    {
+        $branding = static::branding($tenantId);
+        $title = trim((string) ($branding['dashboard_title'] ?? ''));
+
+        return $title !== '' ? $title : 'Petrol Pump & CNG Management System';
     }
 
     public static function softwareName(?int $tenantId = null): string

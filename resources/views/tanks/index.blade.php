@@ -65,6 +65,7 @@
             </div>
         @endforeach
     </div>
+    <div class="mt-1">{{ $tanks->links() }}</div>
 
     {{-- Record Dip Reading & Add Tank --}}
     @can('stock.manage')
@@ -74,7 +75,7 @@
             <form method="POST" action="{{ route('tanks.dip') }}" class="space-y-3 text-xs">
                 @csrf
                 <select name="tank_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                    @foreach ($tanks->where('is_active', true) as $tank)
+                    @foreach ($allTanks->where('is_active', true) as $tank)
                         <option value="{{ $tank->id }}">{{ $tank->name }} ({{ $tank->station->code }} — Book: {{ $tank->current_stock }} L)</option>
                     @endforeach
                 </select>
@@ -149,6 +150,7 @@
                     @endforeach
                 </tbody>
             </table>
+        <div class="mt-4">{{ $dipReadings->links() }}</div>
         </div>
     @endif
     <script>

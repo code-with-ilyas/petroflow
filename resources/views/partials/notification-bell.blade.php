@@ -1,8 +1,8 @@
 {{-- Phase 4 (4.6): notification bell — badge only when unread exist --}}
 @php
     $bellNotifications = \App\Models\UserNotification::where('user_id', auth()->id())
-        ->latest()->take(10)->get();
-    $bellUnread = $bellNotifications->whereNull('read_at')->count();
+        ->latest()->take(5)->get();
+    $bellUnread = \App\Models\UserNotification::where('user_id', auth()->id())->whereNull('read_at')->count();
 @endphp
 <div class="relative" id="notificationBellWrapper">
     <button type="button" onclick="document.getElementById('notificationBellMenu').classList.toggle('hidden')"

@@ -56,15 +56,13 @@ class PurchaseController extends Controller
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('purchased_at')
-            ->take(20)
-            ->get();
+            ->paginate(5, ['*'], 'purchases_page')->withQueryString();
 
         $returns = PurchaseReturn::with(['supplier', 'product', 'purchase', 'station'])
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('returned_at')
-            ->take(20)
-            ->get();
+            ->paginate(5, ['*'], 'returns_page')->withQueryString();
 
         $returnedQty = PurchaseReturn::where('tenant_id', $tenantId)
             ->selectRaw('purchase_id, SUM(quantity) as qty')
@@ -78,6 +76,10 @@ class PurchaseController extends Controller
             'products' => $products,
             'accounts' => $accounts,
             'purchases' => $purchases,
+            'allPurchases' => Purchase::with(['supplier', 'product'])
+                ->where('tenant_id', $tenantId)
+                ->whereIn('station_id', $scope['stationIds'])
+                ->latest('purchased_at')->get(),
             'stations' => $scope['stations'],
         ]);
     }

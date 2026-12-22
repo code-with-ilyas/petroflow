@@ -126,5 +126,6 @@
                 @endforelse
             </tbody>
         </table>
+        <div class="mt-4">{{ $snapshots->links() }}</div>
     </div>
 @endsection

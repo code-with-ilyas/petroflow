@@ -187,6 +187,7 @@
                 @endforeach
             </tbody>
         </table>
+        <div class="mt-4">{{ $employees->links() }}</div>
     </div>
 
     {{-- Create / Edit Role Permissions Modal --}}
