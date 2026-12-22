@@ -69,7 +69,9 @@ class PosSaleGridTest extends TestCase
         $p=$this->product($o,'POS Polish Petrol','petrol',300,1000);
         $this->get(route('sales.index'))->assertOk()
             ->assertSee('xl:grid-cols-5',false)->assertSee('id="posHeader"',false)
-            ->assertSee('sticky top-0',false)->assertDontSee('Sales History');
+            ->assertSee('id="posPage"',false)->assertSee('id="posSearch"',false)
+            ->assertSee('id="posChips"',false)->assertSee('All Items')
+            ->assertSee('overflow-hidden',false)->assertDontSee('Sales History');
         $this->post(route('sales.store'),['items'=>[['product_id'=>$p->id,'quantity'=>10,'unit_price'=>300]],'discount'=>100,'received_amount'=>3000,'payment_method'=>'cash'])
             ->assertSessionHas('receipt_id');
         $sale=Sale::where('tenant_id',$o->tenant_id)->where('product_id',$p->id)->latest('id')->firstOrFail();

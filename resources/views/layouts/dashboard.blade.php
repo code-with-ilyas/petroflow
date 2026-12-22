@@ -99,7 +99,7 @@
     </script>
 </head>
 @php $hideSidebar = trim($__env->yieldContent('hide_sidebar')) === '1'; @endphp
-<body class="min-h-screen lg:h-screen lg:overflow-hidden flex bg-surface text-slate-800 antialiased">
+<body class="{{ $hideSidebar ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen lg:h-screen lg:overflow-hidden' }} flex bg-surface text-slate-800 antialiased">
     {{-- Deep Navy Fixed Sidebar (hidden only on POS sale page) --}}
     @unless ($hideSidebar)
     <aside class="hidden lg:flex lg:flex-col w-[264px] lg:h-screen lg:overflow-y-auto bg-gradient-to-b from-navy-800 to-navy-900 text-white shrink-0 justify-between border-r border-navy-900/50">
@@ -294,7 +294,7 @@
     @endunless
 
     {{-- Main Column (Locked Header + Independent Scrollable Content) --}}
-    <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
+    <div class="flex-1 flex flex-col min-w-0 {{ $hideSidebar ? 'h-full overflow-hidden' : 'lg:h-screen lg:overflow-hidden' }}">
         {{-- Premium Top Header --}}
         <header class="shrink-0 min-h-[68px] bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03] px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
             <div class="flex items-center gap-3 min-w-0">
@@ -429,7 +429,7 @@
         </header>
 
         {{-- Page Body (Scrollable Area) --}}
-        <main class="flex-1 overflow-y-auto overflow-x-hidden p-5 sm:p-7 space-y-6">
+        <main class="{{ $hideSidebar ? 'flex-1 min-h-0 overflow-hidden p-3 sm:p-4 flex flex-col' : 'flex-1 overflow-y-auto overflow-x-hidden p-5 sm:p-7 space-y-6' }}">
             @if (session('status'))
                 <div class="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium">
                     {{ session('status') }}
@@ -447,7 +447,8 @@
             @yield('content')
         </main>
 
-        {{-- Footer --}}
+        {{-- Footer (hidden on POS: no-scroll sale screen) --}}
+        @unless ($hideSidebar)
         <footer class="shrink-0 border-t border-slate-200/80 bg-gradient-to-r from-white via-emerald-50/40 to-white px-5 sm:px-7 py-3">
             <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500">
                 <div class="flex items-center gap-3 min-w-0">
@@ -468,6 +469,7 @@
                 </div>
             </div>
         </footer>
+        @endunless
     </div>
 
     {{-- Global Pro Limit / Alert Modal --}}
