@@ -69,6 +69,9 @@
                 <label class="inline-flex items-center gap-1.5 font-bold text-navy-800">
                     <input type="checkbox" name="has_cng" value="1" class="rounded border-slate-300 text-emerald-500"> CNG
                 </label>
+                <label class="inline-flex items-center gap-1.5 font-bold text-navy-800">
+                    <input type="checkbox" name="has_lubricants" value="1" checked class="rounded border-slate-300 text-emerald-500"> Lubricants
+                </label>
             </div>
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Owner Photo (Optional)</label>
@@ -112,6 +115,17 @@
                                 <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 text-white text-[11px] font-bold">Save</button>
                             </form>
                             <div class="text-[11px] text-slate-400 mt-1">Used: {{ $t->stations->count() }}</div>
+                            <form method="POST" action="{{ route('admin.tenants.types', $t) }}" class="mt-2">
+                                @csrf
+                                <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">Selected Types (only these show)</div>
+                                <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold text-navy-800">
+                                    <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_petrol" value="1" @checked($t->hasFuelType('petrol')) class="rounded border-slate-300 text-emerald-500"> Petrol</label>
+                                    <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_diesel" value="1" @checked($t->hasFuelType('diesel')) class="rounded border-slate-300 text-emerald-500"> Diesel</label>
+                                    <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_cng" value="1" @checked($t->hasFuelType('cng')) class="rounded border-slate-300 text-emerald-500"> CNG</label>
+                                    <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_lubricants" value="1" @checked($t->hasFuelType('lubricants')) class="rounded border-slate-300 text-emerald-500"> Lubricants</label>
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 text-white text-[11px] font-bold">Save Types</button>
+                                </div>
+                            </form>
                             @if ($t->canAddStation())
                                 <form method="POST" action="{{ route('admin.tenants.stations.store', $t) }}" class="mt-2 flex items-center gap-1">
                                     @csrf

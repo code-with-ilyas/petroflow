@@ -29,6 +29,7 @@ class ProductController extends Controller
         $products = Product::with(['station', 'priceHistories' => fn ($q) => $q->take(3)])
             ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
+            ->whereIn('category', $request->user()->tenant->allowedProductCategories())
             ->latest()
             ->paginate(5, ['*'], 'products_page')->withQueryString();
 
@@ -50,7 +51,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'station_id' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'in:petrol,diesel,cng,lubricant,engine_oil,other'],
+            'category' => ['required', 'in:' . implode(',', $request->user()->tenant->allowedProductCategories())],
             'unit' => ['required', 'string', 'max:20'],
             'purchase_price' => ['required', 'numeric', 'min:0'],
             'selling_price' => ['required', 'numeric', 'min:0'],
@@ -136,7 +137,7 @@ class ProductController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'in:petrol,diesel,cng,lubricant,engine_oil,other'],
+            'category' => ['required', 'in:' . implode(',', $request->user()->tenant->allowedProductCategories())],
             'unit' => ['required', 'string', 'max:20'],
             'purchase_price' => ['required', 'numeric', 'min:0'],
             'selling_price' => ['required', 'numeric', 'min:0'],

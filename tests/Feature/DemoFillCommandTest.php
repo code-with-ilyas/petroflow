@@ -58,7 +58,10 @@ class DemoFillCommandTest extends TestCase
         $this->artisan('demo:fill', ['--tenant' => 'tariqnasir-test@example.com'])
             ->assertExitCode(0);
 
-        $this->assertGreaterThanOrEqual(5, Product::where('tenant_id', $tenant->id)->count());
+        $this->assertGreaterThanOrEqual(4, Product::where('tenant_id', $tenant->id)->count());
+        // Pure demo: no CNG selected/recorded => zero CNG anywhere.
+        $this->assertSame(0, Product::where('tenant_id', $tenant->id)->where('category', 'cng')->count());
+        $this->assertSame(0, \App\Models\CngReading::where('tenant_id', $tenant->id)->count());
         $this->assertGreaterThan(0, Purchase::where('tenant_id', $tenant->id)->count());
         $this->assertGreaterThan(20, Sale::where('tenant_id', $tenant->id)->count());
         $this->assertGreaterThan(20, MeterReading::where('tenant_id', $tenant->id)->count());

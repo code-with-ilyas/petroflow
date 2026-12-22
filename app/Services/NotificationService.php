@@ -53,6 +53,7 @@ class NotificationService
 
         // Low stock: at or below the product's minimum alert level.
         $lowStock = Product::where('tenant_id', $tenant->id)
+            ->whereIn('category', $tenant->allowedProductCategories())
             ->where('is_active', true)
             ->where('minimum_stock_alert', '>', 0)
             ->whereColumn('current_stock', '<=', 'minimum_stock_alert')

@@ -98,7 +98,29 @@ class SiteSetting extends Model
         $branding = static::branding($tenantId);
         $title = trim((string) ($branding['dashboard_title'] ?? ''));
 
-        return $title !== '' ? $title : 'Petrol Pump & CNG Management System';
+        // No CNG selected for this client: no mention of it anywhere,
+        // even in a platform-default title.
+        $noCng = $tenantId && ! (Tenant::find($tenantId)?->hasFuelType('cng') ?? true);
+        if ($title !== '') {
+            return $noCng ? trim(str_replace(['& CNG', 'CNG &', 'CNG'], '', $title)) : $title;
+        }
+
+        return $noCng ? 'Petrol Pump Management System' : 'Petrol Pump & CNG Management System';
+    }
+
+    /** Brand tagline under the logo; CNG stripped when not selected. */
+    public static function brandTagline(?int $tenantId = null): string
+    {
+        $branding = static::branding($tenantId);
+        $tagline = trim((string) ($branding['brand_tagline'] ?? ''));
+        if ($tagline === '') {
+            $tagline = 'Petrol Pump & CNG';
+        }
+        if ($tenantId && ! (Tenant::find($tenantId)?->hasFuelType('cng') ?? true)) {
+            $tagline = trim(str_replace(['& CNG', 'CNG &', 'CNG'], '', $tagline));
+        }
+
+        return $tagline !== '' ? $tagline : 'Petrol Pump';
     }
 
     public static function softwareName(?int $tenantId = null): string

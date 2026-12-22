@@ -3,7 +3,7 @@
     $site = \App\Models\SiteSetting::branding($resolvedTenantId);
     $brandName = $site['brand_name'] ?? 'PSO';
     $brandAccent = $site['brand_accent'] ?? 'ERP';
-    $brandTagline = $site['brand_tagline'] ?? 'Petrol Pump & CNG';
+    $brandTagline = \App\Models\SiteSetting::brandTagline($resolvedTenantId);
     $logoPath = $site['logo_path'] ?? null;
 @endphp
 <a href="{{ route('home') }}" class="inline-flex items-center gap-3 group min-w-0 max-w-full">

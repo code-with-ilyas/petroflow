@@ -44,6 +44,7 @@ class TenantManagementController extends Controller
             'has_petrol' => ['nullable', 'boolean'],
             'has_diesel' => ['nullable', 'boolean'],
             'has_cng' => ['nullable', 'boolean'],
+            'has_lubricants' => ['nullable', 'boolean'],
             'profile_photo' => ['nullable', 'image', 'max:2048'],
         ]);
 
@@ -81,6 +82,7 @@ class TenantManagementController extends Controller
                 'has_petrol' => $request->boolean('has_petrol', true),
                 'has_diesel' => $request->boolean('has_diesel', false),
                 'has_cng' => $request->boolean('has_cng', false),
+                'has_lubricants' => $request->boolean('has_lubricants', false),
             ]);
 
             $owner = User::create([
@@ -190,6 +192,36 @@ class TenantManagementController extends Controller
         return back()->with('status', "Subscription updated for {$tenant->name}.");
     }
 
+    /** Super Admin edits the client's selected types; visibility follows. */
+    public function updateTypes(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $request->validate([
+            'has_petrol' => ['nullable', 'boolean'],
+            'has_diesel' => ['nullable', 'boolean'],
+            'has_cng' => ['nullable', 'boolean'],
+            'has_lubricants' => ['nullable', 'boolean'],
+        ]);
+
+        $tenant->stations()->update([
+            'has_petrol' => $request->boolean('has_petrol'),
+            'has_diesel' => $request->boolean('has_diesel'),
+            'has_cng' => $request->boolean('has_cng'),
+            'has_lubricants' => $request->boolean('has_lubricants'),
+        ]);
+
+        AuditLog::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $request->user()->id,
+            'action' => 'tenant.types_updated',
+            'model_type' => Tenant::class,
+            'model_id' => $tenant->id,
+            'new_values' => ['types' => $tenant->fresh()->fuelTypes()],
+            'ip_address' => $request->ip(),
+        ]);
+
+        return back()->with('status', "Selected types updated for {$tenant->name}. Only selected sections will show in their software.");
+    }
+
     public function storeStation(Request $request, Tenant $tenant): RedirectResponse
     {
         if (! $tenant->canAddStation()) {
@@ -210,15 +242,17 @@ class TenantManagementController extends Controller
             'city' => ['nullable', 'string', 'max:100'],
         ]);
 
+        $types = $tenant->fuelTypes();
         $station = Station::create([
             'tenant_id' => $tenant->id,
             'name' => $validated['name'],
             'code' => strtoupper($validated['code']),
             'city' => $validated['city'] ?? null,
             'is_active' => true,
-            'has_petrol' => true,
-            'has_diesel' => true,
-            'has_cng' => false,
+            'has_petrol' => in_array('petrol', $types, true),
+            'has_diesel' => in_array('diesel', $types, true),
+            'has_cng' => in_array('cng', $types, true),
+            'has_lubricants' => in_array('lubricants', $types, true),
         ]);
 
         $owner = $tenant->users()->role('Business Owner')->first();

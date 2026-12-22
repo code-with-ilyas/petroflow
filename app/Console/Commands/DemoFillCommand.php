@@ -60,6 +60,9 @@ class DemoFillCommand extends Command
 
     private Station $station;
 
+    /** @var array<int, string> */
+    private array $types = [];
+
     private Tenant $tenant;
 
     /** @var array<string, Product> */
@@ -210,8 +213,14 @@ class DemoFillCommand extends Command
                 'is_active' => true,
                 'has_petrol' => true,
                 'has_diesel' => true,
-                'has_cng' => true,
+                'has_cng' => false,
+                'has_lubricants' => true,
             ]);
+
+        // Pure demo: only the types selected for this client are
+        // filled. No CNG selected (or no selection recorded) means
+        // zero CNG product/tank/readings/sales.
+        $this->types = $tenant->fuelTypes() ?: ['petrol', 'diesel', 'lubricants'];
 
         $this->owner->stations()->syncWithoutDetaching([$this->station->id => ['is_primary' => true]]);
 
@@ -247,6 +256,7 @@ class DemoFillCommand extends Command
             'oil2' => ['Shell Helix HX5 10W-40 (4L)', 'engine_oil', 'Bottle', 3800.00, 4400.00, 10],
         ];
 
+        $productDefs = array_filter($productDefs, fn ($def) => $this->typeSelected($def[1]));
         foreach ($productDefs as $key => [$name, $category, $unit, $purchase, $selling, $alert]) {
             $this->products[$key] = Product::firstOrCreate(
                 ['tenant_id' => $tenant->id, 'station_id' => $this->station->id, 'name' => $name],
@@ -269,6 +279,7 @@ class DemoFillCommand extends Command
             'cng' => ['CNG Storage Tank', 'cng', 15000],
         ];
 
+        $tankDefs = array_filter($tankDefs, fn ($def, $key) => isset($this->products[$def[1]]), ARRAY_FILTER_USE_BOTH);
         foreach ($tankDefs as $key => [$name, $productKey, $capacity]) {
             $this->tanks[$key] = FuelTank::firstOrCreate(
                 ['tenant_id' => $tenant->id, 'station_id' => $this->station->id, 'name' => $name],
@@ -298,6 +309,7 @@ class DemoFillCommand extends Command
             'diesel2' => [$dispenser2, 'N4', 'Diesel Nozzle 4', 'diesel', 4100],
         ];
 
+        $nozzleDefs = array_filter($nozzleDefs, fn ($def) => isset($this->products[$def[3]], $this->tanks[$def[3]]));
         foreach ($nozzleDefs as $key => [$dispenser, $number, $name, $productKey, $reading]) {
             $this->nozzles[$key] = Nozzle::firstOrCreate(
                 ['dispenser_id' => $dispenser->id, 'nozzle_number' => $number],
@@ -437,10 +449,12 @@ class DemoFillCommand extends Command
             // Morning + evening meter readings.
             $this->at($day, 14, fn () => $this->meterReadings($day, $dayIndex, 'Morning', 0.55));
             $this->at($day, 22, fn () => $this->meterReadings($day, $dayIndex, 'Evening', 0.45));
-            $this->at($day, 21, fn () => $this->cngReading($day, $dayIndex));
+            if (isset($this->products['cng'])) {
+                $this->at($day, 21, fn () => $this->cngReading($day, $dayIndex));
+            }
 
             // Lubricant counter sales.
-            if ($dayIndex % 2 === 1) {
+            if ($dayIndex % 2 === 1 && isset($this->products['oil1'])) {
                 $this->at($day, 12, fn () => $this->invoke(SaleController::class, 'store', [
                     'product_id' => $this->products['oil1']->id,
                     'quantity' => 2 + ($dayIndex % 3),
@@ -451,7 +465,7 @@ class DemoFillCommand extends Command
             }
 
             // Credit (udhar) diesel sale every third day.
-            if ($dayIndex % 3 === 0) {
+            if ($dayIndex % 3 === 0 && isset($this->products['diesel'])) {
                 $customer = array_values($this->customers)[$dayIndex % count($this->customers)];
                 $this->at($day, 11, fn () => $this->invoke(SaleController::class, 'store', [
                     'product_id' => $this->products['diesel']->id,
@@ -497,7 +511,7 @@ class DemoFillCommand extends Command
             }
 
             // Driver trip every third day.
-            if ($dayIndex % 3 === 1) {
+            if ($dayIndex % 3 === 1 && isset($this->products['diesel'])) {
                 $driver = array_values($this->drivers)[$dayIndex % count($this->drivers)];
                 $this->at($day, 9, fn () => $this->invoke(DriverTripController::class, 'store', [
                     'station_id' => $this->station->id,
@@ -513,9 +527,15 @@ class DemoFillCommand extends Command
             // Mid-period replenishment purchase + supplier payment.
             if ($offset === 6) {
                 $this->at($day, 10, function () {
-                    $this->purchase('pso', 'petrol', 6000, 256, 900000);
-                    $this->purchase('attock', 'diesel', 5000, 265, 700000);
-                    $this->purchase('pso', 'cng', 3000, 181, 300000);
+                    if (isset($this->products['petrol'])) {
+                        $this->purchase('pso', 'petrol', 6000, 256, 900000);
+                    }
+                    if (isset($this->products['diesel'])) {
+                        $this->purchase('attock', 'diesel', 5000, 265, 700000);
+                    }
+                    if (isset($this->products['cng'])) {
+                        $this->purchase('pso', 'cng', 3000, 181, 300000);
+                    }
                 });
             }
 
@@ -535,7 +555,7 @@ class DemoFillCommand extends Command
             // Dip readings with small variance, reconciled.
             if ($offset === 5 || $offset === 0) {
                 $this->at($day, 23, function () {
-                    foreach (['petrol', 'diesel'] as $key) {
+                    foreach (array_intersect(['petrol', 'diesel'], array_keys($this->tanks)) as $key) {
                         $tank = $this->tanks[$key]->fresh();
                         $measured = round((float) $tank->current_stock - 18.5, 2);
                         $this->invoke(TankController::class, 'recordDip', [
@@ -585,11 +605,32 @@ class DemoFillCommand extends Command
 
     private function openingPurchases(): void
     {
-        $this->purchase('pso', 'petrol', 12000, 255, 1500000);
-        $this->purchase('attock', 'diesel', 10000, 264, 1200000);
-        $this->purchase('pso', 'cng', 8000, 180, 600000);
-        $this->purchase('pso', 'oil1', 60, 4200, 252000);
-        $this->purchase('attock', 'oil2', 40, 3800, 152000);
+        if (isset($this->products['petrol'])) {
+            $this->purchase('pso', 'petrol', 12000, 255, 1500000);
+        }
+        if (isset($this->products['diesel'])) {
+            $this->purchase('attock', 'diesel', 10000, 264, 1200000);
+        }
+        if (isset($this->products['cng'])) {
+            $this->purchase('pso', 'cng', 8000, 180, 600000);
+        }
+        if (isset($this->products['oil1'])) {
+            $this->purchase('pso', 'oil1', 60, 4200, 252000);
+        }
+        if (isset($this->products['oil2'])) {
+            $this->purchase('attock', 'oil2', 40, 3800, 152000);
+        }
+    }
+
+    private function typeSelected(string $category): bool
+    {
+        return match ($category) {
+            'petrol' => in_array('petrol', $this->types, true),
+            'diesel' => in_array('diesel', $this->types, true),
+            'cng' => in_array('cng', $this->types, true),
+            'lubricant', 'engine_oil' => in_array('lubricants', $this->types, true),
+            default => true,
+        };
     }
 
     private function purchase(string $supplierKey, string $productKey, float $qty, float $rate, float $paid): void
@@ -614,6 +655,9 @@ class DemoFillCommand extends Command
         ];
 
         foreach ($daily as $key => $litres) {
+            if (! isset($this->nozzles[$key])) {
+                continue;
+            }
             $nozzle = $this->nozzles[$key]->fresh();
             $qty = round($litres * $share, 2);
 

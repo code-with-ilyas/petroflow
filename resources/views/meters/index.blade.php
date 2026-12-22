@@ -1,10 +1,10 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Meter Readings & CNG — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
+@section('title', ((auth()->user()?->tenant?->hasFuelType('cng') ?? true) ? 'Meter Readings & CNG' : 'Meter Readings') . ' — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
     <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">Meter-Based Sales &amp; CNG Readings</h2>
+        <h2 class="text-2xl font-extrabold text-navy-800">Meter-Based Sales{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? ' & CNG Readings' : '' }}</h2>
         <p class="text-xs sm:text-sm text-slate-500">Record nozzle meter readings with automatic litre/amount calculation, rollover support, and duplicate protection.</p>
     </div>
 
@@ -45,6 +45,7 @@
             </form>
         </div>
 
+        @if (auth()->user()->tenant?->hasFuelType('cng'))
         {{-- CNG Compressor & Meter Reading --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record CNG Meter &amp; Compressor Reading</h3>
@@ -79,6 +80,7 @@
                 <p class="text-xs text-slate-500">No CNG products configured for the selected station(s).</p>
             @endif
         </div>
+        @endif
     </div>
 
     {{-- Meter History Table --}}
@@ -112,6 +114,7 @@
         </table>
         <div class="mt-4">{{ $readings->links() }}</div>
     </div>
+    @if (auth()->user()->tenant?->hasFuelType('cng'))
     {{-- CNG History Table --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent CNG Readings</h3>
@@ -143,7 +146,9 @@
         </table>
         <div class="mt-4">{{ $cngReadings->links() }}</div>
     </div>
+    @endif
 
+    @if (auth()->user()->tenant?->hasFuelType('cng'))
     <script>
         // CNG chain prefill: previous meter = last current meter for
         // the selected product + compressor (locked when a chain exists).
@@ -178,4 +183,5 @@
             refresh();
         })();
     </script>
+    @endif
 @endsection

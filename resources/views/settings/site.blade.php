@@ -41,8 +41,8 @@
                 <div>
                     <label class="block text-xs font-bold text-navy-800 mb-1">Tagline</label>
                     <input type="text" name="brand_tagline" maxlength="100"
-                        value="{{ old('brand_tagline', $settings['brand_tagline'] ?? ($branding['brand_tagline'] ?? 'Petrol Pump & CNG')) }}"
-                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300" placeholder="e.g. Petrol Pump & CNG">
+                        value="{{ old('brand_tagline', $settings['brand_tagline'] ?? ($branding['brand_tagline'] ?? (auth()->user()->tenant->hasFuelType('cng') ? 'Petrol Pump & CNG' : 'Petrol Pump'))) }}"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300" placeholder="e.g. Petrol Pump">
                     <p class="text-[11px] text-slate-500 mt-1">Small line under the brand name.</p>
                 </div>
             </div>
@@ -55,8 +55,8 @@
                 <div>
                     <label class="block text-xs font-bold text-navy-800 mb-1">Dashboard Title</label>
                     <input type="text" name="dashboard_title" maxlength="120"
-                        value="{{ old('dashboard_title', $settings['dashboard_title'] ?? ($branding['dashboard_title'] ?? 'Petrol Pump & CNG Management System')) }}"
-                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300" placeholder="e.g. Petrol Pump & CNG Management System">
+                        value="{{ old('dashboard_title', $settings['dashboard_title'] ?? ($branding['dashboard_title'] ?? \App\Models\SiteSetting::dashboardTitle(auth()->user()->tenant_id))) }}"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300" placeholder="e.g. Petrol Pump Management System">
                     <p class="text-[11px] text-slate-500 mt-1">Big title shown at the top of your dashboard.</p>
                 </div>
                 <div>

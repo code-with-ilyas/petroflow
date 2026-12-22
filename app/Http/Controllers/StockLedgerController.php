@@ -53,6 +53,7 @@ class StockLedgerController extends Controller
         $tenantId = $request->user()->tenant_id;
 
         $products = Product::where('tenant_id', $tenantId)
+            ->whereIn('category', $request->user()->tenant->allowedProductCategories())
             ->whereIn('station_id', $scope['stationIds'])
             ->orderBy('name')->get();
 

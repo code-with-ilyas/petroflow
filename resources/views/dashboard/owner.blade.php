@@ -79,7 +79,7 @@
             <div class="text-2xl font-extrabold mt-2 tabular-nums">Rs. {{ number_format($todaySales, 2) }}</div>
             <div class="text-xs text-emerald-300 font-semibold mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between gap-2">
                 <span>Overall: Rs. {{ number_format($totalSales, 2) }}</span>
-                <span>Lubricants: Rs. {{ number_format($lubricantSales, 2) }}</span>
+                @if ($tenant->hasFuelType('lubricants'))<span>Lubricants: Rs. {{ number_format($lubricantSales, 2) }}</span>@endif
             </div>
         </div>
 
@@ -188,7 +188,7 @@
         <div class="flex items-center justify-between mb-3">
             <div>
                 <h3 class="text-base font-extrabold text-navy-800">Today &amp; Overall Sales + Profit Breakdown</h3>
-                <p class="text-[11px] text-slate-400">Category performance across Petrol, Diesel, CNG &amp; Lubricants</p>
+                <p class="text-[11px] text-slate-400">Category performance across {{ collect($categoryBreakdown)->pluck('label')->implode(', ') }}</p>
             </div>
             <a href="{{ route('products.index') }}" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-700 transition-colors">Products &amp; Margins →</a>
         </div>
@@ -269,7 +269,7 @@
     {{-- Interactive Sales Overview Chart --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
         <div class="flex items-center justify-between mb-3">
-            <h3 class="text-base font-extrabold text-navy-800">Sales Overview (Petrol, Diesel &amp; CNG)</h3>
+            <h3 class="text-base font-extrabold text-navy-800">Sales Overview ({{ collect($categoryBreakdown)->pluck('label')->implode(', ') }})</h3>
             <span class="text-xs font-semibold text-slate-400">Live Station Chart</span>
         </div>
         <div class="h-56">
@@ -302,7 +302,7 @@
                                 <td class="py-3 font-bold text-navy-800">{{ $st->name }}</td>
                                 <td class="py-3 text-slate-500">{{ $st->code }}</td>
                                 <td class="py-3 text-xs text-slate-600">
-                                    {{ collect([$st->has_petrol ? 'Petrol' : null, $st->has_diesel ? 'Diesel' : null, $st->has_cng ? 'CNG' : null])->filter()->implode(', ') }}
+                                    {{ collect([$st->has_petrol ? 'Petrol' : null, $st->has_diesel ? 'Diesel' : null, $st->has_cng ? 'CNG' : null, ($st->has_lubricants ?? false) ? 'Lubricants' : null])->filter()->implode(', ') }}
                                 </td>
                                 <td class="py-3">
                                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $st->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">
