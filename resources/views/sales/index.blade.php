@@ -3,11 +3,33 @@
 @section('hide_sidebar', '1')
 @section('content')
 <style>
+/* POS fit-screen: 1366x768 par bhi 5 cards/line + pura Current Sale card (print row samet) visible, page no-scroll */
+header { min-height: 54px !important; padding-top: .35rem !important; padding-bottom: .35rem !important; }
+main { padding: .6rem .75rem !important; }
+#posPage { gap: .55rem !important; }
+#posSearch { padding-top: .5rem !important; padding-bottom: .5rem !important; }
+.pos-chip { padding: .45rem .9rem !important; }
+.pos-card .pos-img { height: 62px !important; }
+.pos-card .pos-img span { font-size: 2rem !important; }
+.pos-card .pos-body { padding: .45rem .5rem .35rem !important; }
+.pos-card .pos-quickrow { padding: 0 .5rem .5rem !important; gap: .3rem !important; }
+.pos-quick { padding-top: .32rem !important; padding-bottom: .32rem !important; }
+#posCart { padding: .8rem .9rem !important; }
+#posForm { margin-top: .5rem !important; gap: .5rem !important; }
+#cartItems { flex: 1 1 auto !important; min-height: 38px !important; max-height: none !important; }
+#cartEmpty { padding: .7rem !important; }
+#posCustomer, #posForm .pos-addcust { padding-top: .5rem !important; padding-bottom: .5rem !important; }
+.pos-pay { padding-top: .42rem !important; padding-bottom: .42rem !important; }
+#posSave { padding-top: .65rem !important; padding-bottom: .65rem !important; }
+.pos-printrow > * { padding-top: .55rem !important; padding-bottom: .55rem !important; }
+@media (min-width: 768px) {
+  #posLayout { display: grid !important; grid-template-columns: minmax(0,1fr) 332px !important; gap: .75rem !important; }
+  #posGrid { grid-template-columns: repeat(5, minmax(0,1fr)) !important; gap: .65rem !important; }
+  #posCart { max-height: none !important; height: 100%; }
+}
 @media (max-width: 767px) {
   #posForm { gap: .5rem; }
-  #posForm .rounded-2xl.bg-slate-50 { padding: .6rem .8rem; }
   #posSave { padding-top: .8rem; padding-bottom: .8rem; }
-  #posHeader h2 { font-size: 1.1rem; }
 }
 </style>
 @php
@@ -46,7 +68,7 @@
     </div>
 @endif
 
-<div class="flex flex-col xl:grid xl:grid-cols-[1fr_356px] gap-3 xl:gap-4 flex-1 min-h-0">
+<div id="posLayout" class="flex flex-col gap-3 flex-1 min-h-0">
     <section class="min-w-0 min-h-0 flex-1 overflow-y-auto pr-1">
         <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
             @forelse ($products as $p)
@@ -54,23 +76,23 @@
                 <article class="pos-card min-w-0 bg-white rounded-2xl border border-slate-200 overflow-hidden" data-station="{{ $p->station_id }}" data-cat="{{ $p->category }}" data-search="{{ strtolower($p->name.' '.$p->category.' '.$p->station->name) }}">
                     <button type="button" class="pos-add block w-full text-left" data-id="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $p->selling_price }}" data-unit="{{ $p->unit }}" data-stock="{{ $p->current_stock }}" data-station="{{ $p->station_id }}">
                         @if ($p->image_path)
-                            <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" class="m-2 mb-0 w-[calc(100%-1rem)] rounded-xl h-[92px] object-cover">
+                            <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" class="pos-img m-2 mb-0 w-[calc(100%-1rem)] rounded-xl h-[62px] object-cover">
                         @else
                             @php
                                 $palettes = [['from-emerald-400','to-emerald-600','⛽'],['from-amber-600','to-amber-800','🛢️'],['from-red-400','to-red-600','🔥'],['from-blue-400','to-blue-600','🧴'],['from-indigo-500','to-blue-700','🛢️'],['from-cyan-400','to-sky-600','💧'],['from-violet-500','to-purple-600','🧪'],['from-slate-500','to-slate-700','⚙️'],['from-teal-500','to-teal-700','🔩'],['from-fuchsia-500','to-purple-600','🔧']];
                                 $pal = $p->category==='petrol' ? $palettes[0] : ($p->category==='diesel' ? $palettes[1] : ($p->category==='cng' ? $palettes[3] : $palettes[abs(crc32($p->name)) % count($palettes)]));
                             @endphp
-                            <div class="m-2 mb-0 rounded-xl h-[92px] bg-gradient-to-br {{ $pal[0] }} {{ $pal[1] }} flex items-center justify-center text-white">
+                            <div class="pos-img m-2 mb-0 rounded-xl h-[62px] bg-gradient-to-br {{ $pal[0] }} {{ $pal[1] }} flex items-center justify-center text-white">
                                 <span class="text-5xl drop-shadow">{{ $pal[2] }}</span>
                             </div>
                         @endif
-                        <div class="p-3 text-center">
+                        <div class="pos-body p-3 text-center">
                             <div class="font-extrabold text-sm text-slate-900 leading-tight break-words">{{ $p->name }}</div>
                             <div class="mt-1 text-sm font-extrabold text-emerald-600">Rs {{ number_format($p->selling_price,2) }}<span class="text-[11px]"> / {{ $p->unit }}</span></div>
                             <div class="text-[11px] font-semibold text-slate-400">Stock {{ rtrim(rtrim(number_format($p->current_stock,2),'0'),'.') }} {{ $p->unit }}</div>
                         </div>
                     </button>
-                    <div class="px-3 pb-3 grid grid-cols-4 gap-1.5">
+                    <div class="pos-quickrow px-3 pb-3 grid grid-cols-4 gap-1.5">
                             @foreach ([5,10,20] as $q)
                                 <button type="button" class="pos-quick py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-extrabold" data-id="{{ $p->id }}" data-qty="{{ $q }}">{{ $q }}L</button>
                             @endforeach
@@ -83,7 +105,7 @@
         </div>
     </section>
 
-    <aside class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col min-h-0 shrink-0 max-h-[54dvh] xl:max-h-none xl:shrink overflow-hidden">
+    <aside id="posCart" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col min-h-0 shrink-0 max-h-[54dvh] xl:max-h-none xl:shrink overflow-hidden">
         <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold text-slate-900">🛒 Current Sale</h3>@if($lastSale)<span class="text-xs font-extrabold text-emerald-600">{{ $lastSale->invoice_no }}</span>@endif</div>
         <form id="posForm" method="POST" action="{{ route('sales.store') }}" class="mt-3 flex flex-col flex-1 min-h-0 gap-3 text-xs [&>*]:shrink-0">
             @csrf
@@ -98,7 +120,7 @@
                             <option value="{{ $cust->id }}" data-station="{{ $cust->station_id }}" data-balance="{{ number_format((float)$cust->balance,2) }}" data-remaining="{{ $remaining===null?'Unlimited':number_format($remaining,2) }}">{{ $cust->name }}{{ $cust->vehicle_no ? ' ('.$cust->vehicle_no.')' : '' }}</option>
                         @endforeach
                     </select>
-                    <button type="button" onclick="document.getElementById('quickCustomer').classList.remove('hidden')" class="px-3 py-2.5 rounded-xl bg-slate-900 text-white font-extrabold whitespace-nowrap">+ Add Customer</button>
+                    <button type="button" onclick="document.getElementById('quickCustomer').classList.remove('hidden')" class="pos-addcust px-3 py-2.5 rounded-xl bg-slate-900 text-white font-extrabold whitespace-nowrap">+ Add Customer</button>
                 </div>
                 <div id="customerInfo" class="hidden mt-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold"></div>
             </div>
@@ -130,7 +152,7 @@
                 <div class="rounded-xl bg-emerald-100 px-2 py-2"><div class="text-[10px] font-extrabold uppercase text-slate-600">Change</div><div id="boxChange" class="font-extrabold text-slate-900 py-0.5">Rs. 0</div></div>
             </div>
             <button id="posSave" type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold">✓ Save Sale</button>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="pos-printrow grid grid-cols-3 gap-2">
                 @if (session('receipt_id') || $lastSale)
                     <a href="{{ route('sales.receipt', session('receipt_id') ?? $lastSale?->id) }}?auto=1&paper=thermal" target="_blank" class="text-center whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold">🧾 Print Receipt</a>
                     <a href="{{ route('sales.receipt', session('receipt_id') ?? $lastSale?->id) }}?auto=1" target="_blank" class="text-center whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-slate-800 font-extrabold">📄 A4 Invoice</a>

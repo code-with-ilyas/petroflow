@@ -68,7 +68,9 @@ class PosSaleGridTest extends TestCase
         $o=$this->owner(); $this->actingAs($o);
         $p=$this->product($o,'POS Polish Petrol','petrol',300,1000);
         $this->get(route('sales.index'))->assertOk()
-            ->assertSee('xl:grid-cols-5',false)->assertSee('id="posHeader"',false)
+            ->assertSee('repeat(5, minmax(0,1fr))',false)->assertSee('id="posLayout"',false)
+            ->assertSee('id="posCart"',false)->assertSee('pos-printrow',false)
+            ->assertSee('id="posHeader"',false)
             ->assertSee('id="posPage"',false)->assertSee('id="posSearch"',false)
             ->assertSee('id="posChips"',false)->assertSee('All Items')
             ->assertSee('overflow-hidden',false)->assertDontSee('Sales History')
