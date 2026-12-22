@@ -11,7 +11,9 @@ use App\Models\FinancialAccount;
 use App\Models\Sale;
 use App\Services\AccountingService;
 use App\Services\AuditService;
+use App\Services\ExcelExportService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -319,5 +321,52 @@ class CustomerController extends Controller
         $customer->update(['credit_limit' => $validated['credit_limit']]);
 
         return back()->with('status', "Updated credit limit for {$customer->name} to Rs. " . number_format((float) $validated['credit_limit'], 2) . '.');
+    }
+
+    /** Phase 4 (4.2): customer ledger / statement Excel export. */
+    public function exportExcel(Request $request, ExcelExportService $excel): Response
+    {
+        $scope = $this->resolveStationScope($request);
+        $tenantId = $request->user()->tenant_id;
+        $filterCustomerId = $request->integer('customer_id');
+
+        $customers = Customer::with('station')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->when($filterCustomerId, fn ($q) => $q->where('id', $filterCustomerId))
+            ->orderBy('name')->get();
+
+        $summary = [['Customer', 'Station', 'Phone', 'Credit Limit', 'Balance (Udhar)']];
+        foreach ($customers as $c) {
+            $summary[] = [$c->name, $c->station->name, $c->phone, (float) $c->credit_limit, (float) $c->balance];
+        }
+
+        $sales = [['Date', 'Customer', 'Invoice', 'Product', 'Quantity', 'Total Amount']];
+        Sale::with(['customer', 'product'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('payment_method', 'credit')
+            ->where('status', 'completed')
+            ->when($filterCustomerId, fn ($q) => $q->where('customer_id', $filterCustomerId))
+            ->latest('sold_at')->get()
+            ->each(function ($sale) use (&$sales) {
+                $sales[] = [$sale->sold_at->format('Y-m-d H:i'), $sale->customer?->name, $sale->invoice_no,
+                    $sale->product->name, (float) $sale->quantity, (float) $sale->total_amount];
+            });
+
+        $payments = [['Date', 'Customer', 'Amount', 'Method', 'Reference']];
+        CustomerPayment::with('customer')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->when($filterCustomerId, fn ($q) => $q->where('customer_id', $filterCustomerId))
+            ->latest('paid_at')->get()
+            ->each(function ($pay) use (&$payments) {
+                $payments[] = [$pay->paid_at->format('Y-m-d H:i'), $pay->customer?->name,
+                    (float) $pay->amount, $pay->payment_method ?? '', $pay->reference_no ?? ''];
+            });
+
+        return $excel->download('customer_ledger_' . now()->format('Ymd') . '.xlsx', [
+            'Customers' => $summary, 'Credit Sales' => $sales, 'Payments' => $payments,
+        ]);
     }
 }

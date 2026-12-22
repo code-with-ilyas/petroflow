@@ -70,6 +70,10 @@
                         <p class="mt-1 text-xs sm:text-sm text-slate-500">Enter your credentials to continue to your dashboard.</p>
                     </div>
 
+                    @if (session('status'))
+                        <div class="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">{{ session('status') }}</div>
+                    @endif
+
                     @if ($errors->any())
                         <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium space-y-0.5">
                             @foreach ($errors->all() as $error)
@@ -117,6 +121,7 @@
                                 <input type="checkbox" name="remember" class="rounded border-slate-300 text-emerald-500 focus:ring-emerald-500">
                                 Keep me signed in
                             </label>
+                            <a href="{{ route('password.request') }}" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Forgot password?</a>
                         </div>
 
                         <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition-all">

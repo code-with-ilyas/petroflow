@@ -104,4 +104,71 @@
             </tbody>
         </table>
     </div>
+{{-- Phase 4 (4.1): Purchase Returns --}}
+    <div class="grid lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Purchase Return</h3>
+            <form method="POST" action="{{ route('purchases.returns.store') }}" class="space-y-3 text-xs">
+                @csrf
+                <select name="purchase_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    @foreach ($purchases as $pur)
+                        @php $left = (float) $pur->quantity - (float) ($returnedQty[$pur->id] ?? 0); @endphp
+                        @if ($left > 0)
+                            <option value="{{ $pur->id }}">{{ $pur->invoice_no }} • {{ $pur->supplier->name }} • {{ $pur->product->name }} (returnable {{ number_format($left, 2) }} {{ $pur->product->unit }})</option>
+                        @endif
+                    @endforeach
+                </select>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" step="0.01" name="quantity" required placeholder="Return Qty" class="px-3 py-2 rounded-xl border border-slate-300">
+                    <input type="text" name="reason" placeholder="Reason (optional)" class="px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold">Record Return</button>
+            </form>
+            <p class="text-[11px] text-slate-400 mt-2">Stock, supplier balance and accounting update automatically. Return cannot exceed the purchased quantity or current stock.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h3 class="text-base font-extrabold text-navy-800">Recent Purchase Returns</h3>
+                <input type="text" id="returnSearch" placeholder="Search returns..."
+                    class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-44">
+            </div>
+            <table class="w-full text-left text-xs sm:text-sm" id="returnsTable">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                        <th class="pb-2 font-bold">Return No</th>
+                        <th class="pb-2 font-bold">Supplier</th>
+                        <th class="pb-2 font-bold">Product</th>
+                        <th class="pb-2 font-bold">Qty</th>
+                        <th class="pb-2 font-bold text-right">Amount</th>
+                        <th class="pb-2 font-bold text-right">Print</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($returns as $ret)
+                        <tr data-search="{{ strtolower($ret->return_no . ' ' . $ret->supplier->name . ' ' . $ret->product->name . ' ' . $ret->purchase->invoice_no) }}">
+                            <td class="py-2.5 font-bold text-navy-800">{{ $ret->return_no }}<div class="text-[10px] text-slate-400 font-medium">against {{ $ret->purchase->invoice_no }}</div></td>
+                            <td class="py-2.5">{{ $ret->supplier->name }}</td>
+                            <td class="py-2.5">{{ $ret->product->name }}</td>
+                            <td class="py-2.5 font-semibold text-amber-600">-{{ number_format($ret->quantity, 2) }} {{ $ret->product->unit }}</td>
+                            <td class="py-2.5 text-right font-extrabold text-navy-800">Rs. {{ number_format($ret->total_amount, 2) }}</td>
+                            <td class="py-2.5 text-right">
+                                <a href="{{ route('purchases.returns.print', $ret) }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-surface border border-slate-200 text-[11px] font-bold text-navy-800 hover:bg-slate-100">Print Note</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="py-4 text-slate-500 text-xs">No purchase returns recorded yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        document.getElementById('returnSearch')?.addEventListener('input', function () {
+            const term = this.value.toLowerCase();
+            document.querySelectorAll('#returnsTable tbody tr[data-search]').forEach(function (row) {
+                row.style.display = row.dataset.search.includes(term) ? '' : 'none';
+            });
+        });
+    </script>
 @endsection

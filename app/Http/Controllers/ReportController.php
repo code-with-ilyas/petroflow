@@ -8,6 +8,7 @@ use App\Models\Expense;
 use App\Models\MonthlyStockReport;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Services\ExcelExportService;
 use App\Services\StockReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -198,5 +199,39 @@ class ReportController extends Controller
             $scope['stationIds'],
             $month
         ));
+    }
+
+    /** Phase 4 (4.2): Excel workbook — Sales, Purchases, Expenses sheets. */
+    public function exportExcel(Request $request, ExcelExportService $excel): Response
+    {
+        $data = $this->buildReportData($request);
+
+        $sales = [['Invoice', 'Date', 'Station', 'Type', 'Product', 'Quantity', 'Unit Price', 'Payment Method', 'Total Amount']];
+        foreach ($data['sales'] as $sale) {
+            $sales[] = [$sale->invoice_no, $sale->sold_at->format('Y-m-d H:i'), $sale->station->name,
+                $sale->sale_type, $sale->product->name, (float) $sale->quantity, (float) $sale->unit_price,
+                $sale->payment_method, (float) $sale->total_amount];
+        }
+        $sales[] = ['', '', '', '', '', '', '', 'Total Sales', $data['salesTotal']];
+
+        $purchases = [['Invoice', 'Date', 'Station', 'Supplier', 'Product', 'Quantity', 'Rate', 'Tax', 'Paid', 'Total Amount']];
+        foreach ($data['purchases'] as $pur) {
+            $purchases[] = [$pur->invoice_no, $pur->purchased_at->format('Y-m-d H:i'), $pur->station->name,
+                $pur->supplier->name, $pur->product->name, (float) $pur->quantity, (float) $pur->rate,
+                (float) $pur->tax_amount, (float) $pur->paid_amount, (float) $pur->total_amount];
+        }
+        $purchases[] = ['', '', '', '', '', '', '', '', 'Total Purchases', $data['purchasesTotal']];
+
+        $expenses = [['Date', 'Station', 'Category', 'Description', 'Amount']];
+        foreach ($data['expenses'] as $exp) {
+            $expenses[] = [$exp->expense_date->format('Y-m-d'), $exp->station->name,
+                $exp->category ?? '', $exp->description ?? '', (float) $exp->amount];
+        }
+        $expenses[] = ['', '', '', 'Total Expenses', $data['expensesTotal']];
+
+        return $excel->download(
+            'pso_report_' . $data['fromDate'] . '_to_' . $data['toDate'] . '.xlsx',
+            ['Sales' => $sales, 'Purchases' => $purchases, 'Expenses' => $expenses]
+        );
     }
 }

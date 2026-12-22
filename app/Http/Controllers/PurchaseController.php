@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GuardsOperations;
 use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\FinancialAccount;
 use App\Models\FuelTank;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\PurchaseReturn;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Services\AccountingService;
@@ -20,7 +22,7 @@ use Illuminate\View\View;
 
 class PurchaseController extends Controller
 {
-    use ResolvesStationScope;
+    use GuardsOperations, ResolvesStationScope;
 
     public function __construct(
         private readonly AccountingService $accounting,
@@ -57,7 +59,21 @@ class PurchaseController extends Controller
             ->take(20)
             ->get();
 
+        $returns = PurchaseReturn::with(['supplier', 'product', 'purchase', 'station'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->latest('returned_at')
+            ->take(20)
+            ->get();
+
+        $returnedQty = PurchaseReturn::where('tenant_id', $tenantId)
+            ->selectRaw('purchase_id, SUM(quantity) as qty')
+            ->groupBy('purchase_id')
+            ->pluck('qty', 'purchase_id');
+
         return view('purchases.index', [
+            'returns' => $returns,
+            'returnedQty' => $returnedQty,
             'suppliers' => $suppliers,
             'products' => $products,
             'accounts' => $accounts,
@@ -240,5 +256,133 @@ class PurchaseController extends Controller
         });
 
         return back()->with('status', 'Supplier payment recorded.');
+    }
+
+    /**
+     * Phase 4 (4.1): purchase return (full/partial) against a purchase.
+     * Stock out through the ledger, supplier balance + AP journal
+     * reversed at purchase cost, weighted-average cost recalculated.
+     */
+    public function storeReturn(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'purchase_id' => ['required', 'integer'],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $blockModal = DB::transaction(function () use ($validated, $request) {
+            $tenantId = $request->user()->tenant_id;
+            $qty = (float) $validated['quantity'];
+
+            $purchase = Purchase::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($validated['purchase_id']);
+            $this->authorizeStationId($request, $purchase->station_id);
+
+            if ($modal = $this->closingLockModal($tenantId, $purchase->station_id, now(), 'purchase return')) {
+                return $modal;
+            }
+
+            $alreadyReturned = (float) PurchaseReturn::where('purchase_id', $purchase->id)->sum('quantity');
+            $returnable = round((float) $purchase->quantity - $alreadyReturned, 2);
+            if ($qty > $returnable + 0.0005) {
+                return [
+                    'title' => 'Return Exceeds Purchase',
+                    'message' => "This return cannot be recorded because it is more than the quantity left from purchase {$purchase->invoice_no}.",
+                    'details' => [
+                        'Purchase' => $purchase->invoice_no,
+                        'Purchased Quantity' => number_format((float) $purchase->quantity, 2),
+                        'Already Returned' => number_format($alreadyReturned, 2),
+                        'Returnable Quantity' => number_format(max($returnable, 0), 2),
+                        'Requested Return' => number_format($qty, 2),
+                    ],
+                ];
+            }
+
+            $product = Product::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($purchase->product_id);
+            $supplier = Supplier::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($purchase->supplier_id);
+            $tank = FuelTank::where('product_id', $product->id)->lockForUpdate()->first();
+
+            if ($modal = $this->insufficientStockModal($product, $qty, $tank ? (float) $tank->current_stock : null, $tank?->name)) {
+                return $modal;
+            }
+
+            // Unit cost incl. tax share, same basis as the purchase.
+            $unitCost = (float) $purchase->quantity > 0
+                ? round((float) $purchase->total_amount / (float) $purchase->quantity, 4)
+                : (float) $purchase->rate;
+            $amount = round($qty * $unitCost, 2);
+
+            // Weighted-average cost: remove the returned qty at its
+            // purchase cost from the average pool.
+            $stockBefore = (float) $product->current_stock;
+            $avgBefore = $this->ledger->averageCost($product);
+            if ($stockBefore > $qty) {
+                $newAvg = round((($stockBefore * $avgBefore) - ($qty * $unitCost)) / ($stockBefore - $qty), 4);
+                $product->forceFill(['average_cost' => max($newAvg, 0)])->save();
+            }
+
+            $product->decrement('current_stock', $qty);
+            if ($tank) {
+                $tank->decrement('current_stock', $qty);
+            }
+
+            $return = PurchaseReturn::create([
+                'tenant_id' => $tenantId,
+                'station_id' => $purchase->station_id,
+                'purchase_id' => $purchase->id,
+                'supplier_id' => $supplier->id,
+                'product_id' => $product->id,
+                'return_no' => 'PRET-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
+                'quantity' => $qty,
+                'rate' => $unitCost,
+                'total_amount' => $amount,
+                'reason' => $validated['reason'] ?? null,
+                'returned_at' => now(),
+                'created_by' => $request->user()->id,
+            ]);
+
+            $this->ledger->recordInOut($product, $tank, 'purchase_return', $qty, false, $unitCost,
+                PurchaseReturn::class, $return->id, $request->user()->id,
+                "Purchase return {$return->return_no} against {$purchase->invoice_no}");
+
+            // Supplier owes less (may go negative = advance receivable
+            // when the purchase was already paid — matches AP journal).
+            $supplier->decrement('balance', $amount);
+
+            // Dr Accounts Payable (2010) / Cr Inventory (1200)
+            $this->accounting->postByAccountCodes(
+                $tenantId,
+                $purchase->station_id,
+                now()->toDateString(),
+                "Purchase return {$return->return_no} ({$product->name})",
+                '2010',
+                '1200',
+                $amount,
+                PurchaseReturn::class,
+                $return->id,
+                $request->user()->id
+            );
+
+            $this->audit->log($request, 'purchase.returned', $return, null,
+                ['return_no' => $return->return_no, 'purchase' => $purchase->invoice_no, 'quantity' => $qty, 'total_amount' => $amount]);
+
+            return null;
+        });
+
+        if ($blockModal) {
+            return back()->withInput()->with('limit_modal', $blockModal);
+        }
+
+        return back()->with('status', 'Purchase return recorded, stock & supplier balance updated.');
+    }
+
+    public function printReturn(Request $request, PurchaseReturn $return): View
+    {
+        abort_unless($return->tenant_id === $request->user()->tenant_id, 403);
+        $this->authorizeStationId($request, $return->station_id);
+
+        return view('purchases.return-print', [
+            'return' => $return->load(['supplier', 'product', 'purchase', 'station', 'creator']),
+        ]);
     }
 }

@@ -12,6 +12,7 @@
             <a href="{{ route('accounting.profit-loss.print', request()->query()) }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white">Print</a>
             <a href="{{ route('accounting.profit-loss.pdf', request()->query()) }}" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white">PDF</a>
             <a href="{{ route('accounting.profit-loss.csv', request()->query()) }}" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">CSV</a>
+            <a href="{{ route('accounting.profit-loss.xlsx', request()->query()) }}" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white">Excel</a>
         </div>
     </div>
 

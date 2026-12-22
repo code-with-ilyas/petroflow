@@ -38,6 +38,7 @@ class RoleAndPermissionSeeder extends Seeder
             'accounting.manage',
             'settings.manage',
             'audit.view',
+            'backup.manage',
         ];
 
         foreach ($permissions as $permission) {

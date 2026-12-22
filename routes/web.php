@@ -7,6 +7,9 @@ use App\Http\Controllers\Admin\SuperAdminDashboardController;
 use App\Http\Controllers\Admin\TenantManagementController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DispenserController;
@@ -120,6 +123,14 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 
+    // Phase 4 (4.3): forgot password (throttled, generic response)
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgot'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])
+        ->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:5,1')->name('password.update');
+
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
 });
@@ -133,6 +144,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // Phase 4 (4.6): notification bell
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+    // Phase 4 (4.4): backup & restore (Super Admin full; Owner tenant backup)
+    Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
+    Route::get('/backup/download', [BackupController::class, 'download'])->name('backup.download');
+    Route::get('/backup/server/{name}', [BackupController::class, 'downloadServerBackup'])->name('backup.server');
+    Route::post('/backup/restore', [BackupController::class, 'restore'])->name('backup.restore');
 });
 
 // Super Admin Routes
@@ -211,9 +232,12 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::post('/purchases/suppliers', [PurchaseController::class, 'storeSupplier'])->middleware('permission:purchases.create')->name('purchases.suppliers.store');
     Route::post('/purchases', [PurchaseController::class, 'storePurchase'])->middleware('permission:purchases.create')->name('purchases.store');
     Route::post('/purchases/pay', [PurchaseController::class, 'paySupplier'])->middleware('permission:purchases.create')->name('purchases.pay');
+    Route::post('/purchases/returns', [PurchaseController::class, 'storeReturn'])->middleware('permission:purchases.create')->name('purchases.returns.store');
+    Route::get('/purchases/returns/{return}/print', [PurchaseController::class, 'printReturn'])->middleware('permission:purchases.view')->name('purchases.returns.print');
 
     Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:sales.view')->name('customers.index');
     Route::get('/customers/print', [CustomerController::class, 'printLedger'])->middleware('permission:sales.view')->name('customers.print');
+    Route::get('/customers/export-xlsx', [CustomerController::class, 'exportExcel'])->middleware('permission:sales.view')->name('customers.export-xlsx');
     Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:sales.create')->name('customers.store');
     Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->middleware('permission:sales.create')->name('customers.edit');
     Route::post('/customers/{customer}/update', [CustomerController::class, 'update'])->middleware('permission:sales.create')->name('customers.update');
@@ -254,12 +278,15 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/accounting/balance-sheet', [AccountingController::class, 'balanceSheet'])->middleware('permission:accounting.view')->name('accounting.balance-sheet');
     Route::get('/accounting/balance-sheet/print', [AccountingController::class, 'printBalanceSheet'])->middleware('permission:accounting.view')->name('accounting.balance-sheet.print');
     Route::get('/accounting/balance-sheet/pdf', [AccountingController::class, 'exportBalanceSheetPdf'])->middleware('permission:accounting.view')->name('accounting.balance-sheet.pdf');
+    Route::get('/accounting/profit-loss/xlsx', [AccountingController::class, 'exportProfitAndLossExcel'])->middleware('permission:accounting.view')->name('accounting.profit-loss.xlsx');
+    Route::get('/accounting/balance-sheet/xlsx', [AccountingController::class, 'exportBalanceSheetExcel'])->middleware('permission:accounting.view')->name('accounting.balance-sheet.xlsx');
 
     // Phase 3: stock movement ledger + audit trail
     Route::get('/stock-ledger', [StockLedgerController::class, 'index'])->middleware('permission:stock.view')->name('stock-ledger.index');
     Route::get('/stock-ledger/print', [StockLedgerController::class, 'printLedger'])->middleware('permission:stock.view')->name('stock-ledger.print');
     Route::get('/stock-ledger/csv', [StockLedgerController::class, 'exportCsv'])->middleware('permission:stock.view')->name('stock-ledger.csv');
     Route::get('/stock-ledger/pdf', [StockLedgerController::class, 'exportPdf'])->middleware('permission:stock.view')->name('stock-ledger.pdf');
+    Route::get('/stock-ledger/xlsx', [StockLedgerController::class, 'exportExcel'])->middleware('permission:stock.view')->name('stock-ledger.xlsx');
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit.view')->name('audit.index');
 
     Route::get('/reports', [ReportController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
@@ -269,6 +296,7 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/reports/stock/print', [ReportController::class, 'printStockReport'])->middleware('permission:reports.view')->name('reports.stock.print');
     Route::get('/reports/export', [ReportController::class, 'exportCsv'])->middleware('permission:reports.export')->name('reports.export');
     Route::get('/reports/pdf', [ReportController::class, 'exportPdf'])->middleware('permission:reports.export')->name('reports.pdf');
+    Route::get('/reports/export-xlsx', [ReportController::class, 'exportExcel'])->middleware('permission:reports.export')->name('reports.export-xlsx');
 
     // Tenant Site Settings (client-managed branding inside their own account)
     Route::get('/site-settings', [TenantSiteSettingController::class, 'index'])->middleware('permission:settings.manage')->name('site-settings.index');

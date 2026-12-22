@@ -8,9 +8,14 @@
             <h2 class="text-2xl font-extrabold text-navy-800">Customer Credit (Udhar) &amp; Recovery</h2>
             <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, Petrol/Diesel/CNG credit ledger, balances, and payment receipts.</p>
         </div>
-        <a href="{{ route('customers.print', ['customer_id' => $filterCustomerId ?: null, 'auto' => 1]) }}" target="_blank" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm print:hidden">
-            Print Udhar Ledger
-        </a>
+        <div class="flex gap-2 print:hidden">
+            <a href="{{ route('customers.export-xlsx', ['customer_id' => $filterCustomerId ?: null]) }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                Export Excel
+            </a>
+            <a href="{{ route('customers.print', ['customer_id' => $filterCustomerId ?: null, 'auto' => 1]) }}" target="_blank" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">
+                Print Udhar Ledger
+            </a>
+        </div>
     </div>
 
     {{-- One-Time Customer Entry & Receive Payment --}}
