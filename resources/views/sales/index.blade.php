@@ -9,8 +9,8 @@ main { padding: .6rem .75rem !important; }
 #posPage { gap: .55rem !important; }
 #posSearch { padding-top: .5rem !important; padding-bottom: .5rem !important; }
 .pos-chip { padding: .45rem .9rem !important; }
-.pos-card .pos-img { height: 62px !important; }
-.pos-card .pos-img span { font-size: 2rem !important; }
+.pos-card .pos-img { height: 46px !important; }
+.pos-card .pos-img span { font-size: 1.5rem !important; }
 .pos-card .pos-body { padding: .45rem .5rem .35rem !important; }
 .pos-card .pos-quickrow { padding: 0 .5rem .5rem !important; gap: .3rem !important; }
 .pos-quick { padding-top: .32rem !important; padding-bottom: .32rem !important; }
@@ -22,8 +22,30 @@ main { padding: .6rem .75rem !important; }
 .pos-pay { padding-top: .42rem !important; padding-bottom: .42rem !important; }
 #posSave { padding-top: .65rem !important; padding-bottom: .65rem !important; }
 .pos-printrow > * { padding-top: .55rem !important; padding-bottom: .55rem !important; }
+
+/* Cart bara: products area mahdood, cart items 6-8 saaf visible bina scroll */
+#posCart h3 { font-size: 1rem !important; }
+#posForm { gap: .38rem !important; margin-top: .35rem !important; }
+#cartItems { space-y: 0 !important; }
+#cartItems > div { margin-bottom: .25rem !important; }
+.cart-row { padding: .38rem .55rem !important; border-radius: .65rem !important; }
+.cart-row .cart-name { font-size: .82rem !important; line-height: 1.15 !important; }
+.cart-row .cart-sub { font-size: .68rem !important; line-height: 1.15 !important; }
+.cart-row button { width: 1.45rem !important; height: 1.45rem !important; }
+.cart-row input { width: 2.9rem !important; font-size: .82rem !important; }
+#posCart label.font-extrabold { display: none !important; }
+#posCustomer, #posForm .pos-addcust { padding-top: .42rem !important; padding-bottom: .42rem !important; }
+.pos-totals > * { margin-top: .22rem !important; }
+#posCart .grid-cols-3 > div { padding-top: .32rem !important; padding-bottom: .32rem !important; }
+header { min-height: 46px !important; }
+.cart-row { padding-top: .3rem !important; padding-bottom: .3rem !important; }
+.pos-totals input { padding-top: .25rem !important; padding-bottom: .25rem !important; }
+.pos-totals .border-t { padding-top: .35rem !important; } 
+.pos-pay { padding-top: .36rem !important; padding-bottom: .36rem !important; }
+#posSave { padding-top: .55rem !important; padding-bottom: .55rem !important; }
+.pos-printrow > * { padding-top: .48rem !important; padding-bottom: .48rem !important; }
 @media (min-width: 768px) {
-  #posLayout { display: grid !important; grid-template-columns: minmax(0,1fr) 332px !important; gap: .75rem !important; }
+  #posLayout { display: grid !important; grid-template-columns: minmax(0,1fr) 460px !important; gap: .75rem !important; }
   #posGrid { grid-template-columns: repeat(5, minmax(0,1fr)) !important; gap: .65rem !important; }
   #posCart { max-height: none !important; height: 100%; }
 }
@@ -129,9 +151,8 @@ main { padding: .6rem .75rem !important; }
                 <div id="cartEmpty" class="rounded-2xl border border-dashed border-slate-300 p-5 text-center text-slate-500 font-semibold">Cart khali hai — item card par tap karen.</div>
             </div>
 
-            <div class="space-y-2 font-bold text-slate-700">
-                <div class="flex justify-between"><span>Subtotal</span><span id="posSubtotal" class="font-extrabold text-slate-900">Rs. 0.00</span></div>
-                <label class="flex items-center justify-between gap-3">Discount<input id="posDiscount" name="discount" type="number" step="0.01" min="0" value="0" class="w-24 px-3 py-1.5 rounded-lg border border-slate-300 text-right"></label>
+            <div class="pos-totals space-y-2 font-bold text-slate-700">
+                <div class="flex items-center justify-between gap-3"><span>Subtotal <span id="posSubtotal" class="font-extrabold text-slate-900">Rs. 0.00</span></span><label class="flex items-center gap-2">Discount<input id="posDiscount" name="discount" type="number" step="0.01" min="0" value="0" class="w-20 px-2 py-1 rounded-lg border border-slate-300 text-right"></label></div>
                 <span id="posDiscountView" class="hidden">Rs. 0.00</span>
                 <div class="flex justify-between items-center text-base font-extrabold text-slate-900 border-t border-slate-200 pt-2.5"><span>Grand Total</span><span id="posTotal" class="text-lg">Rs. 0.00</span></div>
             </div>
@@ -217,10 +238,9 @@ function renderCart(){
   let subtotal=0,i=0;
   cart.forEach(item=>{
     const line=item.qty*item.price; subtotal+=line;
-    wrap.insertAdjacentHTML('beforeend',`<div class="rounded-xl border border-slate-200 px-3 py-2.5">
+    wrap.insertAdjacentHTML('beforeend',`<div class="cart-row rounded-xl border border-slate-200 px-3 py-2.5">
       <div class="flex items-center gap-2">
-        <div class="min-w-0 flex-1"><div class="font-extrabold text-slate-900 truncate">${item.name}</div>
-        <div class="text-[11px] text-slate-400">${item.qty} ${item.unit} × ${Number(item.price).toLocaleString('en-PK')}</div></div>
+        <div class="min-w-0 flex-1 truncate"><span class="cart-name font-extrabold text-slate-900">${item.name}</span> <span class="cart-sub text-[11px] text-slate-400">${item.qty} ${item.unit} × ${Number(item.price).toLocaleString('en-PK')}</span></div>
         <button type="button" class="w-6 h-6 rounded-md bg-slate-100 font-extrabold" onclick="changeQty('${item.id}',-1)">−</button>
         <input type="number" step="0.01" min="0.01" value="${item.qty}" onchange="setQty('${item.id}',this.value)" class="w-12 text-center font-extrabold outline-none">
         <button type="button" class="w-6 h-6 rounded-md bg-slate-100 font-extrabold" onclick="changeQty('${item.id}',1)">+</button>
