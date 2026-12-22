@@ -7,7 +7,7 @@
     $catLabels = ['petrol'=>'Petrol','diesel'=>'Diesel','cng'=>'CNG','lubricant'=>'Lubricants','engine_oil'=>'Engine Oil','other'=>'Other'];
     $cats = $products->pluck('category')->unique()->values();
 @endphp
-<div class="flex flex-wrap items-center justify-between gap-3">
+<div id="posHeader" class="sticky top-0 z-40 -mx-5 sm:-mx-7 -mt-5 sm:-mt-7 px-5 sm:px-7 py-3 bg-[#f4f7fa]/95 backdrop-blur border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
     <div>
         <h2 class="text-2xl font-extrabold text-navy-800">POS Sale — {{ $stationName }}</h2>
         <p class="text-xs sm:text-sm text-slate-500">Item card par tap karen, cart mein add ho jayega. Ek invoice par kai items.</p>
@@ -26,8 +26,8 @@
             <h3 class="text-lg font-extrabold text-navy-800">Sale Record Ho Gayi</h3>
             <p class="text-xs text-slate-500">Receipt print karen ya POS par wapas ja kar agli sale banayen.</p>
             <div class="grid grid-cols-2 gap-2">
-                <a href="{{ route('sales.receipt', session('receipt_id')) }}?auto=1&paper=thermal" target="_blank" class="px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold">Print Receipt</a>
-                <a href="{{ route('sales.receipt', session('receipt_id')) }}?auto=1" target="_blank" class="px-4 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold">A4 Invoice</a>
+                <a href="{{ route('sales.receipt', session('receipt_id')) }}?auto=1&paper=thermal" target="_blank" onclick="document.getElementById('invoiceDialog').remove()" class="px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold">Print Receipt</a>
+                <a href="{{ route('sales.receipt', session('receipt_id')) }}?auto=1" target="_blank" onclick="document.getElementById('invoiceDialog').remove()" class="px-4 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold">A4 Invoice</a>
             </div>
             <button type="button" onclick="document.getElementById('invoiceDialog').remove()" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-extrabold text-navy-800">New Sale (POS)</button>
         </div>
@@ -46,27 +46,27 @@
             </div>
         </div>
 
-        <div id="posGrid" class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-4">
+        <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             @forelse ($products as $p)
                 @php $isFuel = in_array($p->category, ['petrol','diesel','cng'], true); @endphp
                 <article class="pos-card min-w-0 bg-white rounded-3xl border border-slate-200/80 card-shadow overflow-hidden" data-station="{{ $p->station_id }}" data-cat="{{ $p->category }}" data-search="{{ strtolower($p->name.' '.$p->category.' '.$p->station->name) }}">
                     <button type="button" class="pos-add block w-full text-left" data-id="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $p->selling_price }}" data-unit="{{ $p->unit }}" data-stock="{{ $p->current_stock }}" data-station="{{ $p->station_id }}">
                         @if ($p->image_path)
-                            <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" class="w-full h-32 sm:h-36 object-cover">
+                            <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" class="w-full h-24 sm:h-28 object-cover">
                         @else
-                            <div class="w-full h-32 sm:h-36 bg-gradient-to-br {{ $p->category==='petrol' ? 'from-emerald-500 to-emerald-700' : ($p->category==='diesel' ? 'from-navy-700 to-navy-900' : 'from-amber-400 to-orange-600') }} flex flex-col items-center justify-center text-white">
+                            <div class="w-full h-24 sm:h-28 bg-gradient-to-br {{ $p->category==='petrol' ? 'from-emerald-500 to-emerald-700' : ($p->category==='diesel' ? 'from-navy-700 to-navy-900' : 'from-amber-400 to-orange-600') }} flex flex-col items-center justify-center text-white">
                                 <span class="text-5xl">{{ $isFuel ? '⛽' : '🛢️' }}</span>
                                 <span class="mt-2 text-[11px] font-extrabold uppercase tracking-widest">{{ $catLabels[$p->category] ?? $p->category }}</span>
                             </div>
                         @endif
-                        <div class="p-4">
-                            <div class="font-extrabold text-navy-800 leading-tight break-words">{{ $p->name }}</div>
+                        <div class="p-3">
+                            <div class="font-extrabold text-sm text-navy-800 leading-tight break-words">{{ $p->name }}</div>
                             <div class="mt-1 text-[11px] font-semibold text-slate-500">{{ $p->station->name }} • Stock {{ number_format($p->current_stock,2) }} {{ $p->unit }}</div>
                             <div class="mt-2 text-lg font-extrabold text-emerald-600">Rs. {{ number_format($p->selling_price,2) }}<span class="text-[11px] text-slate-500">/{{ $p->unit }}</span></div>
                         </div>
                     </button>
                     @if ($isFuel)
-                        <div class="px-4 pb-4 grid grid-cols-3 gap-2">
+                        <div class="px-3 pb-3 grid grid-cols-3 gap-1.5">
                             @foreach ([5,10,20] as $q)
                                 <button type="button" class="pos-quick py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold" data-id="{{ $p->id }}" data-qty="{{ $q }}">{{ $q }}L</button>
                             @endforeach
@@ -150,34 +150,6 @@
     </form>
 </div>
 
-<section class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
-    <h3 class="text-base font-extrabold text-navy-800 mb-3">Sales History</h3>
-    <table class="w-full text-left text-xs sm:text-sm">
-        <thead><tr class="border-b border-slate-200 text-slate-500 text-xs"><th class="pb-2.5 font-bold">Invoice</th><th class="pb-2.5 font-bold">Customer</th><th class="pb-2.5 font-bold">Product</th><th class="pb-2.5 font-bold">Qty</th><th class="pb-2.5 font-bold">Payment</th><th class="pb-2.5 font-bold">Total</th><th class="pb-2.5 font-bold">Status</th><th class="pb-2.5 font-bold text-right">Action</th></tr></thead>
-        <tbody class="divide-y divide-slate-100">
-        @forelse ($sales as $s)
-            <tr>
-                <td class="py-3 font-bold text-navy-800">{{ $s->invoice_no }}<span class="block text-[10px] text-slate-400">{{ $s->station->name }} • {{ strtoupper($s->sale_type) }}</span></td>
-                <td class="py-3 font-semibold">{{ $s->customer?->name ?? ($s->customer_name ?: 'Walk-in') }}</td>
-                <td class="py-3">{{ $s->product->name }}</td>
-                <td class="py-3">{{ number_format($s->quantity,2) }} {{ $s->product->unit }}</td>
-                <td class="py-3 uppercase text-xs font-semibold">{{ str_replace('_',' ',$s->payment_method) }}</td>
-                <td class="py-3 font-extrabold">Rs. {{ number_format($s->total_amount,2) }}</td>
-                <td class="py-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $s->status==='completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">{{ ucfirst($s->status) }}</span></td>
-                <td class="py-3 text-right"><div class="action-row">
-                    <a href="{{ route('sales.receipt',$s) }}?auto=1" target="_blank" class="btn-action btn-print">Print</a>
-                    @if ($s->status==='completed')
-                        <form method="POST" action="{{ route('sales.reverse',$s) }}">@csrf<input type="hidden" name="reversal_reason" value="Manual reversal"><button class="btn-action btn-reverse">Reverse</button></form>
-                    @endif
-                </div></td>
-            </tr>
-        @empty
-            <tr><td colspan="8" class="py-4 text-slate-500 text-xs">No sales recorded yet.</td></tr>
-        @endforelse
-        </tbody>
-    </table>
-    <div class="mt-4">{{ $sales->links() }}</div>
-</section>
 
 <script>
 const cart = new Map();
