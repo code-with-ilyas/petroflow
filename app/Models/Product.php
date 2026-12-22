@@ -18,6 +18,7 @@ class Product extends Model
         'category',
         'unit',
         'purchase_price',
+        'average_cost',
         'selling_price',
         'current_stock',
         'minimum_stock_alert',
@@ -28,6 +29,7 @@ class Product extends Model
     {
         return [
             'purchase_price' => 'decimal:2',
+            'average_cost' => 'decimal:4',
             'selling_price' => 'decimal:2',
             'current_stock' => 'decimal:2',
             'minimum_stock_alert' => 'decimal:2',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Admin\SiteSettingController;
 use App\Http\Controllers\Admin\SuperAdminDashboardController;
 use App\Http\Controllers\Admin\TenantManagementController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ShiftClosingController;
 use App\Http\Controllers\StationController;
+use App\Http\Controllers\StockLedgerController;
 use App\Http\Controllers\TankController;
 use App\Http\Controllers\TenantSiteSettingController;
 use App\Models\Expense;
@@ -245,6 +247,20 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/accounting', [AccountingController::class, 'index'])->middleware('permission:accounting.view')->name('accounting.index');
     Route::post('/accounting/entries', [AccountingController::class, 'storeEntry'])->middleware('permission:accounting.manage')->name('accounting.entries.store');
     Route::post('/accounting/entries/{entry}/reverse', [AccountingController::class, 'reverseEntry'])->middleware('permission:accounting.manage')->name('accounting.entries.reverse');
+    Route::get('/accounting/profit-loss', [AccountingController::class, 'profitAndLoss'])->middleware('permission:accounting.view')->name('accounting.profit-loss');
+    Route::get('/accounting/profit-loss/print', [AccountingController::class, 'printProfitAndLoss'])->middleware('permission:accounting.view')->name('accounting.profit-loss.print');
+    Route::get('/accounting/profit-loss/csv', [AccountingController::class, 'exportProfitAndLossCsv'])->middleware('permission:accounting.view')->name('accounting.profit-loss.csv');
+    Route::get('/accounting/profit-loss/pdf', [AccountingController::class, 'exportProfitAndLossPdf'])->middleware('permission:accounting.view')->name('accounting.profit-loss.pdf');
+    Route::get('/accounting/balance-sheet', [AccountingController::class, 'balanceSheet'])->middleware('permission:accounting.view')->name('accounting.balance-sheet');
+    Route::get('/accounting/balance-sheet/print', [AccountingController::class, 'printBalanceSheet'])->middleware('permission:accounting.view')->name('accounting.balance-sheet.print');
+    Route::get('/accounting/balance-sheet/pdf', [AccountingController::class, 'exportBalanceSheetPdf'])->middleware('permission:accounting.view')->name('accounting.balance-sheet.pdf');
+
+    // Phase 3: stock movement ledger + audit trail
+    Route::get('/stock-ledger', [StockLedgerController::class, 'index'])->middleware('permission:stock.view')->name('stock-ledger.index');
+    Route::get('/stock-ledger/print', [StockLedgerController::class, 'printLedger'])->middleware('permission:stock.view')->name('stock-ledger.print');
+    Route::get('/stock-ledger/csv', [StockLedgerController::class, 'exportCsv'])->middleware('permission:stock.view')->name('stock-ledger.csv');
+    Route::get('/stock-ledger/pdf', [StockLedgerController::class, 'exportPdf'])->middleware('permission:stock.view')->name('stock-ledger.pdf');
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit.view')->name('audit.index');
 
     Route::get('/reports', [ReportController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
     Route::get('/reports/print', [ReportController::class, 'printReport'])->middleware('permission:reports.view')->name('reports.print');

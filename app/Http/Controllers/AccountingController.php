@@ -6,6 +6,10 @@ use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
 use App\Services\AccountingService;
+use App\Services\FinancialReportService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,7 +19,10 @@ class AccountingController extends Controller
 {
     use ResolvesStationScope;
 
-    public function __construct(private readonly AccountingService $accounting)
+    public function __construct(
+        private readonly AccountingService $accounting,
+        private readonly FinancialReportService $reports,
+    )
     {
     }
 
@@ -162,5 +169,96 @@ class AccountingController extends Controller
         }
 
         return back()->with('status', "Journal entry {$entry->entry_no} reversed.");
+    }
+
+    // Phase 3 (3.3): Profit & Loss from journals, live date controls.
+    public function profitAndLoss(Request $request): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
+        $toDate = $request->input('to_date', now()->toDateString());
+
+        return view('accounting.profit-loss', array_merge(
+            $this->reports->profitAndLoss($request->user()->tenant_id, $scope['stationIds'], $fromDate, $toDate),
+            ['stations' => $scope['stations']]
+        ));
+    }
+
+    public function printProfitAndLoss(Request $request): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
+        $toDate = $request->input('to_date', now()->toDateString());
+
+        return view('accounting.profit-loss-print', $this->reports->profitAndLoss($request->user()->tenant_id, $scope['stationIds'], $fromDate, $toDate));
+    }
+
+    public function exportProfitAndLossCsv(Request $request): StreamedResponse
+    {
+        $scope = $this->resolveStationScope($request);
+        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
+        $toDate = $request->input('to_date', now()->toDateString());
+        $data = $this->reports->profitAndLoss($request->user()->tenant_id, $scope['stationIds'], $fromDate, $toDate);
+
+        return response()->streamDownload(function () use ($data) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Profit & Loss', $data['fromDate'] . ' to ' . $data['toDate']]);
+            fputcsv($handle, ['Section', 'Code', 'Account', 'Amount']);
+            foreach ($data['revenueRows'] as $row) {
+                fputcsv($handle, ['Revenue', $row['account']->code, $row['account']->name, $row['balance']]);
+            }
+            fputcsv($handle, ['Revenue', '', 'Total Revenue', $data['revenueTotal']]);
+            foreach ($data['cogsRows'] as $row) {
+                fputcsv($handle, ['COGS', $row['account']->code, $row['account']->name, $row['balance']]);
+            }
+            fputcsv($handle, ['Gross Profit', '', '', $data['grossProfit']]);
+            foreach ($data['expenseRows'] as $row) {
+                fputcsv($handle, ['Expenses', $row['account']->code, $row['account']->name, $row['balance']]);
+            }
+            fputcsv($handle, ['Expenses', '', 'Total Expenses', $data['expenseTotal']]);
+            fputcsv($handle, ['Net Profit', '', '', $data['netProfit']]);
+            fclose($handle);
+        }, 'profit_loss_' . $fromDate . '_to_' . $toDate . '.csv');
+    }
+
+    public function exportProfitAndLossPdf(Request $request): Response
+    {
+        $scope = $this->resolveStationScope($request);
+        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
+        $toDate = $request->input('to_date', now()->toDateString());
+
+        $pdf = Pdf::loadView('accounting.profit-loss-print', $this->reports->profitAndLoss($request->user()->tenant_id, $scope['stationIds'], $fromDate, $toDate));
+
+        return $pdf->download('profit_loss_' . $fromDate . '_to_' . $toDate . '.pdf');
+    }
+
+    // Phase 3 (3.4): Balance Sheet from journals, as-of date.
+    public function balanceSheet(Request $request): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $asOfDate = $request->input('as_of_date', now()->toDateString());
+
+        return view('accounting.balance-sheet', array_merge(
+            $this->reports->balanceSheet($request->user()->tenant_id, $scope['stationIds'], $asOfDate),
+            ['stations' => $scope['stations']]
+        ));
+    }
+
+    public function printBalanceSheet(Request $request): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $asOfDate = $request->input('as_of_date', now()->toDateString());
+
+        return view('accounting.balance-sheet-print', $this->reports->balanceSheet($request->user()->tenant_id, $scope['stationIds'], $asOfDate));
+    }
+
+    public function exportBalanceSheetPdf(Request $request): Response
+    {
+        $scope = $this->resolveStationScope($request);
+        $asOfDate = $request->input('as_of_date', now()->toDateString());
+
+        $pdf = Pdf::loadView('accounting.balance-sheet-print', $this->reports->balanceSheet($request->user()->tenant_id, $scope['stationIds'], $asOfDate));
+
+        return $pdf->download('balance_sheet_' . $asOfDate . '.pdf');
     }
 }

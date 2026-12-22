@@ -7,6 +7,7 @@ use App\Models\Dispenser;
 use App\Models\FuelTank;
 use App\Models\Nozzle;
 use App\Models\Product;
+use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,6 +25,10 @@ use Illuminate\View\View;
 class DispenserController extends Controller
 {
     use ResolvesStationScope;
+
+    public function __construct(private readonly AuditService $audit)
+    {
+    }
 
     public function index(Request $request): View
     {
@@ -119,7 +124,10 @@ class DispenserController extends Controller
     {
         $this->authorizeDispenser($request, $dispenser);
 
-        $dispenser->update(['is_active' => ! $dispenser->is_active]);
+        $wasActive = (bool) $dispenser->is_active;
+        $dispenser->update(['is_active' => ! $wasActive]);
+        $this->audit->log($request, $dispenser->is_active ? 'dispenser.reactivated' : 'dispenser.deactivated', $dispenser,
+            ['is_active' => $wasActive], ['is_active' => (bool) $dispenser->is_active, 'dispenser' => $dispenser->name]);
 
         return back()->with('status', $dispenser->is_active
             ? "Dispenser {$dispenser->name} reactivated — its nozzles are back in the meter dropdown."
@@ -200,7 +208,10 @@ class DispenserController extends Controller
     {
         $this->authorizeNozzle($request, $nozzle);
 
-        $nozzle->update(['is_active' => ! $nozzle->is_active]);
+        $wasActive = (bool) $nozzle->is_active;
+        $nozzle->update(['is_active' => ! $wasActive]);
+        $this->audit->log($request, $nozzle->is_active ? 'nozzle.reactivated' : 'nozzle.deactivated', $nozzle,
+            ['is_active' => $wasActive], ['is_active' => (bool) $nozzle->is_active, 'nozzle' => $nozzle->name]);
 
         return back()->with('status', $nozzle->is_active
             ? "Nozzle {$nozzle->name} reactivated — it is back in the meter dropdown."

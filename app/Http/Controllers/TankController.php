@@ -6,6 +6,9 @@ use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\FuelTank;
 use App\Models\Product;
 use App\Models\TankDipReading;
+use App\Services\AccountingService;
+use App\Services\AuditService;
+use App\Services\StockLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +17,13 @@ use Illuminate\View\View;
 class TankController extends Controller
 {
     use ResolvesStationScope;
+
+    public function __construct(
+        private readonly StockLedgerService $ledger,
+        private readonly AccountingService $accounting,
+        private readonly AuditService $audit,
+    ) {
+    }
 
     public function index(Request $request): View
     {
@@ -70,7 +80,7 @@ class TankController extends Controller
             ]);
         }
 
-        FuelTank::create([
+        $tank = FuelTank::create([
             'tenant_id' => $request->user()->tenant_id,
             'station_id' => $validated['station_id'],
             'product_id' => $product->id,
@@ -79,6 +89,11 @@ class TankController extends Controller
             'current_stock' => $validated['current_stock'],
             'minimum_stock_alert' => $validated['minimum_stock_alert'],
         ]);
+
+        // Phase 3: tank opening stock enters the ledger (tank side).
+        if ((float) $tank->current_stock > 0) {
+            $this->ledger->record($product, $tank, 'opening', 0, 0, (float) $tank->current_stock, 0, null, FuelTank::class, $tank->id, $request->user()->id, "Tank opening stock ({$tank->name})");
+        }
 
         return back()->with('status', 'Fuel tank created successfully.');
     }
@@ -115,7 +130,7 @@ class TankController extends Controller
             $measured = (float) $validated['measured_stock'];
             $variance = $measured - $bookStock;
 
-            TankDipReading::create([
+            $dip = TankDipReading::create([
                 'tenant_id' => $tank->tenant_id,
                 'station_id' => $tank->station_id,
                 'tank_id' => $tank->id,
@@ -129,8 +144,39 @@ class TankController extends Controller
             ]);
 
             if ($request->boolean('reconcile_stock')) {
+                $product = Product::lockForUpdate()->findOrFail($tank->product_id);
+                $productBefore = (float) $product->current_stock;
+
                 $tank->update(['current_stock' => $measured]);
-                $tank->product()->update(['current_stock' => $measured]);
+                $product->update(['current_stock' => $measured]);
+
+                // Phase 3: dip adjustment in the ledger (product and
+                // tank deltas can differ) + stock-variance journal.
+                $productDelta = round($measured - $productBefore, 2);
+                $tankDelta = round($variance, 2);
+
+                if ($productDelta != 0.0 || $tankDelta != 0.0) {
+                    $this->ledger->record(
+                        $product, $tank, 'dip_adjustment',
+                        max(0, $productDelta), max(0, -$productDelta),
+                        max(0, $tankDelta), max(0, -$tankDelta),
+                        null, TankDipReading::class, $dip->id, $request->user()->id,
+                        "Dip reconcile ({$tank->name})"
+                    );
+
+                    $varianceValue = round(abs($productDelta) * $this->ledger->averageCost($product), 2);
+                    if ($varianceValue > 0) {
+                        // Shortage: Dr Stock Variance / Cr Inventory.
+                        // Gain: Dr Inventory / Cr Stock Variance.
+                        [$debit, $credit] = $productDelta < 0 ? ['5030', '1200'] : ['1200', '5030'];
+                        $this->accounting->postByAccountCodes(
+                            $tank->tenant_id, $tank->station_id, now()->toDateString(),
+                            "Dip stock variance ({$tank->name} / {$product->name})",
+                            $debit, $credit, $varianceValue,
+                            TankDipReading::class, $dip->id, $request->user()->id
+                        );
+                    }
+                }
             }
         });
 
@@ -179,7 +225,10 @@ class TankController extends Controller
     {
         $this->authorizeTank($request, $tank);
 
-        $tank->update(['is_active' => ! $tank->is_active]);
+        $wasActive = (bool) $tank->is_active;
+        $tank->update(['is_active' => ! $wasActive]);
+        $this->audit->log($request, $tank->is_active ? 'tank.reactivated' : 'tank.deactivated', $tank,
+            ['is_active' => $wasActive], ['is_active' => (bool) $tank->is_active, 'tank' => $tank->name]);
 
         return back()->with('status', $tank->is_active
             ? "Tank {$tank->name} reactivated — its nozzles are back in the meter dropdown."

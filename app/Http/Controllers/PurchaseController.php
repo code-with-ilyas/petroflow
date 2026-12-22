@@ -10,6 +10,8 @@ use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Services\AccountingService;
+use App\Services\AuditService;
+use App\Services\StockLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,11 @@ class PurchaseController extends Controller
 {
     use ResolvesStationScope;
 
-    public function __construct(private readonly AccountingService $accounting)
+    public function __construct(
+        private readonly AccountingService $accounting,
+        private readonly StockLedgerService $ledger,
+        private readonly AuditService $audit,
+    )
     {
     }
 
@@ -123,6 +129,11 @@ class PurchaseController extends Controller
                 'created_by' => $request->user()->id,
             ]);
 
+            // Phase 3: weighted-average cost (unit cost incl. tax share)
+            // updates before the stock increment.
+            $unitCost = $qty > 0 ? round($total / $qty, 4) : $rate;
+            $this->ledger->applyPurchaseCost($product, $qty, $unitCost);
+
             $product->increment('current_stock', $qty);
 
             $tank = FuelTank::where('product_id', $product->id)->lockForUpdate()->first();
@@ -130,24 +141,49 @@ class PurchaseController extends Controller
                 $tank->increment('current_stock', $qty);
             }
 
+            $this->ledger->recordInOut($product, $tank, 'purchase', $qty, true, $unitCost, Purchase::class, $purchase->id, $request->user()->id, "Purchase {$purchase->invoice_no}");
+
             $balanceDue = $total - $paid;
             if ($balanceDue > 0) {
                 $supplier->increment('balance', $balanceDue);
             }
 
-            // Double-entry: Dr Inventory (1200), Cr Accounts Payable (2010)
-            $this->accounting->postByAccountCodes(
-                $tenantId,
-                $product->station_id,
-                now()->toDateString(),
-                "Purchase {$purchase->invoice_no} ({$product->name})",
-                '1200',
-                '2010',
-                $total,
-                Purchase::class,
-                $purchase->id,
-                $request->user()->id
-            );
+            // Double-entry: Dr Inventory (1200); Cr Accounts Payable
+            // (2010) for the due part and Cr Cash (1010) for the part
+            // paid at purchase time (Phase 3 split — previously the
+            // full total sat in AP even when partly paid).
+            $this->accounting->ensureDefaultAccounts($tenantId);
+            $inventoryAcc = \App\Models\ChartOfAccount::where('tenant_id', $tenantId)->where('code', '1200')->first();
+            $payableAcc = \App\Models\ChartOfAccount::where('tenant_id', $tenantId)->where('code', '2010')->first();
+            $cashAcc = \App\Models\ChartOfAccount::where('tenant_id', $tenantId)->where('code', '1010')->first();
+
+            if ($inventoryAcc && $payableAcc && $cashAcc && $total > 0) {
+                $lines = [
+                    ['account_id' => $inventoryAcc->id, 'debit' => $total, 'credit' => 0],
+                ];
+                if ($balanceDue > 0) {
+                    $lines[] = ['account_id' => $payableAcc->id, 'debit' => 0, 'credit' => round($balanceDue, 2)];
+                } elseif ($balanceDue < 0) {
+                    // Paid more than the bill: excess is a supplier advance.
+                    $lines[] = ['account_id' => $payableAcc->id, 'debit' => round(abs($balanceDue), 2), 'credit' => 0];
+                }
+                if ($paid > 0) {
+                    $lines[] = ['account_id' => $cashAcc->id, 'debit' => 0, 'credit' => round($paid, 2)];
+                }
+
+                $this->accounting->postEntry(
+                    $tenantId,
+                    $product->station_id,
+                    now()->toDateString(),
+                    "Purchase {$purchase->invoice_no} ({$product->name})",
+                    $lines,
+                    Purchase::class,
+                    $purchase->id,
+                    $request->user()->id
+                );
+            }
+
+            $this->audit->log($request, 'purchase.created', $purchase, null, ['invoice_no' => $purchase->invoice_no, 'product' => $product->name, 'quantity' => $qty, 'total_amount' => $total]);
         });
 
         return back()->with('status', 'Fuel purchase recorded, stock & accounting updated.');
@@ -199,6 +235,8 @@ class PurchaseController extends Controller
                 $payment->id,
                 $request->user()->id
             );
+
+            $this->audit->log($request, 'supplier.payment', $payment, null, ['supplier' => $supplier->name, 'amount' => $amount]);
         });
 
         return back()->with('status', 'Supplier payment recorded.');

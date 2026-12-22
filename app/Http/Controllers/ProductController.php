@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\Product;
 use App\Models\ProductPriceHistory;
+use App\Services\AuditService;
+use App\Services\StockLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +15,12 @@ use Illuminate\View\View;
 class ProductController extends Controller
 {
     use ResolvesStationScope;
+
+    public function __construct(
+        private readonly StockLedgerService $ledger,
+        private readonly AuditService $audit,
+    ) {
+    }
 
     public function index(Request $request): View
     {
@@ -53,17 +61,23 @@ class ProductController extends Controller
 
         $this->authorizeStationId($request, (int) $validated['station_id']);
 
-        Product::create([
+        $product = Product::create([
             'tenant_id' => $request->user()->tenant_id,
             'station_id' => $validated['station_id'],
             'name' => $validated['name'],
             'category' => $validated['category'],
             'unit' => $validated['unit'],
             'purchase_price' => $validated['purchase_price'],
+            'average_cost' => $validated['purchase_price'],
             'selling_price' => $validated['selling_price'],
             'current_stock' => $validated['current_stock'] ?? 0,
             'minimum_stock_alert' => $validated['minimum_stock_alert'] ?? 0,
         ]);
+
+        // Phase 3: opening stock enters the ledger.
+        if ((float) $product->current_stock > 0) {
+            $this->ledger->recordInOut($product, null, 'opening', (float) $product->current_stock, true, (float) $product->purchase_price, Product::class, $product->id, $request->user()->id, 'Product opening stock');
+        }
 
         return back()->with('status', 'Product added successfully.');
     }
@@ -94,10 +108,15 @@ class ProductController extends Controller
                 'changed_by' => $request->user()->id,
             ]);
 
+            $old = ['purchase_price' => (float) $locked->purchase_price, 'selling_price' => (float) $locked->selling_price];
+
             $locked->update([
                 'purchase_price' => $validated['purchase_price'],
                 'selling_price' => $validated['selling_price'],
             ]);
+
+            $this->audit->log($request, 'product.price_changed', $locked, $old,
+                ['purchase_price' => (float) $validated['purchase_price'], 'selling_price' => (float) $validated['selling_price'], 'product' => $locked->name]);
         });
 
         return back()->with('status', "Updated price for {$product->name} and logged price history.");
@@ -144,6 +163,8 @@ class ProductController extends Controller
                 ]);
             }
 
+            $oldPrices = ['purchase_price' => (float) $locked->purchase_price, 'selling_price' => (float) $locked->selling_price];
+
             $locked->update([
                 'name' => $validated['name'],
                 'category' => $validated['category'],
@@ -152,6 +173,11 @@ class ProductController extends Controller
                 'selling_price' => $validated['selling_price'],
                 'minimum_stock_alert' => $validated['minimum_stock_alert'] ?? $locked->minimum_stock_alert,
             ]);
+
+            if ($priceChanged) {
+                $this->audit->log($request, 'product.price_changed', $locked, $oldPrices,
+                    ['purchase_price' => (float) $validated['purchase_price'], 'selling_price' => (float) $validated['selling_price'], 'product' => $locked->name]);
+            }
         });
 
         return back()->with('status', "Product {$validated['name']} updated.");
@@ -169,7 +195,10 @@ class ProductController extends Controller
         }
         $this->authorizeStationId($request, $product->station_id);
 
-        $product->update(['is_active' => ! $product->is_active]);
+        $wasActive = (bool) $product->is_active;
+        $product->update(['is_active' => ! $wasActive]);
+        $this->audit->log($request, $product->is_active ? 'product.reactivated' : 'product.deactivated', $product,
+            ['is_active' => $wasActive], ['is_active' => (bool) $product->is_active, 'product' => $product->name]);
 
         return back()->with('status', $product->is_active
             ? "Product {$product->name} reactivated — it is back in the sale dropdowns."
