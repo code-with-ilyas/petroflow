@@ -9,6 +9,7 @@
     </div>
 
     {{-- Add Product --}}
+    @can('stock.manage')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Product</h3>
         <form method="POST" action="{{ route('products.store') }}" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -39,10 +40,14 @@
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Add Product</button>
         </form>
     </div>
+    @endcan
 
     {{-- Products Table --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
-        <h3 class="text-base font-extrabold text-navy-800 mb-3">Station Products</h3>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <h3 class="text-base font-extrabold text-navy-800">Station Products</h3>
+            <input type="search" id="productSearch" placeholder="Search product..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs w-56">
+        </div>
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>
                 <tr class="border-b border-slate-200 text-slate-500 text-xs">
@@ -51,12 +56,16 @@
                     <th class="pb-2.5 font-bold">Station</th>
                     <th class="pb-2.5 font-bold">Stock</th>
                     <th class="pb-2.5 font-bold">Margin</th>
+                    <th class="pb-2.5 font-bold">Status</th>
                     <th class="pb-2.5 font-bold">Update Rates (Logs History)</th>
+                    @can('stock.manage')
+                        <th class="pb-2.5 font-bold">Actions</th>
+                    @endcan
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody id="productRows" class="divide-y divide-slate-100">
                 @foreach ($products as $p)
-                    <tr>
+                    <tr data-search-row class="{{ $p->is_active ? '' : 'opacity-60' }}">
                         <td class="py-3 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
                         <td class="py-3">
                             <div class="font-bold text-navy-800">{{ $p->name }}</div>
@@ -68,13 +77,55 @@
                         </td>
                         <td class="py-3 font-bold text-emerald-600">Rs. {{ number_format($p->profitMargin(), 2) }}</td>
                         <td class="py-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $p->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-100 text-red-700' }}">
+                                {{ $p->is_active ? 'Active' : 'Inactive' }}
+                            </span>
+                        </td>
+                        <td class="py-3">
+                            @can('stock.manage')
                             <form method="POST" action="{{ route('products.price', $p) }}" class="flex items-center gap-1.5 text-xs">
                                 @csrf
                                 <input type="number" step="0.01" name="purchase_price" value="{{ $p->purchase_price }}" class="w-24 px-2 py-1 rounded-lg border border-slate-200" title="Purchase Price">
                                 <input type="number" step="0.01" name="selling_price" value="{{ $p->selling_price }}" class="w-24 px-2 py-1 rounded-lg border border-slate-200" title="Selling Price">
                                 <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 text-white font-bold">Update</button>
                             </form>
+                            @else
+                                <span class="text-slate-600">Rs. {{ number_format($p->selling_price, 2) }}</span>
+                            @endcan
                         </td>
+                        @can('stock.manage')
+                        <td class="py-3">
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                <details>
+                                    <summary class="px-2.5 py-1 rounded-lg bg-navy-800 text-white font-bold cursor-pointer list-none">Edit</summary>
+                                    <form method="POST" action="{{ route('products.update', $p) }}" class="grid grid-cols-2 gap-1.5 mt-2 w-96 max-w-full">
+                                        @csrf
+                                        <input type="text" name="name" value="{{ $p->name }}" required class="px-2 py-1 rounded-lg border border-slate-200 col-span-2" title="Product Name">
+                                        <select name="category" required class="px-2 py-1 rounded-lg border border-slate-200" title="Category">
+                                            @foreach (['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricant' => 'Lubricant', 'engine_oil' => 'Engine Oil', 'other' => 'Other'] as $value => $label)
+                                                <option value="{{ $value }}" @selected($p->category === $value)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        <select name="unit" required class="px-2 py-1 rounded-lg border border-slate-200" title="Unit">
+                                            @foreach (['Litre', 'Kg', 'Bottle', 'Pack'] as $unit)
+                                                <option value="{{ $unit }}" @selected($p->unit === $unit)>{{ $unit }}</option>
+                                            @endforeach
+                                        </select>
+                                        <input type="number" step="0.01" min="0" name="purchase_price" value="{{ $p->purchase_price }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Purchase Price">
+                                        <input type="number" step="0.01" min="0" name="selling_price" value="{{ $p->selling_price }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Selling Price">
+                                        <input type="number" step="0.01" min="0" name="minimum_stock_alert" value="{{ $p->minimum_stock_alert }}" class="px-2 py-1 rounded-lg border border-slate-200" title="Minimum Stock Alert" placeholder="Min Stock Alert">
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-bold">Save Product</button>
+                                    </form>
+                                </details>
+                                <form method="POST" action="{{ route('products.toggle', $p) }}">
+                                    @csrf
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg font-bold {{ $p->is_active ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                        {{ $p->is_active ? 'Deactivate' : 'Reactivate' }}
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                        @endcan
                     </tr>
                 @endforeach
             </tbody>
@@ -111,4 +162,12 @@
             </table>
         </div>
     @endif
+    <script>
+        document.getElementById('productSearch').addEventListener('input', function () {
+            var term = this.value.trim().toLowerCase();
+            document.querySelectorAll('#productRows [data-search-row]').forEach(function (row) {
+                row.style.display = !term || row.textContent.toLowerCase().indexOf(term) !== -1 ? '' : 'none';
+            });
+        });
+    </script>
 @endsection

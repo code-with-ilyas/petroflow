@@ -24,9 +24,11 @@ class TankController extends Controller
             ->whereIn('station_id', $scope['stationIds'])
             ->get();
 
-        $products = Product::where('tenant_id', $request->user()->tenant_id)
+        $products = Product::with('station')
+            ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
             ->whereIn('category', ['petrol', 'diesel', 'cng'])
+            ->where('is_active', true)
             ->get();
 
         $dipReadings = TankDipReading::with(['tank.station', 'recorder'])
@@ -59,7 +61,14 @@ class TankController extends Controller
 
         $product = Product::where('tenant_id', $request->user()->tenant_id)
             ->where('station_id', $validated['station_id'])
+            ->where('is_active', true)
             ->findOrFail($validated['product_id']);
+
+        if ((float) $validated['current_stock'] > (float) $validated['capacity']) {
+            return back()->withInput()->withErrors([
+                'capacity' => 'Opening stock cannot be more than tank capacity.',
+            ]);
+        }
 
         FuelTank::create([
             'tenant_id' => $request->user()->tenant_id,
@@ -84,12 +93,23 @@ class TankController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $tankCheck = FuelTank::where('tenant_id', $request->user()->tenant_id)
+            ->findOrFail($validated['tank_id']);
+
+        $this->authorizeStationId($request, $tankCheck->station_id);
+
+        if (! $tankCheck->is_active) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'Tank Inactive',
+                'message' => "{$tankCheck->name} is deactivated, so a dip reading cannot be recorded for it. Reactivate the tank first.",
+                'details' => ['Tank' => $tankCheck->name],
+            ]);
+        }
+
         DB::transaction(function () use ($validated, $request) {
             $tank = FuelTank::where('tenant_id', $request->user()->tenant_id)
                 ->lockForUpdate()
                 ->findOrFail($validated['tank_id']);
-
-            $this->authorizeStationId($request, $tank->station_id);
 
             $bookStock = (float) $tank->current_stock;
             $measured = (float) $validated['measured_stock'];
@@ -115,5 +135,63 @@ class TankController extends Controller
         });
 
         return back()->with('status', 'Physical dip reading recorded.');
+    }
+
+    /**
+     * Phase 2 (2.2): edit tank details. The product a tank holds and
+     * its current stock are not editable here (stock moves through
+     * purchases/sales/dip), and capacity can never be set below the
+     * stock already inside.
+     */
+    public function update(Request $request, FuelTank $tank): RedirectResponse
+    {
+        $this->authorizeTank($request, $tank);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'capacity' => ['required', 'numeric', 'min:1'],
+            'minimum_stock_alert' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        if ((float) $validated['capacity'] < (float) $tank->current_stock) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'Capacity Below Current Stock',
+                'message' => "Capacity cannot be less than the stock already in {$tank->name}. Sell or transfer stock first, then reduce capacity.",
+                'details' => [
+                    'Tank' => $tank->name,
+                    'Current Stock' => number_format((float) $tank->current_stock, 2) . ' L',
+                    'Entered Capacity' => number_format((float) $validated['capacity'], 2) . ' L',
+                ],
+            ]);
+        }
+
+        $tank->update($validated);
+
+        return back()->with('status', "Tank {$tank->name} updated.");
+    }
+
+    /**
+     * Phase 2 (2.2): deactivate / reactivate. A deactivated tank hides
+     * its nozzles from the meter dropdown and leaves the dip dropdown;
+     * dip history and reports stay intact.
+     */
+    public function toggleStatus(Request $request, FuelTank $tank): RedirectResponse
+    {
+        $this->authorizeTank($request, $tank);
+
+        $tank->update(['is_active' => ! $tank->is_active]);
+
+        return back()->with('status', $tank->is_active
+            ? "Tank {$tank->name} reactivated — its nozzles are back in the meter dropdown."
+            : "Tank {$tank->name} deactivated — its nozzles are hidden from the meter dropdown. History is safe.");
+    }
+
+    private function authorizeTank(Request $request, FuelTank $tank): void
+    {
+        if ((int) $tank->tenant_id !== (int) $request->user()->tenant_id) {
+            abort(403);
+        }
+
+        $this->authorizeStationId($request, $tank->station_id);
     }
 }

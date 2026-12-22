@@ -37,6 +37,7 @@ class PurchaseController extends Controller
         $products = Product::with('station')
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
+            ->where('is_active', true)
             ->get();
 
         $accounts = FinancialAccount::where('tenant_id', $tenantId)

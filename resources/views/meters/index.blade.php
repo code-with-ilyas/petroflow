@@ -51,20 +51,26 @@
             @if ($cngProducts->isNotEmpty())
                 <form method="POST" action="{{ route('meters.cng') }}" class="space-y-3 text-xs">
                     @csrf
-                    <select name="product_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    <select name="product_id" id="cngProduct" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         @foreach ($cngProducts as $cp)
                             <option value="{{ $cp->id }}">{{ $cp->station->name }} — {{ $cp->name }} (Rs. {{ $cp->selling_price }}/Kg)</option>
                         @endforeach
                     </select>
                     <div class="grid grid-cols-2 gap-3">
-                        <input type="text" name="compressor_name" required placeholder="Compressor Name (e.g. Comp-1)" class="px-3 py-2 rounded-xl border border-slate-300">
+                        <input type="text" name="compressor_name" id="cngCompressor" list="cngCompressors" required placeholder="Compressor Name (e.g. Comp-1)" class="px-3 py-2 rounded-xl border border-slate-300">
+                        <datalist id="cngCompressors">
+                            @foreach ($cngCompressors as $compressor)
+                                <option value="{{ $compressor }}"></option>
+                            @endforeach
+                        </datalist>
                         <input type="number" step="0.01" name="pressure_bar" placeholder="Pressure (Bar)" class="px-3 py-2 rounded-xl border border-slate-300">
                     </div>
                     <div class="grid grid-cols-3 gap-2">
-                        <input type="number" step="0.01" name="previous_meter" required placeholder="Prev Meter (Kg)" class="px-3 py-2 rounded-xl border border-slate-300">
+                        <input type="number" step="0.01" name="previous_meter" id="cngPrevious" required placeholder="Prev Meter (Kg)" class="px-3 py-2 rounded-xl border border-slate-300">
                         <input type="number" step="0.01" name="current_meter" required placeholder="Curr Meter (Kg)" class="px-3 py-2 rounded-xl border border-slate-300">
                         <input type="date" name="reading_date" value="{{ date('Y-m-d') }}" required class="px-3 py-2 rounded-xl border border-slate-300">
                     </div>
+                    <p id="cngChainHint" class="text-[11px] text-slate-500">Previous meter continues from the last reading of the same compressor (chain). For a new compressor, enter its opening meter.</p>
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold">
                         Submit CNG Reading
                     </button>
@@ -105,4 +111,69 @@
             </tbody>
         </table>
     </div>
+    {{-- CNG History Table --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent CNG Readings</h3>
+        <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                    <th class="pb-2.5 font-bold w-10">S.No</th>
+                    <th class="pb-2.5 font-bold">Date</th>
+                    <th class="pb-2.5 font-bold">Compressor</th>
+                    <th class="pb-2.5 font-bold">Prev → Curr (Kg)</th>
+                    <th class="pb-2.5 font-bold">Kg Sold</th>
+                    <th class="pb-2.5 font-bold text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($cngReadings as $r)
+                    <tr>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5">{{ $r->reading_date->format('d M Y') }}</td>
+                        <td class="py-2.5 font-bold text-navy-800">{{ $r->compressor_name }} • {{ $r->station->code }}</td>
+                        <td class="py-2.5 text-slate-600">{{ number_format($r->previous_meter, 2) }} → {{ number_format($r->current_meter, 2) }}</td>
+                        <td class="py-2.5 font-semibold text-emerald-600">{{ number_format($r->kg_sold, 2) }} Kg</td>
+                        <td class="py-2.5 text-right font-extrabold text-navy-800">Rs. {{ number_format($r->total_amount, 2) }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="py-4 text-slate-500 text-xs">No CNG readings recorded yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // CNG chain prefill: previous meter = last current meter for
+        // the selected product + compressor (locked when a chain exists).
+        (function () {
+            var lastReadings = @json($lastCngReadings);
+            var product = document.getElementById('cngProduct');
+            var compressor = document.getElementById('cngCompressor');
+            var previous = document.getElementById('cngPrevious');
+            var hint = document.getElementById('cngChainHint');
+            if (!product || !compressor || !previous) return;
+
+            function refresh() {
+                var match = lastReadings.find(function (r) {
+                    return String(r.product_id) === String(product.value)
+                        && r.compressor_name === compressor.value.trim();
+                });
+                if (match) {
+                    previous.value = match.current_meter;
+                    previous.readOnly = true;
+                    previous.classList.add('bg-slate-100');
+                    hint.textContent = 'Chain: previous meter locked to last reading (' + match.current_meter + ' Kg on ' + match.reading_date + '). Enter only the current meter.';
+                } else {
+                    previous.readOnly = false;
+                    previous.classList.remove('bg-slate-100');
+                    hint.textContent = 'New compressor chain: enter its opening meter as previous. Next readings will continue from here automatically.';
+                }
+            }
+
+            product.addEventListener('change', refresh);
+            compressor.addEventListener('input', refresh);
+            compressor.addEventListener('change', refresh);
+            refresh();
+        })();
+    </script>
 @endsection

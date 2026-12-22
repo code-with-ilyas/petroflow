@@ -37,6 +37,7 @@
                         @can('stock.view')
                             <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
                             <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
+                            <a href="{{ route('dispensers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dispensers &amp; Nozzles</a>
                         @endcan
                         @can('sales.view')
                             <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>
@@ -172,6 +173,10 @@
                         <a href="{{ route('tanks.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('tanks.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="tank" />
                             <span>Tanks &amp; Dip Stock</span>
+                        </a>
+                        <a href="{{ route('dispensers.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('dispensers.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="meter" />
+                            <span>Dispensers &amp; Nozzles</span>
                         </a>
                     @endcan
                     @can('sales.view')
@@ -507,6 +512,7 @@
                         @can('stock.view')
                             <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
                             <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
+                            <a href="{{ route('dispensers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dispensers &amp; Nozzles</a>
                         @endcan
                         @can('sales.view')
                             <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>

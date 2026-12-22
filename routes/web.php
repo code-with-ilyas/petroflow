@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DispenserController;
 use App\Http\Controllers\DriverController;
 use App\Http\Controllers\DriverTripController;
 use App\Http\Controllers\EmployeeController;
@@ -161,10 +162,25 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/products', [ProductController::class, 'index'])->middleware('permission:stock.view')->name('products.index');
     Route::post('/products', [ProductController::class, 'store'])->middleware('permission:stock.manage')->name('products.store');
     Route::post('/products/{product}/price', [ProductController::class, 'updatePrice'])->middleware('permission:stock.manage')->name('products.price');
+    Route::post('/products/{product}/update', [ProductController::class, 'update'])->middleware('permission:stock.manage')->name('products.update');
+    Route::post('/products/{product}/toggle', [ProductController::class, 'toggleStatus'])->middleware('permission:stock.manage')->name('products.toggle');
 
     Route::get('/tanks', [TankController::class, 'index'])->middleware('permission:stock.view')->name('tanks.index');
     Route::post('/tanks', [TankController::class, 'store'])->middleware('permission:stock.manage')->name('tanks.store');
     Route::post('/tanks/dip', [TankController::class, 'recordDip'])->middleware('permission:stock.manage')->name('tanks.dip');
+    Route::post('/tanks/{tank}/update', [TankController::class, 'update'])->middleware('permission:stock.manage')->name('tanks.update');
+    Route::post('/tanks/{tank}/toggle', [TankController::class, 'toggleStatus'])->middleware('permission:stock.manage')->name('tanks.toggle');
+
+    // Dispensers & Nozzles (Phase 2)
+    Route::get('/dispensers', [DispenserController::class, 'index'])->middleware('permission:stock.view')->name('dispensers.index');
+    Route::post('/dispensers', [DispenserController::class, 'storeDispenser'])->middleware('permission:stock.manage')->name('dispensers.store');
+    Route::post('/dispensers/{dispenser}/update', [DispenserController::class, 'updateDispenser'])->middleware('permission:stock.manage')->name('dispensers.update');
+    Route::post('/dispensers/{dispenser}/toggle', [DispenserController::class, 'toggleDispenser'])->middleware('permission:stock.manage')->name('dispensers.toggle');
+    Route::post('/dispensers/{dispenser}/delete', [DispenserController::class, 'destroyDispenser'])->middleware('permission:stock.manage')->name('dispensers.destroy');
+    Route::post('/nozzles', [DispenserController::class, 'storeNozzle'])->middleware('permission:stock.manage')->name('nozzles.store');
+    Route::post('/nozzles/{nozzle}/update', [DispenserController::class, 'updateNozzle'])->middleware('permission:stock.manage')->name('nozzles.update');
+    Route::post('/nozzles/{nozzle}/toggle', [DispenserController::class, 'toggleNozzle'])->middleware('permission:stock.manage')->name('nozzles.toggle');
+    Route::post('/nozzles/{nozzle}/delete', [DispenserController::class, 'destroyNozzle'])->middleware('permission:stock.manage')->name('nozzles.destroy');
 
     // Meters, CNG & Sales
     Route::get('/meters', [MeterReadingController::class, 'index'])->middleware('permission:sales.view')->name('meters.index');
