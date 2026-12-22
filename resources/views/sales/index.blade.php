@@ -124,8 +124,10 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
   #userDropdownWrapper button { padding:.25rem !important; }
   #userDropdownWrapper svg { display:none !important; }
   main { padding:.55rem .6rem 0 !important; }
-  #posLayout { display:block !important; }
-  #posProducts { padding-right:0 !important; padding-bottom:calc(86px + env(safe-area-inset-bottom)) !important; }
+  /* Products scroll: height chain barqarar rakho warna grid main ke overflow-hidden me cut ho jata hai aur sirf pehli row dikhti hai */
+  #posPage, #posLayout { display:flex !important; flex-direction:column !important; flex:1 1 auto !important; min-height:0 !important; }
+  #posProducts { display:flex !important; flex-direction:column !important; flex:1 1 auto !important; min-height:0 !important; padding-right:0 !important; }
+  #posGridWrap { flex:1 1 auto !important; min-height:0 !important; overflow-y:auto !important; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding-right:0 !important; padding-bottom:calc(98px + env(safe-area-inset-bottom)) !important; }
   #posHeader { position:sticky !important; top:0; z-index:40; background:#f8fafc; padding:.35rem 0 .5rem; margin-bottom:.45rem; flex-direction:column !important; align-items:stretch !important; gap:.45rem !important; }
   #posSearch { width:100% !important; min-height:48px; font-size:16px !important; border-radius:14px !important; background:#fff !important; box-shadow:0 2px 10px rgba(15,42,74,.06); }
   #posChips { flex-wrap:nowrap !important; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
@@ -237,7 +239,7 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
     </div>
 </div>
 
-<div class="flex-1 min-h-0 overflow-y-auto pr-1">
+<div id="posGridWrap" class="flex-1 min-h-0 overflow-y-auto pr-1">
         <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
             @forelse ($products as $p)
                 @php $isFuel = in_array($p->category, ['petrol','diesel','cng'], true); @endphp
