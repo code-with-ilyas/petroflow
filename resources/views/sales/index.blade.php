@@ -3,7 +3,7 @@
 @section('hide_sidebar', '1')
 @section('content')
 <style>
-/* POS fit-screen: 1366x768 par bhi 5 cards/line + pura Current Sale card (print row samet) visible, page no-scroll */
+/* POS fit-screen: 1366x768 par bhi 4 cards/line + pura Current Sale card (print row samet) visible, page no-scroll */
 header { min-height: 54px !important; padding-top: .35rem !important; padding-bottom: .35rem !important; }
 main { padding: .6rem .75rem !important; }
 #posPage { gap: .55rem !important; }
@@ -85,6 +85,25 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
 @media (max-width: 767px) {
   #posForm { gap: .5rem; }
   #posSave { padding-top: .8rem; padding-bottom: .8rem; }
+}
+
+/* Header/cards adjust: chips search ke side by side, 4 cards/row (Add clear), cart untouched */
+#posHeader { flex-direction:row !important; align-items:center !important; gap:.5rem !important; }
+#posSearch { flex:1 1 auto !important; width:auto !important; min-width:110px !important; }
+#posChips { flex-wrap:nowrap !important; flex-shrink:0; }
+.pos-chip { padding:.42rem .7rem !important; font-size:11px !important; white-space:nowrap !important; }
+.pos-card .pos-img { height:52px !important; }
+.pos-card .pos-body { padding:.45rem .4rem .3rem !important; }
+.pos-card .pos-body .font-extrabold { font-size:.84rem !important; }
+.pos-card .pos-quickrow { padding:0 .45rem .5rem !important; gap:.35rem !important; }
+.pos-card .pos-quickrow { grid-template-columns:1fr 1fr 1fr 1.5fr !important; }
+.pos-quick { font-size:11px !important; padding-top:.42rem !important; padding-bottom:.42rem !important; white-space:nowrap !important; }
+@media (min-width: 768px) {
+  #posGrid { grid-template-columns: repeat(4, minmax(0,1fr)) !important; gap: .6rem !important; }
+}
+@media (max-width: 767px) {
+  #posHeader { flex-wrap:wrap !important; }
+  #posChips { flex-wrap:wrap !important; }
 }
 </style>
 @php

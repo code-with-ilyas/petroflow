@@ -298,22 +298,19 @@
         {{-- Premium Top Header --}}
         <header class="shrink-0 min-h-[68px] bg-white {{ $hideSidebar ? 'border-b-[3px] border-emerald-500' : 'border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03]' }} px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
             <div class="flex items-center gap-3 min-w-0">
-                @if ($hideSidebar)
-                    <a href="{{ route('dashboard') }}" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold whitespace-nowrap">← Dashboard</a>
-                @else
+                @unless ($hideSidebar)
                 <button type="button" onclick="document.getElementById('mobileDrawer').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-surface border border-slate-200 text-navy-800 hover:bg-slate-100 shrink-0" aria-label="Menu">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
                 </button>
-                @endif
+                @endunless
                 @if ($hideSidebar)
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-lg sm:text-[22px] font-extrabold text-slate-900 tracking-tight truncate">POS Sale — {{ auth()->user()->accessibleStations()->first()?->name ?? auth()->user()->tenant->name }}</h1>
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shrink-0">● Live</span>
                     </div>
-                    <p class="hidden sm:block text-xs text-slate-400 truncate">Petrol Pump Management System · Item card par tap karen, cart mein add ho jayega. Ek invoice par kai items.</p>
                 </div>
                 @else
                 <a href="{{ route('home') }}" class="lg:hidden font-extrabold text-navy-800 text-sm shrink-0">PSO <span class="text-emerald-500">ERP</span></a>
@@ -366,6 +363,13 @@
                 @endif
 
                 @unless ($hideSidebar) @include('partials.notification-bell') @endunless
+
+                @if ($hideSidebar)
+                    <a href="{{ route('dashboard') }}" class="group inline-flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-full bg-gradient-to-r from-navy-800 to-emerald-600 hover:from-navy-700 hover:to-emerald-500 text-white text-xs font-extrabold whitespace-nowrap shadow-lg shadow-emerald-600/25 ring-1 ring-white/20 transition-all hover:-translate-y-px">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/20 group-hover:bg-white/30 text-sm leading-none">←</span>
+                        Dashboard
+                    </a>
+                @endif
 
                 {{-- Pro User Profile Dropdown --}}
                 <div class="relative {{ $hideSidebar ? '' : 'pl-3 border-l border-slate-200/80' }}" id="userDropdownWrapper">

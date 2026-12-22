@@ -60,15 +60,15 @@ class PosSaleGridTest extends TestCase
     public function test_pos_page_sidebar_hidden_and_unselected_cng_absent(): void {
         $o=$this->owner(); $this->actingAs($o);
         $this->product($o,'POS Visible Petrol','petrol',300,100);
-        $response=$this->get(route('sales.index'))->assertOk()->assertSee('POS Sale')->assertSee('← Dashboard',false)->assertDontSee('id="mobileDrawer"',false);
+        $response=$this->get(route('sales.index'))->assertOk()->assertSee('POS Sale')->assertSee('Dashboard')->assertDontSee('id="mobileDrawer"',false);
         if (! $o->tenant->hasFuelType('cng')) $response->assertDontSee('data-cat="cng"',false);
         $this->get(route('dashboard'))->assertOk()->assertSee('id="mobileDrawer"',false);
     }
-    public function test_pos_polish_five_per_line_no_history_fixed_header_dialog_autohide_and_thermal(): void {
+    public function test_pos_polish_four_per_line_no_history_fixed_header_dialog_autohide_and_thermal(): void {
         $o=$this->owner(); $this->actingAs($o);
         $p=$this->product($o,'POS Polish Petrol','petrol',300,1000);
         $this->get(route('sales.index'))->assertOk()
-            ->assertSee('repeat(5, minmax(0,1fr))',false)->assertSee('id="posLayout"',false)
+            ->assertSee('repeat(4, minmax(0,1fr))',false)->assertDontSee('Item card par tap karen, cart mein add ho jayega')->assertSee('id="posLayout"',false)
             ->assertSee('id="posCart"',false)->assertSee('pos-printrow',false)
             ->assertSee('id="posHeader"',false)
             ->assertSee('id="posPage"',false)->assertSee('id="posSearch"',false)
