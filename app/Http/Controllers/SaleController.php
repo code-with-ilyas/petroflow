@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GuardsOperations;
 use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\Customer;
 use App\Models\FuelTank;
@@ -17,6 +18,7 @@ use Illuminate\View\View;
 
 class SaleController extends Controller
 {
+    use GuardsOperations;
     use ResolvesStationScope;
 
     public function __construct(private readonly AccountingService $accounting)
@@ -100,10 +102,22 @@ class SaleController extends Controller
 
         $saleId = null;
 
-        DB::transaction(function () use ($validated, $request, $qty, $price, $total, &$saleId) {
+        $blockModal = DB::transaction(function () use ($validated, $request, $qty, $price, $total, &$saleId) {
             $product = Product::where('tenant_id', $request->user()->tenant_id)
                 ->lockForUpdate()
                 ->findOrFail($validated['product_id']);
+
+            // Phase 1: approved closing locks today and everything before it.
+            if ($modal = $this->closingLockModal($product->tenant_id, $product->station_id, now(), 'sale')) {
+                return $modal;
+            }
+
+            $tank = FuelTank::where('product_id', $product->id)->lockForUpdate()->first();
+
+            // Phase 1: stock can never go negative (product or tank).
+            if ($modal = $this->insufficientStockModal($product, $qty, $tank ? (float) $tank->current_stock : null, $tank?->name)) {
+                return $modal;
+            }
 
             $customer = null;
             if ($validated['payment_method'] === 'credit' && ! empty($validated['customer_id'])) {
@@ -134,7 +148,6 @@ class SaleController extends Controller
 
             $product->decrement('current_stock', $qty);
 
-            $tank = FuelTank::where('product_id', $product->id)->lockForUpdate()->first();
             if ($tank) {
                 $tank->decrement('current_stock', $qty);
             }
@@ -159,7 +172,13 @@ class SaleController extends Controller
             );
 
             $saleId = $sale->id;
+
+            return null;
         });
+
+        if ($blockModal) {
+            return back()->withInput()->with('limit_modal', $blockModal);
+        }
 
         return back()
             ->with('status', 'Manual sale recorded, inventory & accounting updated.')
@@ -199,6 +218,12 @@ class SaleController extends Controller
         $validated = $request->validate([
             'reversal_reason' => ['required', 'string', 'max:255'],
         ]);
+
+        // Phase 1: a sale inside an approved closing cannot be reversed
+        // (there is no unapprove path, so the closing stays final).
+        if ($modal = $this->closingLockModal($sale->tenant_id, $sale->station_id, $sale->sold_at, 'sale reversal')) {
+            return back()->with('limit_modal', $modal);
+        }
 
         DB::transaction(function () use ($sale, $validated, $request) {
             $lockedSale = Sale::lockForUpdate()->findOrFail($sale->id);

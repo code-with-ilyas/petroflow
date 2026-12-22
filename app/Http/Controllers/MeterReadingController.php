@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GuardsOperations;
 use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\CngReading;
 use App\Models\Dispenser;
@@ -19,6 +20,7 @@ use Illuminate\View\View;
 
 class MeterReadingController extends Controller
 {
+    use GuardsOperations;
     use ResolvesStationScope;
 
     public function __construct(private readonly AccountingService $accounting)
@@ -124,10 +126,15 @@ class MeterReadingController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($validated, $request, $isRollover, $isReplacement) {
+        $blockModal = DB::transaction(function () use ($validated, $request, $isRollover, $isReplacement) {
             $nozzle = Nozzle::where('tenant_id', $request->user()->tenant_id)
                 ->lockForUpdate()
                 ->findOrFail($validated['nozzle_id']);
+
+            // Phase 1: approved closing locks that date and everything before it.
+            if ($modal = $this->closingLockModal($nozzle->tenant_id, $nozzle->station_id, $validated['reading_date'], 'meter reading')) {
+                return $modal;
+            }
 
             $previous = (float) $nozzle->current_reading;
             $current = (float) $validated['current_reading'];
@@ -142,6 +149,14 @@ class MeterReadingController extends Controller
             }
 
             $product = Product::lockForUpdate()->findOrFail($nozzle->product_id);
+
+            $tank = $nozzle->tank_id ? FuelTank::lockForUpdate()->find($nozzle->tank_id) : null;
+
+            // Phase 1: stock can never go negative (product or tank).
+            if ($modal = $this->insufficientStockModal($product, $quantitySold, $tank ? (float) $tank->current_stock : null, $tank?->name)) {
+                return $modal;
+            }
+
             $rate = (float) $product->selling_price;
             $totalAmount = round($quantitySold * $rate, 2);
 
@@ -165,11 +180,8 @@ class MeterReadingController extends Controller
 
             $nozzle->update(['current_reading' => $current]);
 
-            if ($nozzle->tank_id) {
-                $tank = FuelTank::lockForUpdate()->find($nozzle->tank_id);
-                if ($tank) {
-                    $tank->decrement('current_stock', $quantitySold);
-                }
+            if ($tank) {
+                $tank->decrement('current_stock', $quantitySold);
             }
             $product->decrement('current_stock', $quantitySold);
 
@@ -202,7 +214,12 @@ class MeterReadingController extends Controller
                     $request->user()->id
                 );
             }
+            return null;
         });
+
+        if ($blockModal) {
+            return back()->withInput()->with('limit_modal', $blockModal);
+        }
 
         return back()->with('status', 'Meter reading recorded and tank stock updated.');
     }
@@ -218,7 +235,7 @@ class MeterReadingController extends Controller
             'reading_date' => ['required', 'date'],
         ]);
 
-        DB::transaction(function () use ($validated, $request) {
+        $blockModal = DB::transaction(function () use ($validated, $request) {
             $product = Product::where('tenant_id', $request->user()->tenant_id)
                 ->where('category', 'cng')
                 ->lockForUpdate()
@@ -226,7 +243,17 @@ class MeterReadingController extends Controller
 
             $this->authorizeStationId($request, $product->station_id);
 
+            // Phase 1: approved closing locks that date and everything before it.
+            if ($modal = $this->closingLockModal($product->tenant_id, $product->station_id, $validated['reading_date'], 'CNG reading')) {
+                return $modal;
+            }
+
             $kgSold = (float) $validated['current_meter'] - (float) $validated['previous_meter'];
+
+            // Phase 1: stock can never go negative.
+            if ($modal = $this->insufficientStockModal($product, $kgSold)) {
+                return $modal;
+            }
             $rate = (float) $product->selling_price;
             $totalAmount = round($kgSold * $rate, 2);
 
@@ -276,7 +303,12 @@ class MeterReadingController extends Controller
                     $request->user()->id
                 );
             }
+            return null;
         });
+
+        if ($blockModal) {
+            return back()->withInput()->with('limit_modal', $blockModal);
+        }
 
         return back()->with('status', 'CNG meter & compressor reading recorded.');
     }

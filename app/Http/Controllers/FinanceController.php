@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GuardsOperations;
 use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\Expense;
 use App\Models\FinancialAccount;
@@ -13,6 +14,7 @@ use Illuminate\View\View;
 
 class FinanceController extends Controller
 {
+    use GuardsOperations;
     use ResolvesStationScope;
 
     public function __construct(private readonly AccountingService $accounting)
@@ -105,12 +107,17 @@ class FinanceController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($validated, $request) {
+        $blockModal = DB::transaction(function () use ($validated, $request) {
             $account = FinancialAccount::where('tenant_id', $request->user()->tenant_id)
                 ->lockForUpdate()
                 ->findOrFail($validated['account_id']);
 
             $this->authorizeStationId($request, $account->station_id);
+
+            // Phase 1: approved closing locks that date and everything before it.
+            if ($modal = $this->closingLockModal($account->tenant_id, $account->station_id, $validated['expense_date'], 'expense')) {
+                return $modal;
+            }
 
             $amount = (float) $validated['amount'];
 
@@ -141,7 +148,12 @@ class FinanceController extends Controller
                 $expense->id,
                 $request->user()->id
             );
+            return null;
         });
+
+        if ($blockModal) {
+            return back()->withInput()->with('limit_modal', $blockModal);
+        }
 
         return back()->with('status', 'Expense recorded and accounting updated.');
     }

@@ -44,6 +44,25 @@ Route::get('/', function (Request $request) {
 
     $site = $brandTenantId ? SiteSetting::allAsMap($brandTenantId) : [];
 
+    // Phase 1 privacy: live figures are only for a logged-in user of
+    // that same tenant. Guests (including ?client=<slug>) see branding
+    // and generic content only — never sales/profit/stock numbers.
+    $viewer = $request->user();
+    $showLiveStats = $viewer && $viewer->tenant_id
+        && $brandTenantId && (int) $viewer->tenant_id === (int) $brandTenantId;
+
+    if (! $showLiveStats) {
+        $liveStats = [
+            'total_sales' => 0, 'today_sales' => 0, 'cng_sales' => 0,
+            'total_purchases' => 0, 'net_profit' => 0, 'stations_count' => 0,
+            'petrol' => ['stock' => 0, 'pct' => 0],
+            'diesel' => ['stock' => 0, 'pct' => 0],
+            'cng' => ['stock' => 0, 'pct' => 0],
+        ];
+
+        return view('home', compact('site', 'brandTenantId', 'liveStats', 'showLiveStats'));
+    }
+
     $salesQuery = Sale::where('status', 'completed')
         ->when($brandTenantId, fn ($q) => $q->where('tenant_id', $brandTenantId));
 
@@ -91,7 +110,7 @@ Route::get('/', function (Request $request) {
         'cng' => $calcStock('cng'),
     ];
 
-    return view('home', compact('site', 'brandTenantId', 'liveStats'));
+    return view('home', compact('site', 'brandTenantId', 'liveStats', 'showLiveStats'));
 })->name('home');
 
 Route::middleware('guest')->group(function () {
