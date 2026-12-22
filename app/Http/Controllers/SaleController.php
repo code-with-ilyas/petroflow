@@ -71,6 +71,16 @@ class SaleController extends Controller
 
         $this->authorizeStationId($request, $product->station_id);
 
+        // Phase 2: deactivated product cannot be sold (it is already
+        // hidden from the sale dropdown; this guards direct posts).
+        if (! $product->is_active) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'Product Inactive',
+                'message' => "{$product->name} is deactivated, so it cannot be sold. Reactivate the product first.",
+                'details' => ['Product' => $product->name],
+            ]);
+        }
+
         $qty = (float) $validated['quantity'];
         $price = (float) $validated['unit_price'];
         $total = round($qty * $price, 2);

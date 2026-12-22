@@ -37,10 +37,16 @@ class MeterReadingController extends Controller
             ->whereIn('station_id', $scope['stationIds'])
             ->get();
 
+        // Phase 2: deactivated nozzle / dispenser / product / tank
+        // hides the nozzle from the meter dropdown (history intact).
         $nozzles = Nozzle::with(['dispenser', 'product', 'station'])
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->where('is_active', true)
+            ->whereHas('dispenser', fn ($q) => $q->where('is_active', true))
+            ->whereHas('product', fn ($q) => $q->where('is_active', true))
+            ->where(fn ($q) => $q->whereNull('tank_id')
+                ->orWhereHas('tank', fn ($t) => $t->where('is_active', true)))
             ->get();
 
         $readings = MeterReading::with(['nozzle.dispenser', 'product', 'station'])
@@ -59,10 +65,31 @@ class MeterReadingController extends Controller
             ->take(10)
             ->get();
 
-        $cngProducts = Product::where('tenant_id', $tenantId)
+        $cngProducts = Product::with('station')
+            ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->where('category', 'cng')
+            ->where('is_active', true)
             ->get();
+
+        // Phase 2 (2.3) CNG chain: last reading per product + compressor
+        // so the form can prefill the previous meter (= last current).
+        $lastCngReadings = CngReading::where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->orderBy('reading_date')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(fn ($r) => $r->product_id . '|' . $r->compressor_name)
+            ->map(fn ($group) => $group->last())
+            ->map(fn ($r) => [
+                'product_id' => $r->product_id,
+                'compressor_name' => $r->compressor_name,
+                'current_meter' => (float) $r->current_meter,
+                'reading_date' => $r->reading_date->toDateString(),
+            ])
+            ->values();
+
+        $cngCompressors = $lastCngReadings->pluck('compressor_name')->unique()->values();
 
         return view('meters.index', [
             'dispensers' => $dispensers,
@@ -70,6 +97,8 @@ class MeterReadingController extends Controller
             'readings' => $readings,
             'cngReadings' => $cngReadings,
             'cngProducts' => $cngProducts,
+            'lastCngReadings' => $lastCngReadings,
+            'cngCompressors' => $cngCompressors,
             'stations' => $scope['stations'],
         ]);
     }
@@ -91,6 +120,27 @@ class MeterReadingController extends Controller
             ->findOrFail($validated['nozzle_id']);
 
         $this->authorizeStationId($request, $nozzleCheck->station_id);
+
+        // Phase 2: deactivated nozzle / dispenser / product / tank
+        // cannot record readings (same rule as the dropdown hiding).
+        $inactiveReason = null;
+        if (! $nozzleCheck->is_active) {
+            $inactiveReason = "Nozzle {$nozzleCheck->name} is deactivated.";
+        } elseif ($nozzleCheck->dispenser && ! $nozzleCheck->dispenser->is_active) {
+            $inactiveReason = "Dispenser {$nozzleCheck->dispenser->name} is deactivated.";
+        } elseif ($nozzleCheck->product && ! $nozzleCheck->product->is_active) {
+            $inactiveReason = "Product {$nozzleCheck->product->name} is deactivated.";
+        } elseif ($nozzleCheck->tank_id && $nozzleCheck->tank && ! $nozzleCheck->tank->is_active) {
+            $inactiveReason = "Tank {$nozzleCheck->tank->name} is deactivated.";
+        }
+
+        if ($inactiveReason) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'Nozzle Inactive',
+                'message' => $inactiveReason . ' Reactivate it from Dispensers & Nozzles / Products / Tanks first.',
+                'details' => ['Nozzle' => $nozzleCheck->name],
+            ]);
+        }
 
         $duplicate = MeterReading::where('nozzle_id', $nozzleCheck->id)
             ->whereDate('reading_date', $validated['reading_date'])
@@ -243,15 +293,89 @@ class MeterReadingController extends Controller
 
             $this->authorizeStationId($request, $product->station_id);
 
+            // Phase 2: deactivated CNG product cannot record readings.
+            if (! $product->is_active) {
+                return [
+                    'title' => 'Product Inactive',
+                    'message' => "{$product->name} is deactivated, so a CNG reading cannot be recorded for it. Reactivate the product first.",
+                    'details' => ['Product' => $product->name],
+                ];
+            }
+
             // Phase 1: approved closing locks that date and everything before it.
             if ($modal = $this->closingLockModal($product->tenant_id, $product->station_id, $validated['reading_date'], 'CNG reading')) {
                 return $modal;
             }
 
+            // Phase 2 (2.3) duplicate guard: one reading per product +
+            // compressor + date (DB unique index backs this up).
+            $duplicate = CngReading::where('station_id', $product->station_id)
+                ->where('product_id', $product->id)
+                ->where('compressor_name', $validated['compressor_name'])
+                ->whereDate('reading_date', $validated['reading_date'])
+                ->exists();
+
+            if ($duplicate) {
+                return [
+                    'title' => 'Duplicate CNG Reading',
+                    'message' => 'A CNG reading has already been recorded for this compressor on this date.',
+                    'details' => [
+                        'Compressor' => $validated['compressor_name'],
+                        'Date' => $validated['reading_date'],
+                    ],
+                ];
+            }
+
+            // Phase 2 (2.3) chain: previous meter must continue from
+            // the last reading's current meter for this compressor,
+            // and the date cannot go before that last reading.
+            $lastReading = CngReading::where('station_id', $product->station_id)
+                ->where('product_id', $product->id)
+                ->where('compressor_name', $validated['compressor_name'])
+                ->orderByDesc('reading_date')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($lastReading) {
+                $expectedPrevious = (float) $lastReading->current_meter;
+                $enteredPrevious = (float) $validated['previous_meter'];
+                $dateBeforeLast = $validated['reading_date'] < $lastReading->reading_date->toDateString();
+
+                if (abs($enteredPrevious - $expectedPrevious) > 0.005 || $dateBeforeLast) {
+                    return [
+                        'title' => 'CNG Meter Chain Broken',
+                        'message' => 'The previous meter must continue from the last CNG reading for this compressor (previous = last current), and the date cannot be before the last reading.',
+                        'details' => [
+                            'Compressor' => $validated['compressor_name'],
+                            'Last Reading Date' => $lastReading->reading_date->format('d M Y'),
+                            'Expected Previous Meter' => number_format($expectedPrevious, 2) . ' Kg',
+                            'Entered Previous Meter' => number_format($enteredPrevious, 2) . ' Kg',
+                        ],
+                    ];
+                }
+            }
+
             $kgSold = (float) $validated['current_meter'] - (float) $validated['previous_meter'];
 
-            // Phase 1: stock can never go negative.
-            if ($modal = $this->insufficientStockModal($product, $kgSold)) {
+            // Phase 2 (2.3): deduct from the CNG tank too when one is
+            // linked to this product; an inactive tank blocks the entry.
+            $tank = FuelTank::where('tenant_id', $product->tenant_id)
+                ->where('station_id', $product->station_id)
+                ->where('product_id', $product->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($tank && ! $tank->is_active) {
+                return [
+                    'title' => 'Tank Inactive',
+                    'message' => "{$tank->name} is deactivated, so a CNG reading cannot be recorded against it. Reactivate the tank first.",
+                    'details' => ['Tank' => $tank->name],
+                ];
+            }
+
+            // Phase 1: stock can never go negative (product or tank).
+            if ($modal = $this->insufficientStockModal($product, $kgSold, $tank ? (float) $tank->current_stock : null, $tank?->name)) {
                 return $modal;
             }
             $rate = (float) $product->selling_price;
@@ -272,6 +396,9 @@ class MeterReadingController extends Controller
                 'recorded_by' => $request->user()->id,
             ]);
 
+            if ($tank) {
+                $tank->decrement('current_stock', $kgSold);
+            }
             $product->decrement('current_stock', $kgSold);
 
             if ($kgSold > 0) {

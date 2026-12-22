@@ -8,18 +8,28 @@
         <p class="text-xs sm:text-sm text-slate-500">Monitor tank capacities, minimum stock alerts, dip readings, and stock reconciliation.</p>
     </div>
 
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-base font-extrabold text-navy-800">Station Tanks</h3>
+        <input type="search" id="tankSearch" placeholder="Search tank..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs w-56 bg-white">
+    </div>
+
     {{-- Tank Visual Cards --}}
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div id="tankCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @foreach ($tanks as $tank)
             @php $pct = $tank->fillPercentage(); @endphp
-            <div class="bg-white rounded-2xl border {{ $tank->isLowStock() ? 'border-red-300' : 'border-slate-200/80' }} card-shadow p-5 space-y-3">
+            <div data-search-card class="bg-white rounded-2xl border {{ $tank->isLowStock() ? 'border-red-300' : 'border-slate-200/80' }} card-shadow p-5 space-y-3 {{ $tank->is_active ? '' : 'opacity-60' }}">
                 <div class="flex items-start justify-between">
                     <div>
                         <div class="font-extrabold text-navy-800">{{ $tank->name }}</div>
                         <div class="text-xs text-slate-500">{{ $tank->station->name }} • {{ $tank->product->name }}</div>
                     </div>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $tank->isLowStock() ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
-                        {{ $pct }}%
+                    <span class="flex items-center gap-1.5">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $tank->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-100 text-red-700' }}">
+                            {{ $tank->is_active ? 'Active' : 'Inactive' }}
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $tank->isLowStock() ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                            {{ $pct }}%
+                        </span>
                     </span>
                 </div>
                 <div class="h-3 rounded-full bg-slate-100 overflow-hidden">
@@ -29,18 +39,42 @@
                     <span>Stock: {{ number_format($tank->current_stock, 2) }} L</span>
                     <span>Capacity: {{ number_format($tank->capacity, 2) }} L</span>
                 </div>
+                @can('stock.manage')
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs pt-1">
+                        <details>
+                            <summary class="px-2.5 py-1 rounded-lg bg-navy-800 text-white font-bold cursor-pointer list-none">Edit Tank</summary>
+                            <form method="POST" action="{{ route('tanks.update', $tank) }}" class="space-y-1.5 mt-2">
+                                @csrf
+                                <input type="text" name="name" value="{{ $tank->name }}" required class="w-full px-2 py-1 rounded-lg border border-slate-200" title="Tank Name">
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <input type="number" step="0.01" min="1" name="capacity" value="{{ $tank->capacity }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Capacity (L)" placeholder="Capacity (L)">
+                                    <input type="number" step="0.01" min="0" name="minimum_stock_alert" value="{{ $tank->minimum_stock_alert }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Minimum Stock Alert" placeholder="Min Alert">
+                                </div>
+                                <p class="text-[11px] text-slate-500">Capacity cannot be less than current stock ({{ number_format($tank->current_stock, 2) }} L).</p>
+                                <button type="submit" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white font-bold">Save Tank</button>
+                            </form>
+                        </details>
+                        <form method="POST" action="{{ route('tanks.toggle', $tank) }}">
+                            @csrf
+                            <button type="submit" class="px-2.5 py-1 rounded-lg font-bold {{ $tank->is_active ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                {{ $tank->is_active ? 'Deactivate' : 'Reactivate' }}
+                            </button>
+                        </form>
+                    </div>
+                @endcan
             </div>
         @endforeach
     </div>
 
     {{-- Record Dip Reading & Add Tank --}}
+    @can('stock.manage')
     <div class="grid lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Physical Dip Reading</h3>
             <form method="POST" action="{{ route('tanks.dip') }}" class="space-y-3 text-xs">
                 @csrf
                 <select name="tank_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                    @foreach ($tanks as $tank)
+                    @foreach ($tanks->where('is_active', true) as $tank)
                         <option value="{{ $tank->id }}">{{ $tank->name }} ({{ $tank->station->code }} — Book: {{ $tank->current_stock }} L)</option>
                     @endforeach
                 </select>
@@ -83,6 +117,7 @@
             </form>
         </div>
     </div>
+    @endcan
 
     {{-- Dip History --}}
     @if ($dipReadings->isNotEmpty())
@@ -116,4 +151,12 @@
             </table>
         </div>
     @endif
+    <script>
+        document.getElementById('tankSearch').addEventListener('input', function () {
+            var term = this.value.trim().toLowerCase();
+            document.querySelectorAll('#tankCards [data-search-card]').forEach(function (card) {
+                card.style.display = !term || card.textContent.toLowerCase().indexOf(term) !== -1 ? '' : 'none';
+            });
+        });
+    </script>
 @endsection
