@@ -64,6 +64,22 @@ class PosSaleGridTest extends TestCase
         if (! $o->tenant->hasFuelType('cng')) $response->assertDontSee('data-cat="cng"',false);
         $this->get(route('dashboard'))->assertOk()->assertSee('id="mobileDrawer"',false);
     }
+    public function test_pos_polish_five_per_line_no_history_fixed_header_dialog_autohide_and_thermal(): void {
+        $o=$this->owner(); $this->actingAs($o);
+        $p=$this->product($o,'POS Polish Petrol','petrol',300,1000);
+        $this->get(route('sales.index'))->assertOk()
+            ->assertSee('xl:grid-cols-5',false)->assertSee('id="posHeader"',false)
+            ->assertSee('sticky top-0',false)->assertDontSee('Sales History');
+        $this->post(route('sales.store'),['items'=>[['product_id'=>$p->id,'quantity'=>10,'unit_price'=>300]],'discount'=>100,'received_amount'=>3000,'payment_method'=>'cash'])
+            ->assertSessionHas('receipt_id');
+        $sale=Sale::where('tenant_id',$o->tenant_id)->where('product_id',$p->id)->latest('id')->firstOrFail();
+        $this->withSession(['receipt_id'=>$sale->id])->get(route('sales.index'))->assertOk()
+            ->assertSee("document.getElementById('invoiceDialog').remove()",false);
+        $this->get(route('sales.receipt',$sale).'?paper=thermal')->assertOk()
+            ->assertSee('SALE RECEIPT')->assertSee('POS Polish Petrol')->assertSee('GRAND TOTAL')
+            ->assertSee('2,900.00')->assertSee('Received')->assertSee('Change')->assertSee('100.00')
+            ->assertDontSee('Thermal print ke liye')->assertDontSee('Authorized Signature');
+    }
     public function test_product_photo_upload_and_pos_card_image(): void {
         $o=$this->owner(); $this->actingAs($o);
         $this->post(route('products.store'),[

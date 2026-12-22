@@ -285,7 +285,7 @@ class SaleController extends Controller
             $amountInWords = ucfirst($formatter->format((float) $invoiceItems->sum('total_amount'))) . ' Rupees Only';
         }
 
-        return view('sales.receipt', [
+        return view($request->query('paper') === 'thermal' ? 'sales.receipt-thermal' : 'sales.receipt', [
             'sale' => $sale,
             'invoiceItems' => $invoiceItems,
             'amountInWords' => $amountInWords,
