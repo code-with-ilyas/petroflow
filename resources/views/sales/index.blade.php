@@ -44,9 +44,42 @@ header { min-height: 46px !important; }
 .pos-pay { padding-top: .36rem !important; padding-bottom: .36rem !important; }
 #posSave { padding-top: .55rem !important; padding-bottom: .55rem !important; }
 .pos-printrow > * { padding-top: .48rem !important; padding-bottom: .48rem !important; }
+
+/* Half/Half: aadha page products, aadha page cart — cart me 10+ items bina scroll */
+#posProducts { display:flex; flex-direction:column; min-height:0; }
+#posHeader { flex-direction:column !important; align-items:stretch !important; gap:.45rem !important; margin-bottom:.55rem; }
+#posSearch { width:100% !important; }
+#posChips { flex-wrap:wrap; }
+.pos-chip { padding:.38rem .8rem !important; }
+.pos-card .pos-img { height:40px !important; }
+.pos-card .pos-body { padding:.35rem .3rem .25rem !important; }
+.pos-card .pos-body .font-extrabold { font-size:.78rem !important; }
+.pos-card .pos-quickrow { padding:0 .35rem .4rem !important; gap:.25rem !important; }
+.pos-quick { font-size:10px !important; padding-left:0 !important; padding-right:0 !important; }
+#cartItems > div { margin-bottom:.18rem !important; }
+.cart-row { padding:.16rem .5rem !important; }
+.cart-row button { width:1.3rem !important; height:1.3rem !important; }
+.cart-row .cart-name { font-size:.8rem !important; }
+#posCart { padding:.65rem .8rem !important; }
+#posForm { gap:.32rem !important; }
+
+/* 10+ cart items: rows aur fixed hisse mazeed compact */
+header { min-height: 40px !important; }
+main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
+.cart-row { padding:.1rem .5rem !important; }
+.cart-row button { width:1.15rem !important; height:1.15rem !important; font-size:.7rem !important; }
+.cart-row .cart-name { font-size:.78rem !important; }
+#cartItems > div { margin-bottom:.14rem !important; }
+#posCart { padding:.55rem .75rem !important; }
+#posCustomer, #posForm .pos-addcust { padding-top:.36rem !important; padding-bottom:.36rem !important; }
+.pos-pay { padding-top:.3rem !important; padding-bottom:.3rem !important; }
+#posCart .grid-cols-3 > div { padding-top:.22rem !important; padding-bottom:.22rem !important; }
+#posSave { padding-top:.48rem !important; padding-bottom:.48rem !important; }
+.pos-printrow > * { padding-top:.42rem !important; padding-bottom:.42rem !important; }
+#posForm { gap:.28rem !important; }
 @media (min-width: 768px) {
-  #posLayout { display: grid !important; grid-template-columns: minmax(0,1fr) 460px !important; gap: .75rem !important; }
-  #posGrid { grid-template-columns: repeat(5, minmax(0,1fr)) !important; gap: .65rem !important; }
+  #posLayout { display: grid !important; grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; gap: .75rem !important; }
+  #posGrid { grid-template-columns: repeat(5, minmax(0,1fr)) !important; gap: .5rem !important; }
   #posCart { max-height: none !important; height: 100%; }
 }
 @media (max-width: 767px) {
@@ -60,21 +93,6 @@ header { min-height: 46px !important; }
     $cats = $products->pluck('category')->unique()->values();
 @endphp
 <div id="posPage" class="flex flex-col flex-1 min-h-0 gap-3">
-<div id="posHeader" class="shrink-0 flex flex-col lg:flex-row lg:items-center gap-2.5">
-    <input id="posSearch" type="search" placeholder="🔍 Search petrol, diesel, lubricant..." class="w-full flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm">
-    @if ($stations->count() > 1)
-        <select id="posStation" data-no-search class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
-            @foreach ($stations as $st)<option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>@endforeach
-        </select>
-    @endif
-    <div class="flex flex-wrap gap-2" id="posChips">
-        <button type="button" data-cat="all" class="pos-chip px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 text-white">All Items</button>
-        @foreach ($cats as $cat)
-            <button type="button" data-cat="{{ $cat }}" class="pos-chip px-4 py-2 rounded-full text-xs font-extrabold bg-slate-100 text-slate-800">{{ $catLabels[$cat] ?? ucfirst($cat) }}</button>
-        @endforeach
-    </div>
-</div>
-
 @if (session('receipt_id'))
     <div id="invoiceDialog" class="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-navy-900/60 backdrop-blur-sm">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 text-center space-y-4">
@@ -91,7 +109,23 @@ header { min-height: 46px !important; }
 @endif
 
 <div id="posLayout" class="flex flex-col gap-3 flex-1 min-h-0">
-    <section class="min-w-0 min-h-0 flex-1 overflow-y-auto pr-1">
+    <section id="posProducts" class="min-w-0 min-h-0 flex-1 pr-1">
+<div id="posHeader" class="shrink-0 flex flex-col lg:flex-row lg:items-center gap-2.5">
+    <input id="posSearch" type="search" placeholder="🔍 Search petrol, diesel, lubricant..." class="w-full flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+    @if ($stations->count() > 1)
+        <select id="posStation" data-no-search class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+            @foreach ($stations as $st)<option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>@endforeach
+        </select>
+    @endif
+    <div class="flex flex-wrap gap-2" id="posChips">
+        <button type="button" data-cat="all" class="pos-chip px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 text-white">All Items</button>
+        @foreach ($cats as $cat)
+            <button type="button" data-cat="{{ $cat }}" class="pos-chip px-4 py-2 rounded-full text-xs font-extrabold bg-slate-100 text-slate-800">{{ $catLabels[$cat] ?? ucfirst($cat) }}</button>
+        @endforeach
+    </div>
+</div>
+
+<div class="flex-1 min-h-0 overflow-y-auto pr-1">
         <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
             @forelse ($products as $p)
                 @php $isFuel = in_array($p->category, ['petrol','diesel','cng'], true); @endphp
@@ -124,6 +158,7 @@ header { min-height: 46px !important; }
             @empty
                 <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-500">No active products for selected types.</div>
             @endforelse
+        </div>
         </div>
     </section>
 
