@@ -12,7 +12,7 @@
     @can('stock.manage')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Product</h3>
-        <form method="POST" action="{{ route('products.store') }}" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             @csrf
             <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                 @foreach ($stations as $st)
@@ -37,6 +37,7 @@
             <input type="number" step="0.01" name="purchase_price" required placeholder="Purchase Price" class="px-3 py-2 rounded-xl border border-slate-300">
             <input type="number" step="0.01" name="selling_price" required placeholder="Selling Price" class="px-3 py-2 rounded-xl border border-slate-300">
             <input type="number" step="0.01" name="current_stock" placeholder="Opening Stock" class="px-3 py-2 rounded-xl border border-slate-300">
+            <label class="px-3 py-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 font-bold text-slate-600 cursor-pointer">Product Photo<input type="file" name="image" accept="image/*" class="block mt-1 w-full text-[11px] font-normal"></label>
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Add Product</button>
         </form>
     </div>
@@ -68,7 +69,7 @@
                     <tr data-search-row class="{{ $p->is_active ? '' : 'opacity-60' }}">
                         <td class="py-3 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
                         <td class="py-3">
-                            <div class="font-bold text-navy-800">{{ $p->name }}</div>
+                            @if ($p->image_path)<img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 mb-1">@endif<div class="font-bold text-navy-800">{{ $p->name }}</div>
                             <div class="text-[11px] text-slate-500 uppercase">{{ $p->category }} • {{ $p->unit }}</div>
                         </td>
                         <td class="py-3 text-slate-600">{{ $p->station->name }}</td>
@@ -98,7 +99,7 @@
                             <div class="action-row">
                                 <details>
                                     <summary class="btn-action btn-edit cursor-pointer list-none">Edit</summary>
-                                    <form method="POST" action="{{ route('products.update', $p) }}" class="grid grid-cols-2 gap-1.5 mt-2 w-96 max-w-full">
+                                    <form method="POST" action="{{ route('products.update', $p) }}" enctype="multipart/form-data" class="grid grid-cols-2 gap-1.5 mt-2 w-96 max-w-full">
                                         @csrf
                                         <input type="text" name="name" value="{{ $p->name }}" required class="px-2 py-1 rounded-lg border border-slate-200 col-span-2" title="Product Name">
                                         <select name="category" required class="px-2 py-1 rounded-lg border border-slate-200" title="Category">
@@ -114,7 +115,7 @@
                                         <input type="number" step="0.01" min="0" name="purchase_price" value="{{ $p->purchase_price }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Purchase Price">
                                         <input type="number" step="0.01" min="0" name="selling_price" value="{{ $p->selling_price }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Selling Price">
                                         <input type="number" step="0.01" min="0" name="minimum_stock_alert" value="{{ $p->minimum_stock_alert }}" class="px-2 py-1 rounded-lg border border-slate-200" title="Minimum Stock Alert" placeholder="Min Stock Alert">
-                                        <button type="submit" class="btn-action btn-save">Save Product</button>
+                                        <label class="col-span-2 text-[11px] font-bold text-slate-600">Product Photo<input type="file" name="image" accept="image/*" class="block w-full mt-1"></label>@if ($p->image_path)<label class="col-span-2 text-[11px] font-semibold text-red-600"><input type="checkbox" name="remove_image" value="1"> Remove photo</label>@endif<button type="submit" class="btn-action btn-save">Save Product</button>
                                     </form>
                                 </details>
                                 <form method="POST" action="{{ route('products.toggle', $p) }}">

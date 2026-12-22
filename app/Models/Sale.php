@@ -24,6 +24,8 @@ class Sale extends Model
         'reversal_reason',
         'sold_at',
         'created_by',
+        'discount_amount',
+        'received_amount',
     ];
 
     protected function casts(): array
@@ -33,6 +35,8 @@ class Sale extends Model
             'unit_price' => 'decimal:2',
             'total_amount' => 'decimal:2',
             'sold_at' => 'datetime',
+            'discount_amount' => 'decimal:2',
+            'received_amount' => 'decimal:2',
         ];
     }
 
