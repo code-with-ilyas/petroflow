@@ -12,10 +12,9 @@
     <title>@yield('title', 'Dashboard — ' . $softwareName)</title>
     <link rel="icon" href="{{ $faviconUrl }}">
     <link rel="apple-touch-icon" href="{{ $faviconUrl }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    {{-- Phase 4: local assets — software works without internet --}}
+    <link href="{{ asset('vendor/fonts/plus-jakarta-sans.css') }}" rel="stylesheet">
+    <script src="{{ asset('vendor/tailwind/tailwind.js') }}"></script>
     {{-- Mobile Slide-Over Sidebar --}}
     <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden">
         <div class="fixed inset-0 bg-navy-900/60 backdrop-blur-sm" onclick="document.getElementById('mobileDrawer').classList.add('hidden')"></div>
@@ -32,6 +31,7 @@
                         <a href="{{ route('admin.tenants.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Clients &amp; Subscriptions</a>
                         <a href="{{ route('admin.settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Home Page Settings</a>
                         <a href="{{ route('admin.themes.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Theme &amp; Colors</a>
+                        <a href="{{ route('backup.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Backup &amp; Restore</a>
                     @else
                         <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dashboard</a>
                         @can('stock.view')
@@ -76,6 +76,9 @@
                         @endcan
                         @can('settings.manage')
                             <a href="{{ route('site-settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Site Settings</a>
+                        @endcan
+                        @can('backup.manage')
+                            <a href="{{ route('backup.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Backup &amp; Restore</a>
                         @endcan
                     @endif
                 </nav>
@@ -161,6 +164,10 @@
                     <a href="{{ route('admin.themes.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.themes.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                         <x-icon name="palette" />
                         <span>Theme &amp; Colors</span>
+                    </a>
+                    <a href="{{ route('backup.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('backup.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <x-icon name="shield" />
+                        <span>Backup &amp; Restore</span>
                     </a>
                 @else
                     <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('dashboard') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
@@ -288,6 +295,12 @@
                             <span>Site Settings</span>
                         </a>
                     @endcan
+                    @can('backup.manage')
+                        <a href="{{ route('backup.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('backup.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="shield" />
+                            <span>Backup &amp; Restore</span>
+                        </a>
+                    @endcan
                 @endif
             </nav>
         </div>
@@ -367,6 +380,8 @@
                         </span>
                     @endif
                 @endif
+
+                @include('partials.notification-bell')
 
                 {{-- Pro User Profile Dropdown --}}
                 <div class="relative pl-3 border-l border-slate-200/80" id="userDropdownWrapper">

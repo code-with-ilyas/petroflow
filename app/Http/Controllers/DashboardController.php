@@ -27,6 +27,12 @@ class DashboardController extends Controller
         }
 
         $tenant = $user->tenant;
+
+        // Phase 4 (4.6): refresh bell notifications at most hourly
+        // per tenant (daily command is the primary generator).
+        if ($tenant && \Illuminate\Support\Facades\Cache::add('notif_check_' . $tenant->id, 1, now()->addHour())) {
+            app(\App\Services\NotificationService::class)->checkTenant($tenant);
+        }
         $scope = $this->resolveStationScope($request);
         $stations = $scope['stations'];
         $stationIds = $scope['stationIds'];

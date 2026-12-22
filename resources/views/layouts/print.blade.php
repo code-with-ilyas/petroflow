@@ -10,7 +10,7 @@
     @endphp
     <title>@yield('title', 'Print Document — ' . $softwareName)</title>
     <link rel="icon" href="{{ $faviconUrl }}">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="{{ asset('vendor/tailwind/tailwind.js') }}"></script>
     <style>
         @page {
             size: A4;

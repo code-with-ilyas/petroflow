@@ -12,10 +12,9 @@
     <title>@yield('title', $softwareName . ' — Petrol Pump & CNG Management System')</title>
     <link rel="icon" href="{{ $faviconUrl }}">
     <link rel="apple-touch-icon" href="{{ $faviconUrl }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    {{-- Phase 4: local assets — software works without internet --}}
+    <link href="{{ asset('vendor/fonts/plus-jakarta-sans.css') }}" rel="stylesheet">
+    <script src="{{ asset('vendor/tailwind/tailwind.js') }}"></script>
     @php
         $appTenantId = $brandTenantId ?? (auth()->check() ? auth()->user()->tenant_id : null);
         $appTheme = $appTenantId ? \App\Models\SiteSetting::allAsMap($appTenantId) : [];

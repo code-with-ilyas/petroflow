@@ -16,8 +16,11 @@
             <a href="{{ route('reports.pdf', ['from_date' => $fromDate, 'to_date' => $toDate]) }}" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm">
                 Export PDF
             </a>
+            <a href="{{ route('reports.export-xlsx', ['from_date' => $fromDate, 'to_date' => $toDate]) }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                Export Excel (.xlsx)
+            </a>
             <a href="{{ route('reports.export', ['from_date' => $fromDate, 'to_date' => $toDate]) }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">
-                Export Excel (CSV)
+                Export CSV
             </a>
             <a href="{{ route('reports.print', ['from_date' => $fromDate, 'to_date' => $toDate, 'auto' => 1]) }}" target="_blank" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">
                 Print Report

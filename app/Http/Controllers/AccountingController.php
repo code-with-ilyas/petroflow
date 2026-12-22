@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
 use App\Services\AccountingService;
+use App\Services\ExcelExportService;
 use App\Services\FinancialReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
@@ -260,5 +261,51 @@ class AccountingController extends Controller
         $pdf = Pdf::loadView('accounting.balance-sheet-print', $this->reports->balanceSheet($request->user()->tenant_id, $scope['stationIds'], $asOfDate));
 
         return $pdf->download('balance_sheet_' . $asOfDate . '.pdf');
+    }
+
+    /** Phase 4 (4.2): Profit & Loss Excel export. */
+    public function exportProfitAndLossExcel(Request $request, ExcelExportService $excel): Response
+    {
+        $scope = $this->resolveStationScope($request);
+        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
+        $toDate = $request->input('to_date', now()->toDateString());
+        $data = $this->reports->profitAndLoss($request->user()->tenant_id, $scope['stationIds'], $fromDate, $toDate);
+
+        $rows = [['Section', 'Code', 'Account', 'Amount']];
+        foreach ($data['revenueRows'] as $row) {
+            $rows[] = ['Revenue', $row['account']->code, $row['account']->name, (float) $row['balance']];
+        }
+        $rows[] = ['Revenue', '', 'Total Revenue', (float) $data['revenueTotal']];
+        foreach ($data['cogsRows'] as $row) {
+            $rows[] = ['COGS', $row['account']->code, $row['account']->name, (float) $row['balance']];
+        }
+        $rows[] = ['Gross Profit', '', '', (float) $data['grossProfit']];
+        foreach ($data['expenseRows'] as $row) {
+            $rows[] = ['Expenses', $row['account']->code, $row['account']->name, (float) $row['balance']];
+        }
+        $rows[] = ['Expenses', '', 'Total Expenses', (float) $data['expenseTotal']];
+        $rows[] = ['Net Profit', '', '', (float) $data['netProfit']];
+
+        return $excel->download('profit_loss_' . $fromDate . '_to_' . $toDate . '.xlsx', ['Profit & Loss' => $rows]);
+    }
+
+    /** Phase 4 (4.2): Balance Sheet Excel export. */
+    public function exportBalanceSheetExcel(Request $request, ExcelExportService $excel): Response
+    {
+        $scope = $this->resolveStationScope($request);
+        $asOfDate = $request->input('as_of_date', now()->toDateString());
+        $data = $this->reports->balanceSheet($request->user()->tenant_id, $scope['stationIds'], $asOfDate);
+
+        $rows = [['Section', 'Code', 'Account', 'Amount']];
+        foreach (['assetRows' => 'Assets', 'liabilityRows' => 'Liabilities', 'equityRows' => 'Equity'] as $key => $label) {
+            foreach ($data[$key] ?? [] as $row) {
+                $rows[] = [$label, $row['account']->code, $row['account']->name, (float) $row['balance']];
+            }
+        }
+        $rows[] = ['Assets', '', 'Total Assets', (float) ($data['assetTotal'] ?? 0)];
+        $rows[] = ['Liabilities', '', 'Total Liabilities', (float) ($data['liabilityTotal'] ?? 0)];
+        $rows[] = ['Equity', '', 'Total Equity (incl. retained earnings)', (float) ($data['equityTotal'] ?? 0)];
+
+        return $excel->download('balance_sheet_' . $asOfDate . '.xlsx', ['Balance Sheet' => $rows]);
     }
 }
