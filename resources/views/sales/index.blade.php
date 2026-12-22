@@ -101,6 +101,14 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
 @media (min-width: 768px) {
   #posGrid { grid-template-columns: repeat(4, minmax(0,1fr)) !important; gap: .6rem !important; }
 }
+.pos-dd { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:80; background:#fff; border:1px solid #cbd5e1; border-radius:.85rem; box-shadow:0 18px 40px rgba(15,42,74,.22); max-height:264px; overflow-y:auto; padding:.3rem; }
+.pos-dd-item { display:flex; align-items:center; justify-content:space-between; gap:.6rem; width:100%; text-align:left; padding:.5rem .65rem; border-radius:.6rem; cursor:pointer; }
+.pos-dd-item:hover, .pos-dd-item.active { background:#ecfdf5; }
+.pos-dd-item .dd-name { font-weight:800; color:#0f172a; font-size:12px; }
+.pos-dd-item .dd-sub { color:#64748b; font-size:11px; font-weight:600; }
+.pos-dd-item .dd-price { color:#059669; font-weight:800; font-size:12px; white-space:nowrap; }
+.pos-dd-empty { padding:.6rem .65rem; color:#64748b; font-size:12px; font-weight:700; }
+#posCustomerSearch { padding-top:.36rem !important; padding-bottom:.36rem !important; }
 @media (max-width: 767px) {
   #posHeader { flex-wrap:wrap !important; }
   #posChips { flex-wrap:wrap !important; }
@@ -130,7 +138,10 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
 <div id="posLayout" class="flex flex-col gap-3 flex-1 min-h-0">
     <section id="posProducts" class="min-w-0 min-h-0 flex-1 pr-1">
 <div id="posHeader" class="shrink-0 flex flex-col lg:flex-row lg:items-center gap-2.5">
-    <input id="posSearch" type="search" placeholder="🔍 Search petrol, diesel, lubricant..." class="w-full flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+    <div class="relative flex-1 min-w-0 flex">
+        <input id="posSearch" type="search" autocomplete="off" placeholder="🔍 Product search karen..." class="w-full flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+        <div id="posSearchList" class="pos-dd hidden"></div>
+    </div>
     @if ($stations->count() > 1)
         <select id="posStation" data-no-search class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
             @foreach ($stations as $st)<option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>@endforeach
@@ -189,13 +200,11 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
             <div>
                 <label class="font-extrabold text-navy-800">Customer</label>
                 <div class="mt-1.5 flex gap-2">
-                    <select name="customer_id" id="posCustomer" data-no-search class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-slate-300">
-                        <option value="">Walk-in Customer</option>
-                        @foreach ($customers as $cust)
-                            @php $remaining = (float)$cust->credit_limit > 0 ? max(0,(float)$cust->credit_limit-(float)$cust->balance) : null; @endphp
-                            <option value="{{ $cust->id }}" data-station="{{ $cust->station_id }}" data-balance="{{ number_format((float)$cust->balance,2) }}" data-remaining="{{ $remaining===null?'Unlimited':number_format($remaining,2) }}">{{ $cust->name }}{{ $cust->vehicle_no ? ' ('.$cust->vehicle_no.')' : '' }}</option>
-                        @endforeach
-                    </select>
+                    <div class="relative min-w-0 flex-1 flex">
+                        <input type="hidden" name="customer_id" id="posCustomer" value="">
+                        <input id="posCustomerSearch" type="search" autocomplete="off" placeholder="🔍 Walk-in Customer — name / phone search karen..." class="min-w-0 w-full px-3 py-2.5 rounded-xl border border-slate-300">
+                        <div id="posCustomerList" class="pos-dd hidden"></div>
+                    </div>
                     <button type="button" onclick="document.getElementById('quickCustomer').classList.remove('hidden')" class="pos-addcust px-3 py-2.5 rounded-xl bg-slate-900 text-white font-extrabold whitespace-nowrap">+ Add Customer</button>
                 </div>
                 <div id="customerInfo" class="hidden mt-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold"></div>
@@ -277,7 +286,6 @@ function filterCards(){
   const q=document.getElementById('posSearch').value.trim().toLowerCase(), st=currentStation();
   document.querySelectorAll('.pos-card').forEach(c=>{ c.style.display=(!st||c.dataset.station===st)&&(activeCat==='all'||c.dataset.cat===activeCat)&&(!q||c.dataset.search.includes(q))?'':'none'; });
   const qs=document.getElementById('quickStation'); if(qs&&st) qs.value=st;
-  document.querySelectorAll('#posCustomer option[data-station]').forEach(o=>o.hidden=!!st&&o.dataset.station!==st);
 }
 function addToCart(btn,qty=1){
   const id=btn.dataset.id;
@@ -327,14 +335,64 @@ document.querySelectorAll('.pos-chip').forEach(b=>b.addEventListener('click',()=
 document.getElementById('posStation')?.addEventListener('change',()=>{cart.clear();renderCart();filterCards();});
 ['posDiscount','posPayment'].forEach(id=>document.getElementById(id).addEventListener('input',renderCart));
 document.getElementById('posReceived').addEventListener('input',e=>{e.target.dataset.auto='0';renderCart();});
-document.getElementById('posCustomer').addEventListener('change',e=>{
-  const o=e.target.selectedOptions[0], box=document.getElementById('customerInfo');
-  if(!o?.value){box.classList.add('hidden');return;}
-  box.textContent=`Udhar: Rs. ${o.dataset.balance} • Remaining Limit: ${o.dataset.remaining==='Unlimited'?'Unlimited':'Rs. '+o.dataset.remaining}`;
-  box.classList.remove('hidden');
-});
 document.querySelectorAll('.pos-pay').forEach(b=>b.addEventListener('click',()=>{document.getElementById('posPayment').value=b.dataset.pay;document.querySelectorAll('.pos-pay').forEach(x=>x.className='pos-pay py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-extrabold');b.className='pos-pay py-2 rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-700 font-extrabold';renderCart();}));
-document.getElementById('posClear').addEventListener('click',()=>{cart.clear();document.getElementById('posDiscount').value=0;const r=document.getElementById('posReceived');r.value=0;r.dataset.auto='1';renderCart();});
+document.getElementById('posClear').addEventListener('click',()=>{cart.clear();if(typeof selectCustomer==='function')selectCustomer(null);document.getElementById('posDiscount').value=0;const r=document.getElementById('posReceived');r.value=0;r.dataset.auto='1';renderCart();});
+@php $posCustomersData = $customers->map(fn($c) => ['id'=>(string)$c->id,'name'=>$c->name,'phone'=>$c->phone,'vehicle'=>$c->vehicle_no,'station'=>(string)$c->station_id,'balance'=>number_format((float)$c->balance,2),'remaining'=>(float)$c->credit_limit>0 ? number_format(max(0,(float)$c->credit_limit-(float)$c->balance),2) : 'Unlimited'])->values(); @endphp
+const posCustomers = @json($posCustomersData);
+
+/* Searchable dropdowns: customer (name/phone) + product list select */
+function ddKeyNav(input,listId,onPick){
+  let idx=-1;
+  const items=()=>[...document.querySelectorAll('#'+listId+' .pos-dd-item')];
+  input.addEventListener('keydown',e=>{
+    const list=document.getElementById(listId), its=items();
+    if(e.key==='Escape'){list.classList.add('hidden');return;}
+    if(list.classList.contains('hidden')||!its.length) return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();idx=e.key==='ArrowDown'?Math.min(idx+1,its.length-1):Math.max(idx-1,0);its.forEach((x,i)=>x.classList.toggle('active',i===idx));its[idx]?.scrollIntoView({block:'nearest'});}
+    else if(e.key==='Enter'){e.preventDefault();(its[idx>=0?idx:0])?.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}));}
+  });
+  input.addEventListener('input',()=>{idx=-1;});
+  return ()=>{idx=-1;};
+}
+const custInput=document.getElementById('posCustomerSearch'), custList=document.getElementById('posCustomerList'), custHidden=document.getElementById('posCustomer');
+function selectCustomer(c){
+  custHidden.value=c?c.id:''; custInput.value=c?c.name+(c.phone?' — '+c.phone:''):'';
+  custList.classList.add('hidden');
+  const box=document.getElementById('customerInfo');
+  if(!c){box.classList.add('hidden');return;}
+  box.textContent=`Udhar: Rs. ${c.balance} • Remaining Limit: ${c.remaining==='Unlimited'?'Unlimited':'Rs. '+c.remaining}`;
+  box.classList.remove('hidden');
+}
+function showCustomers(){
+  const q=custInput.value.trim().toLowerCase(), st=currentStation();
+  const matched=posCustomers.filter(c=>(!st||c.station===String(st))&&(!q||c.name.toLowerCase().includes(q)||(c.phone||'').toLowerCase().includes(q)||(c.vehicle||'').toLowerCase().includes(q)));
+  custList.innerHTML='<button type="button" class="pos-dd-item" data-cust=""><span><span class="dd-name">Walk-in Customer</span><br><span class="dd-sub">Bina account sale</span></span></button>'
+    + matched.map(c=>`<button type="button" class="pos-dd-item" data-cust="${c.id}"><span class="min-w-0"><span class="dd-name">${c.name}</span><br><span class="dd-sub">${[c.phone,c.vehicle].filter(Boolean).join(' • ')||'—'}</span></span><span class="dd-price">Udhar Rs. ${c.balance}</span></button>`).join('')
+    + (matched.length?'':'<div class="pos-dd-empty">Koi customer nahi mila — + Add Customer dabayen</div>');
+  custList.classList.remove('hidden');
+  custList.querySelectorAll('[data-cust]').forEach(b=>b.addEventListener('mousedown',e=>{e.preventDefault();selectCustomer(posCustomers.find(c=>c.id===b.dataset.cust)||null);}));
+}
+custInput.addEventListener('focus',showCustomers);
+custInput.addEventListener('click',showCustomers);
+custInput.addEventListener('input',()=>{custHidden.value='';document.getElementById('customerInfo').classList.add('hidden');showCustomers();});
+custInput.addEventListener('blur',()=>setTimeout(()=>{custList.classList.add('hidden');if(!custHidden.value)custInput.value='';},150));
+ddKeyNav(custInput,'posCustomerList');
+
+const prodList=document.getElementById('posSearchList'), prodInput=document.getElementById('posSearch');
+function showProducts(){
+  const q=prodInput.value.trim().toLowerCase(), st=currentStation();
+  const btns=[...document.querySelectorAll('.pos-add')].filter(b=>(!st||b.dataset.station===String(st))&&(activeCat==='all'||b.closest('.pos-card').dataset.cat===activeCat)&&(!q||b.dataset.name.toLowerCase().includes(q)));
+  prodList.innerHTML=btns.length?btns.map(b=>`<button type="button" class="pos-dd-item" data-prod="${b.dataset.id}"><span class="min-w-0"><span class="dd-name">${b.dataset.name}</span><br><span class="dd-sub">Stock ${Number(b.dataset.stock).toLocaleString('en-PK')} ${b.dataset.unit}</span></span><span class="dd-price">Rs ${Number(b.dataset.price).toLocaleString('en-PK')} / ${b.dataset.unit} &nbsp;+ Add</span></button>`).join('')
+    :'<div class="pos-dd-empty">Koi product nahi mila</div>';
+  prodList.classList.remove('hidden');
+  prodList.querySelectorAll('[data-prod]').forEach(el=>el.addEventListener('mousedown',e=>{e.preventDefault();const b=document.querySelector(`.pos-add[data-id="${el.dataset.prod}"]`);if(b){addToCart(b,1);posToast(b.dataset.name+' cart mein add ho gaya');}prodInput.value='';filterCards();prodList.classList.add('hidden');}));
+}
+prodInput.addEventListener('focus',showProducts);
+prodInput.addEventListener('input',showProducts);
+prodInput.addEventListener('blur',()=>setTimeout(()=>prodList.classList.add('hidden'),150));
+ddKeyNav(prodInput,'posSearchList');
+document.addEventListener('click',e=>{if(!e.target.closest('#posSearch,#posSearchList'))prodList.classList.add('hidden');if(!e.target.closest('#posCustomerSearch,#posCustomerList'))custList.classList.add('hidden');});
+
 filterCards(); renderCart();
 </script>
 @endsection

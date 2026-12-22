@@ -87,6 +87,17 @@ class PosSaleGridTest extends TestCase
             ->assertSee('2,900.00')->assertSee('Received')->assertSee('Change')->assertSee('100.00')
             ->assertDontSee('Thermal print ke liye')->assertDontSee('Authorized Signature');
     }
+    public function test_pos_searchable_customer_and_product_dropdowns(): void {
+        $o=$this->owner(); $this->actingAs($o);
+        $this->product($o,'POS Search Petrol','petrol',300,100);
+        Customer::create(['tenant_id'=>$o->tenant_id,'station_id'=>$o->current_station_id,'name'=>'Search Fleet','phone'=>'03001234567','balance'=>500,'credit_limit'=>5000,'is_active'=>true]);
+        $this->get(route('sales.index'))->assertOk()
+            ->assertSee('id="posCustomerSearch"',false)->assertSee('name / phone search')
+            ->assertSee('id="posCustomerList"',false)->assertSee('id="posSearchList"',false)
+            ->assertSee('Search Fleet')->assertSee('03001234567')
+            ->assertSee('Product search karen')->assertSee('+ Add Customer')
+            ->assertDontSee('<select name="customer_id"',false);
+    }
     public function test_product_photo_upload_and_pos_card_image(): void {
         $o=$this->owner(); $this->actingAs($o);
         $this->post(route('products.store'),[
