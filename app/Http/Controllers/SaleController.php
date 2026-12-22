@@ -54,7 +54,12 @@ class SaleController extends Controller
             ->latest('sold_at')
             ->paginate(5);
 
+        $lastSale = Sale::where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->latest('id')->first();
+
         return view('sales.index', [
+            'lastSale' => $lastSale,
             'products' => $products,
             'customers' => $customers,
             'sales' => $sales,

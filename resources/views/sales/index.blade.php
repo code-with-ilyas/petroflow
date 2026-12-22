@@ -16,26 +16,18 @@
     $cats = $products->pluck('category')->unique()->values();
 @endphp
 <div id="posPage" class="flex flex-col flex-1 min-h-0 gap-3">
-<div id="posHeader" class="shrink-0 bg-white rounded-2xl border border-slate-200 border-b-[3px] border-b-emerald-500 px-4 py-3 space-y-2.5">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="min-w-0">
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">POS Sale — {{ $stationName }} <span class="align-middle inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold">● Live</span></h2>
-            <p class="text-xs sm:text-sm text-slate-400">Petrol Pump Management System · Item card par tap karen, cart mein add ho jayega. Ek invoice par kai items.</p>
-        </div>
-        @if ($stations->count() > 1)
-            <select id="posStation" data-no-search class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
-                @foreach ($stations as $st)<option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>@endforeach
-            </select>
-        @endif
-    </div>
-    <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
-        <input id="posSearch" type="search" placeholder="🔍 Search petrol, diesel, lubricant..." class="w-full flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm">
-        <div class="flex flex-wrap gap-2 lg:ml-auto" id="posChips">
-            <button type="button" data-cat="all" class="pos-chip px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 text-white">All Items</button>
-            @foreach ($cats as $cat)
-                <button type="button" data-cat="{{ $cat }}" class="pos-chip px-4 py-2 rounded-full text-xs font-extrabold bg-slate-100 text-slate-800">{{ $catLabels[$cat] ?? ucfirst($cat) }}</button>
-            @endforeach
-        </div>
+<div id="posHeader" class="shrink-0 flex flex-col lg:flex-row lg:items-center gap-2.5">
+    <input id="posSearch" type="search" placeholder="🔍 Search petrol, diesel, lubricant..." class="w-full flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+    @if ($stations->count() > 1)
+        <select id="posStation" data-no-search class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+            @foreach ($stations as $st)<option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>@endforeach
+        </select>
+    @endif
+    <div class="flex flex-wrap gap-2" id="posChips">
+        <button type="button" data-cat="all" class="pos-chip px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 text-white">All Items</button>
+        @foreach ($cats as $cat)
+            <button type="button" data-cat="{{ $cat }}" class="pos-chip px-4 py-2 rounded-full text-xs font-extrabold bg-slate-100 text-slate-800">{{ $catLabels[$cat] ?? ucfirst($cat) }}</button>
+        @endforeach
     </div>
 </div>
 
@@ -54,25 +46,28 @@
     </div>
 @endif
 
-<div class="flex flex-col xl:grid xl:grid-cols-[1fr_380px] gap-3 xl:gap-5 flex-1 min-h-0">
+<div class="flex flex-col xl:grid xl:grid-cols-[1fr_356px] gap-3 xl:gap-4 flex-1 min-h-0">
     <section class="min-w-0 min-h-0 flex-1 overflow-y-auto pr-1">
-        <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+        <div id="posGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
             @forelse ($products as $p)
                 @php $isFuel = in_array($p->category, ['petrol','diesel','cng'], true); @endphp
                 <article class="pos-card min-w-0 bg-white rounded-2xl border border-slate-200 overflow-hidden" data-station="{{ $p->station_id }}" data-cat="{{ $p->category }}" data-search="{{ strtolower($p->name.' '.$p->category.' '.$p->station->name) }}">
                     <button type="button" class="pos-add block w-full text-left" data-id="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $p->selling_price }}" data-unit="{{ $p->unit }}" data-stock="{{ $p->current_stock }}" data-station="{{ $p->station_id }}">
                         @if ($p->image_path)
-                            <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" class="m-2 mb-0 w-[calc(100%-1rem)] rounded-xl h-20 sm:h-24 object-cover">
+                            <img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" class="m-2 mb-0 w-[calc(100%-1rem)] rounded-xl h-[92px] object-cover">
                         @else
-                            <div class="m-2 mb-0 rounded-xl h-20 sm:h-24 bg-gradient-to-br {{ $p->category==='petrol' ? 'from-emerald-400 to-emerald-600' : ($p->category==='diesel' ? 'from-amber-600 to-amber-800' : ($p->category==='cng' ? 'from-sky-400 to-blue-600' : 'from-blue-500 to-indigo-600')) }} flex flex-col items-center justify-center text-white">
-                                <span class="text-5xl">{{ $isFuel ? '⛽' : '🛢️' }}</span>
-                                <span class="mt-2 text-[11px] font-extrabold uppercase tracking-widest">{{ $catLabels[$p->category] ?? $p->category }}</span>
+                            @php
+                                $palettes = [['from-emerald-400','to-emerald-600','⛽'],['from-amber-600','to-amber-800','🛢️'],['from-red-400','to-red-600','🔥'],['from-blue-400','to-blue-600','🧴'],['from-indigo-500','to-blue-700','🛢️'],['from-cyan-400','to-sky-600','💧'],['from-violet-500','to-purple-600','🧪'],['from-slate-500','to-slate-700','⚙️'],['from-teal-500','to-teal-700','🔩'],['from-fuchsia-500','to-purple-600','🔧']];
+                                $pal = $p->category==='petrol' ? $palettes[0] : ($p->category==='diesel' ? $palettes[1] : ($p->category==='cng' ? $palettes[3] : $palettes[abs(crc32($p->name)) % count($palettes)]));
+                            @endphp
+                            <div class="m-2 mb-0 rounded-xl h-[92px] bg-gradient-to-br {{ $pal[0] }} {{ $pal[1] }} flex items-center justify-center text-white">
+                                <span class="text-5xl drop-shadow">{{ $pal[2] }}</span>
                             </div>
                         @endif
                         <div class="p-3 text-center">
                             <div class="font-extrabold text-sm text-slate-900 leading-tight break-words">{{ $p->name }}</div>
                             <div class="mt-1 text-sm font-extrabold text-emerald-600">Rs {{ number_format($p->selling_price,2) }}<span class="text-[11px]"> / {{ $p->unit }}</span></div>
-                            <div class="text-[11px] font-semibold text-slate-400">Stock {{ number_format($p->current_stock,2) }} {{ $p->unit }}</div>
+                            <div class="text-[11px] font-semibold text-slate-400">Stock {{ rtrim(rtrim(number_format($p->current_stock,2),'0'),'.') }} {{ $p->unit }}</div>
                         </div>
                     </button>
                     <div class="px-3 pb-3 grid grid-cols-4 gap-1.5">
@@ -89,7 +84,7 @@
     </section>
 
     <aside class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col min-h-0 shrink-0 max-h-[54dvh] xl:max-h-none xl:shrink overflow-hidden">
-        <h3 class="text-lg font-extrabold text-slate-900">🛒 Current Sale</h3>
+        <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold text-slate-900">🛒 Current Sale</h3>@if($lastSale)<span class="text-xs font-extrabold text-emerald-600">{{ $lastSale->invoice_no }}</span>@endif</div>
         <form id="posForm" method="POST" action="{{ route('sales.store') }}" class="mt-3 flex flex-col flex-1 min-h-0 gap-3 text-xs [&>*]:shrink-0">
             @csrf
             <div id="cartInputs"></div>
@@ -103,51 +98,47 @@
                             <option value="{{ $cust->id }}" data-station="{{ $cust->station_id }}" data-balance="{{ number_format((float)$cust->balance,2) }}" data-remaining="{{ $remaining===null?'Unlimited':number_format($remaining,2) }}">{{ $cust->name }}{{ $cust->vehicle_no ? ' ('.$cust->vehicle_no.')' : '' }}</option>
                         @endforeach
                     </select>
-                    <button type="button" onclick="document.getElementById('quickCustomer').classList.remove('hidden')" class="px-3 py-2.5 rounded-xl bg-slate-900 text-white font-extrabold whitespace-nowrap">+ Add New Customer</button>
+                    <button type="button" onclick="document.getElementById('quickCustomer').classList.remove('hidden')" class="px-3 py-2.5 rounded-xl bg-slate-900 text-white font-extrabold whitespace-nowrap">+ Add Customer</button>
                 </div>
                 <div id="customerInfo" class="hidden mt-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold"></div>
             </div>
 
-            <div id="cartItems" class="space-y-2 flex-1 min-h-[64px] overflow-y-auto pr-1 !shrink">
+            <div id="cartItems" class="space-y-2 min-h-[64px] max-h-[300px] overflow-y-auto pr-1">
                 <div id="cartEmpty" class="rounded-2xl border border-dashed border-slate-300 p-5 text-center text-slate-500 font-semibold">Cart khali hai — item card par tap karen.</div>
             </div>
 
-            <div class="grid grid-cols-1 gap-2">
-                <label class="flex items-center justify-between gap-3 font-bold text-slate-600">Discount (Rs.)<input id="posDiscount" name="discount" type="number" step="0.01" min="0" value="0" class="w-32 px-3 py-2 rounded-xl border border-slate-300 text-right"></label>
-                <div class="font-bold text-slate-600">Payment
-                    <select name="payment_method" id="posPayment" data-no-search class="hidden">
-                        <option value="cash">Cash</option><option value="bank_transfer">Bank</option><option value="card">Card</option><option value="credit">Credit (Udhar)</option>
-                    </select>
-                    <div class="mt-1 grid grid-cols-4 gap-1.5" id="posPayBtns">
-                        <button type="button" data-pay="cash" class="pos-pay py-2 rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-700 font-extrabold">💵 Cash</button>
-                        <button type="button" data-pay="bank_transfer" class="pos-pay py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-extrabold">🏦 Bank</button>
-                        <button type="button" data-pay="card" class="pos-pay py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-extrabold">💳 Card</button>
-                        <button type="button" data-pay="credit" class="pos-pay py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-extrabold">📒 Credit</button>
-                    </div>
+            <div class="space-y-2 font-bold text-slate-700">
+                <div class="flex justify-between"><span>Subtotal</span><span id="posSubtotal" class="font-extrabold text-slate-900">Rs. 0.00</span></div>
+                <label class="flex items-center justify-between gap-3">Discount<input id="posDiscount" name="discount" type="number" step="0.01" min="0" value="0" class="w-24 px-3 py-1.5 rounded-lg border border-slate-300 text-right"></label>
+                <span id="posDiscountView" class="hidden">Rs. 0.00</span>
+                <div class="flex justify-between items-center text-base font-extrabold text-slate-900 border-t border-slate-200 pt-2.5"><span>Grand Total</span><span id="posTotal" class="text-lg">Rs. 0.00</span></div>
+            </div>
+            <div>
+                <select name="payment_method" id="posPayment" data-no-search class="hidden">
+                    <option value="cash">Cash</option><option value="bank_transfer">Bank</option><option value="card">Card</option><option value="credit">Credit (Udhar)</option>
+                </select>
+                <div class="grid grid-cols-4 gap-1.5" id="posPayBtns">
+                    <button type="button" data-pay="cash" class="pos-pay py-2 rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-700 font-extrabold">💵 Cash</button>
+                    <button type="button" data-pay="bank_transfer" class="pos-pay py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-extrabold">🏦 Bank</button>
+                    <button type="button" data-pay="card" class="pos-pay py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-extrabold">💳 Card</button>
+                    <button type="button" data-pay="credit" class="pos-pay py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-extrabold">📒 Credit</button>
                 </div>
             </div>
-            <label class="block font-bold text-slate-600">Received Amount (Rs.)<input id="posReceived" name="received_amount" type="number" step="0.01" min="0" value="0" class="mt-1 w-full px-3 py-3 rounded-xl border border-slate-300 text-base font-extrabold"></label>
-
-            <div class="space-y-2 font-bold text-slate-600">
-                <div class="flex justify-between"><span>Subtotal</span><span id="posSubtotal">Rs. 0.00</span></div>
-                <div class="flex justify-between"><span>Discount</span><span id="posDiscountView">Rs. 0.00</span></div>
-                <div class="flex justify-between text-lg font-extrabold text-slate-900 border-t border-slate-200 pt-2"><span>Grand Total</span><span id="posTotal">Rs. 0.00</span></div>
-            </div>
             <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-2xl bg-blue-100 p-3"><div class="text-[10px] font-extrabold uppercase text-slate-600">Received</div><div id="boxReceived" class="font-extrabold text-slate-900">Rs. 0</div></div>
-                <div class="rounded-2xl bg-rose-100 p-3"><div class="text-[10px] font-extrabold uppercase text-slate-600">Due</div><div id="boxDue" class="font-extrabold text-slate-900">Rs. 0</div></div>
-                <div class="rounded-2xl bg-emerald-100 p-3"><div class="text-[10px] font-extrabold uppercase text-slate-600">Change</div><div id="boxChange" class="font-extrabold text-slate-900">Rs. 0</div></div>
+                <div class="rounded-xl bg-blue-100 px-2 py-2"><div class="text-[10px] font-extrabold uppercase text-slate-600">Received</div><input id="posReceived" name="received_amount" type="number" step="0.01" min="0" value="0" class="w-full bg-transparent text-center font-extrabold text-slate-900 outline-none"><span id="boxReceived" class="hidden"></span></div>
+                <div class="rounded-xl bg-rose-100 px-2 py-2"><div class="text-[10px] font-extrabold uppercase text-slate-600">Due</div><div id="boxDue" class="font-extrabold text-slate-900 py-0.5">Rs. 0</div></div>
+                <div class="rounded-xl bg-emerald-100 px-2 py-2"><div class="text-[10px] font-extrabold uppercase text-slate-600">Change</div><div id="boxChange" class="font-extrabold text-slate-900 py-0.5">Rs. 0</div></div>
             </div>
-            <button id="posSave" type="submit" disabled class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white text-sm font-extrabold">✓ Save Sale</button>
+            <button id="posSave" type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold">✓ Save Sale</button>
             <div class="grid grid-cols-3 gap-2">
-                @if (session('receipt_id'))
-                    <a href="{{ route('sales.receipt', session('receipt_id')) }}?auto=1&paper=thermal" target="_blank" class="text-center whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-slate-900 text-white font-extrabold">🧾 Print Receipt</a>
-                    <a href="{{ route('sales.receipt', session('receipt_id')) }}?auto=1" target="_blank" class="text-center whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-blue-100 text-slate-800 font-extrabold">📄 A4 Invoice</a>
+                @if (session('receipt_id') || $lastSale)
+                    <a href="{{ route('sales.receipt', session('receipt_id') ?? $lastSale?->id) }}?auto=1&paper=thermal" target="_blank" class="text-center whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold">🧾 Print Receipt</a>
+                    <a href="{{ route('sales.receipt', session('receipt_id') ?? $lastSale?->id) }}?auto=1" target="_blank" class="text-center whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-slate-800 font-extrabold">📄 A4 Invoice</a>
                 @else
-                    <button type="button" disabled title="Sale save karne ke baad print hoga" class="whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-slate-900 text-white font-extrabold opacity-40">🧾 Print Receipt</button>
-                    <button type="button" disabled title="Sale save karne ke baad print hoga" class="whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-blue-100 text-slate-800 font-extrabold opacity-60">📄 A4 Invoice</button>
+                    <button type="button" onclick="posToast('Pehle sale save karen, phir print hoga')" class="whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold">🧾 Print Receipt</button>
+                    <button type="button" onclick="posToast('Pehle sale save karen, phir print hoga')" class="whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-slate-800 font-extrabold">📄 A4 Invoice</button>
                 @endif
-                <button type="button" id="posClear" class="whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-amber-100 text-slate-800 font-extrabold">↺ Clear / New Sale</button>
+                <button type="button" id="posClear" class="whitespace-nowrap text-[11px] px-2 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-slate-800 font-extrabold">↺ Clear / New Sale</button>
             </div>
         </form>
     </aside>
@@ -177,7 +168,10 @@
 </div>
 
 
+<div id="posToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-2xl"></div>
 <script>
+function posToast(msg){const t=document.getElementById('posToast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),2600);}
+document.getElementById('posForm').addEventListener('submit',e=>{if(!cart.size){e.preventDefault();posToast('Cart khali hai — pehle item add karen');}});
 const cart = new Map();
 const money = n => 'Rs. ' + Number(n||0).toLocaleString('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2});
 let activeCat='all';
@@ -201,13 +195,16 @@ function renderCart(){
   let subtotal=0,i=0;
   cart.forEach(item=>{
     const line=item.qty*item.price; subtotal+=line;
-    wrap.insertAdjacentHTML('beforeend',`<div class="rounded-2xl border border-slate-200 p-3">
-      <div class="flex justify-between gap-2"><div class="font-extrabold text-navy-800">${item.name}</div><button type="button" class="text-red-600 font-extrabold" onclick="removeItem('${item.id}')">✕</button></div>
-      <div class="text-slate-500 mt-0.5">${money(item.price)}/${item.unit} • Stock ${item.stock}</div>
-      <div class="mt-2 flex items-center gap-2"><button type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 font-extrabold" onclick="changeQty('${item.id}',-1)">−</button>
-      <input type="number" step="0.01" min="0.01" value="${item.qty}" onchange="setQty('${item.id}',this.value)" class="w-24 px-2 py-1.5 rounded-lg border border-slate-300 text-center font-extrabold">
-      <span class="font-bold text-slate-500">${item.unit}</span><button type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 font-extrabold" onclick="changeQty('${item.id}',1)">+</button>
-      <span class="ml-auto font-extrabold text-navy-800">${money(line)}</span></div></div>`);
+    wrap.insertAdjacentHTML('beforeend',`<div class="rounded-xl border border-slate-200 px-3 py-2.5">
+      <div class="flex items-center gap-2">
+        <div class="min-w-0 flex-1"><div class="font-extrabold text-slate-900 truncate">${item.name}</div>
+        <div class="text-[11px] text-slate-400">${item.qty} ${item.unit} × ${Number(item.price).toLocaleString('en-PK')}</div></div>
+        <button type="button" class="w-6 h-6 rounded-md bg-slate-100 font-extrabold" onclick="changeQty('${item.id}',-1)">−</button>
+        <input type="number" step="0.01" min="0.01" value="${item.qty}" onchange="setQty('${item.id}',this.value)" class="w-12 text-center font-extrabold outline-none">
+        <button type="button" class="w-6 h-6 rounded-md bg-slate-100 font-extrabold" onclick="changeQty('${item.id}',1)">+</button>
+        <span class="font-extrabold text-slate-900 whitespace-nowrap">${Number(line).toLocaleString('en-PK')}</span>
+        <button type="button" class="w-6 h-6 rounded-md bg-rose-100 text-rose-600 font-extrabold" onclick="removeItem('${item.id}')">✕</button>
+      </div></div>`);
     inputs.insertAdjacentHTML('beforeend',`<input type="hidden" name="items[${i}][product_id]" value="${item.id}"><input type="hidden" name="items[${i}][quantity]" value="${item.qty}"><input type="hidden" name="items[${i}][unit_price]" value="${item.price}">`);
     i++;
   });
@@ -223,7 +220,6 @@ function renderCart(){
   document.getElementById('boxReceived').textContent=money(received);
   document.getElementById('boxDue').textContent=money(Math.max(total-received,0));
   document.getElementById('boxChange').textContent=money(Math.max(received-total,0));
-  document.getElementById('posSave').disabled=!cart.size;
 }
 function removeItem(id){cart.delete(id);renderCart();}
 function changeQty(id,d){const it=cart.get(id); if(it){it.qty=Math.round((it.qty+d)*100)/100; if(it.qty<=0)cart.delete(id); renderCart();}}

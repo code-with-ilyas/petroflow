@@ -242,6 +242,7 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:sales.create')->name('customers.store');
     Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->middleware('permission:sales.create')->name('customers.edit');
     Route::post('/customers/{customer}/update', [CustomerController::class, 'update'])->middleware('permission:sales.create')->name('customers.update');
+    Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->middleware('permission:sales.create')->name('customers.destroy');
     Route::post('/customers/pay', [CustomerController::class, 'receivePayment'])->middleware('permission:sales.create')->name('customers.pay');
     Route::post('/customers/{customer}/limit', [CustomerController::class, 'updateLimit'])->middleware('permission:sales.create')->name('customers.limit');
     Route::post('/customers/{customer}/email-statement', [CustomerController::class, 'sendUdharEmail'])->middleware('permission:sales.view')->name('customers.email');

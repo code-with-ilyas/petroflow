@@ -95,14 +95,14 @@
                     <th class="pb-2 font-bold">Credit Limit</th>
                     <th class="pb-2 font-bold text-right">Outstanding Udhar</th>
                     <th class="pb-2 font-bold text-right print:hidden">Send Khata</th>
-                    <th class="pb-2 font-bold text-right print:hidden">Edit</th>
+                    <th class="pb-2 font-bold text-right print:hidden">Actions</th>
                 </tr>
             </thead>
             <tbody id="customersTableBody" class="divide-y divide-slate-100">
                 @forelse ($customers as $c)
                     <tr>
                         <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
-                        <td class="py-2.5 font-bold text-navy-800">{{ $c->name }}</td>
+                        <td class="py-2.5 font-bold text-navy-800">{{ $c->name }}@unless($c->is_active) <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-extrabold">Inactive</span>@endunless</td>
                         <td class="py-2.5 text-xs text-slate-500">{{ $c->phone ?? '—' }} • {{ $c->vehicle_no ?? '—' }}</td>
                         <td class="py-2.5">{{ $c->station->name }}</td>
                         <td class="py-2.5">
@@ -122,9 +122,13 @@
                             </form>
                         </td>
                         <td class="py-2.5 text-right print:hidden">
-                            <a href="{{ route('customers.edit', $c) }}" class="btn-action btn-edit">
-                                Edit
-                            </a>
+                            <div class="action-row justify-end">
+                                <a href="{{ route('customers.edit', $c) }}" class="btn-action btn-edit">Edit</a>
+                                <form method="POST" action="{{ route('customers.destroy', $c) }}" onsubmit="return confirm('Customer {{ addslashes($c->name) }} delete karen? History ya udhar ho to delete nahi hoga, deactivate ho jayega.')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn-action btn-delete">Delete</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @empty

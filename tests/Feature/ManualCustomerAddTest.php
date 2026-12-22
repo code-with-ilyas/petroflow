@@ -66,7 +66,7 @@ class ManualCustomerAddTest extends TestCase
             ->assertSee('Manual Fleet Customer');
         $this->get(route('sales.index'))->assertOk()
             ->assertSee('Manual Fleet Customer')
-            ->assertSee('+ Add New Customer');
+            ->assertSee('+ Add Customer');
     }
 
     public function test_add_customer_without_opening_balance_has_no_journal(): void
@@ -116,5 +116,21 @@ class ManualCustomerAddTest extends TestCase
             ->assertSee('btn-action btn-edit', false)
             ->assertSee('btn-deactivate', false)
             ->assertDontSee('flex flex-wrap items-center gap-1.5 text-xs', false);
+    }
+
+    public function test_customer_delete_allowed_without_history_and_blocked_with_balance(): void
+    {
+        $owner = $this->owner();
+        $this->actingAs($owner);
+        $station = $this->station($owner);
+
+        $clean = Customer::create(['tenant_id'=>$owner->tenant_id,'station_id'=>$station->id,'name'=>'Delete Clean Customer','balance'=>0,'credit_limit'=>0,'is_active'=>true]);
+        $this->get(route('customers.index'))->assertOk()->assertSee('btn-delete', false);
+        $this->delete(route('customers.destroy', $clean))->assertRedirect()->assertSessionHas('status');
+        $this->assertDatabaseMissing('customers', ['id'=>$clean->id]);
+
+        $udhar = Customer::create(['tenant_id'=>$owner->tenant_id,'station_id'=>$station->id,'name'=>'Delete Blocked Customer','balance'=>5000,'credit_limit'=>10000,'is_active'=>true]);
+        $this->delete(route('customers.destroy', $udhar))->assertRedirect()->assertSessionHas('status');
+        $this->assertDatabaseHas('customers', ['id'=>$udhar->id,'is_active'=>0]);
     }
 }
