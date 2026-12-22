@@ -98,6 +98,16 @@ class PosSaleGridTest extends TestCase
             ->assertSee('Product search karen')->assertSee('+ Add Customer')
             ->assertDontSee('<select name="customer_id"',false);
     }
+    public function test_pos_mobile_bottom_bar_and_cart_sheet(): void {
+        $o=$this->owner(); $this->actingAs($o);
+        $this->get(route('sales.index'))->assertOk()
+            ->assertSee('id="posMobileBar"',false)->assertSee('id="posBarCount"',false)
+            ->assertSee('id="posBarTotal"',false)->assertSee('View Cart')
+            ->assertSee('id="posSheetOverlay"',false)->assertSee('id="posCartClose"',false)
+            ->assertSee('function openPosCart()',false)->assertSee('function closePosCart()',false)
+            ->assertSee('env(safe-area-inset-bottom)',false)
+            ->assertSee('grid-template-columns:repeat(2,minmax(0,1fr))',false);
+    }
     public function test_product_photo_upload_and_pos_card_image(): void {
         $o=$this->owner(); $this->actingAs($o);
         $this->post(route('products.store'),[

@@ -113,6 +113,88 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
   #posHeader { flex-wrap:wrap !important; }
   #posChips { flex-wrap:wrap !important; }
 }
+
+/* ===== Mobile POS (zyada tar mobile use): bottom cart bar + bottom sheet, desktop unchanged ===== */
+#posMobileBar, #posSheetOverlay, #posCartClose { display:none; }
+@media (max-width: 767px) {
+  html, body { overflow-x:hidden !important; }
+  header { min-height:52px !important; padding:.45rem .7rem !important; gap:.5rem !important; }
+  header h1 { font-size:15px !important; }
+  header a[href*="dashboard"] { padding:.3rem .8rem .3rem .3rem !important; font-size:11px !important; }
+  #userDropdownWrapper button { padding:.25rem !important; }
+  #userDropdownWrapper svg { display:none !important; }
+  main { padding:.55rem .6rem 0 !important; }
+  #posLayout { display:block !important; }
+  #posProducts { padding-right:0 !important; padding-bottom:calc(86px + env(safe-area-inset-bottom)) !important; }
+  #posHeader { position:sticky !important; top:0; z-index:40; background:#f8fafc; padding:.35rem 0 .5rem; margin-bottom:.45rem; flex-direction:column !important; align-items:stretch !important; gap:.45rem !important; }
+  #posSearch { width:100% !important; min-height:48px; font-size:16px !important; border-radius:14px !important; background:#fff !important; box-shadow:0 2px 10px rgba(15,42,74,.06); }
+  #posChips { flex-wrap:nowrap !important; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  #posChips::-webkit-scrollbar { display:none; }
+  .pos-chip { min-height:40px; padding:.5rem 1rem !important; font-size:12px !important; flex-shrink:0; }
+  #posStation { min-height:44px; font-size:16px !important; width:100%; }
+  #posGrid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.6rem !important; }
+  .pos-card { border-radius:18px !important; box-shadow:0 3px 12px rgba(15,42,74,.07); }
+  .pos-card .pos-img { height:76px !important; margin:.45rem .45rem 0 !important; width:calc(100% - .9rem) !important; border-radius:13px !important; }
+  .pos-card .pos-img span { font-size:2.1rem !important; }
+  .pos-card .pos-body { padding:.5rem .45rem .35rem !important; }
+  .pos-card .pos-body .font-extrabold { font-size:.9rem !important; }
+  .pos-card .pos-quickrow { padding:0 .45rem .55rem !important; gap:.35rem !important; }
+  .pos-quick { min-height:42px; font-size:12px !important; border-radius:10px !important; }
+  .pos-dd { max-height:46dvh; }
+  .pos-dd-item { min-height:52px; padding:.65rem .7rem; }
+  .pos-dd-item .dd-name { font-size:14px; }
+  .pos-dd-item .dd-sub, .pos-dd-item .dd-price { font-size:12px; }
+  /* Bottom cart bar */
+  #posMobileBar { display:flex; align-items:center; gap:.6rem; position:fixed; left:.6rem; right:.6rem; bottom:calc(.6rem + env(safe-area-inset-bottom)); z-index:70;
+    background:linear-gradient(135deg,#0f2a4a,#065f46); color:#fff; border-radius:20px; padding:.65rem .7rem .65rem 1rem;
+    box-shadow:0 16px 38px rgba(15,42,74,.38); }
+  #posMobileBar .bar-count { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; padding:0 7px; border-radius:999px; background:#f59e0b; color:#111827; font-size:13px; font-weight:900; }
+  #posMobileBar .bar-total { font-size:17px; font-weight:900; line-height:1.1; white-space:nowrap; }
+  #posMobileBar .bar-label { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#a7f3d0; }
+  #posViewCart { flex:1; min-height:50px; border-radius:14px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.35); color:#fff; font-size:14px; font-weight:900; }
+  #posBarSave { min-height:50px; padding:0 1.05rem; border-radius:14px; background:#10b981; color:#fff; font-size:14px; font-weight:900; box-shadow:0 8px 20px rgba(16,185,129,.45); }
+  /* Cart bottom sheet */
+  #posSheetOverlay { display:block; position:fixed; inset:0; z-index:84; background:rgba(8,25,47,.55); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .25s ease; }
+  #posSheetOverlay.open { opacity:1; pointer-events:auto; }
+  #posCart { position:fixed !important; left:0; right:0; bottom:0; z-index:86; height:96dvh; max-height:96dvh !important;
+    border-radius:26px 26px 0 0 !important; border:none !important; padding:.55rem 1rem calc(.8rem + env(safe-area-inset-bottom)) !important;
+    transform:translateY(106%); transition:transform .32s cubic-bezier(.32,.72,.24,1); box-shadow:0 -18px 50px rgba(8,25,47,.35); }
+  #posCart.open { transform:translateY(0); }
+  #posCart::before { content:''; display:block; width:46px; height:5px; border-radius:999px; background:#cbd5e1; margin:0 auto .55rem; }
+  #posCart h3 { font-size:1.1rem !important; }
+  #posCartClose { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:#f1f5f9; color:#0f172a; font-size:17px; font-weight:900; }
+  #posForm { gap:.42rem !important; margin-top:.4rem !important; font-size:13px !important; overflow-y:auto; }
+  #posCustomerSearch { min-height:46px; font-size:16px !important; border-radius:14px !important; }
+  #posForm .pos-addcust { min-height:46px; padding:0 .8rem !important; border-radius:14px !important; font-size:12px; }
+  #cartItems { flex:1 1 auto !important; min-height:64px !important; overflow-y:auto !important; -webkit-overflow-scrolling:touch; }
+  #cartItems > div { margin-bottom:.4rem !important; }
+  .cart-row { padding:.38rem .6rem !important; border-radius:14px !important; }
+  .cart-row .cart-name { font-size:.92rem !important; }
+  .cart-row .cart-sub { font-size:.75rem !important; }
+  .cart-row button { width:2.15rem !important; height:2.15rem !important; font-size:1rem !important; border-radius:10px !important; }
+  .cart-row input { width:3.4rem !important; font-size:16px !important; }
+  .pos-totals input { min-height:42px; font-size:16px !important; width:6rem !important; }
+  .pos-pay { min-height:44px; font-size:13px !important; border-radius:13px !important; padding:.6rem 0 !important; }
+  #posCart .grid-cols-3 > div { padding:.55rem .3rem !important; border-radius:14px !important; }
+  #posReceived { font-size:16px !important; min-height:30px; }
+  #posSave { min-height:50px; font-size:16px !important; border-radius:16px !important; padding:.8rem 0 !important; }
+  .pos-printrow { gap:.5rem !important; }
+  .pos-printrow > * { min-height:44px; display:flex; align-items:center; justify-content:center; font-size:12px !important; border-radius:14px !important; padding:.6rem .2rem !important; }
+  #posToast { bottom:calc(96px + env(safe-area-inset-bottom)) !important; max-width:92vw; text-align:center; }
+  #quickCustomer > form { max-height:92dvh; overflow-y:auto; border-radius:24px !important; }
+  #quickCustomer input { min-height:48px; font-size:16px !important; }
+  #quickCustomer button { min-height:50px; font-size:14px; }
+  #invoiceDialog > div { border-radius:24px !important; }
+  #invoiceDialog a, #invoiceDialog button { min-height:52px; display:flex; align-items:center; justify-content:center; font-size:13px !important; }
+
+  /* Layout ki mobile grid-1fr rule POS par override: 3 boxes + print row ek line me */
+  #posCart .grid-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+  .pos-printrow { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+  #posHeader > div { width:100% !important; min-width:0 !important; }
+  #posSearch { box-sizing:border-box !important; }
+  #posCart .grid-cols-3 > div { min-width:0; }
+  #posReceived { width:100% !important; }
+}
 </style>
 @php
     $stationName = $stations->first()?->name ?? auth()->user()->tenant->name;
@@ -193,7 +275,7 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
     </section>
 
     <aside id="posCart" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col min-h-0 shrink-0 max-h-[54dvh] xl:max-h-none xl:shrink overflow-hidden">
-        <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold text-slate-900">🛒 Current Sale</h3>@if($lastSale)<span class="text-xs font-extrabold text-emerald-600">{{ $lastSale->invoice_no }}</span>@endif</div>
+        <div class="flex items-center justify-between gap-2"><h3 class="text-lg font-extrabold text-slate-900">🛒 Current Sale</h3><span class="flex items-center gap-2">@if($lastSale)<span class="text-xs font-extrabold text-emerald-600">{{ $lastSale->invoice_no }}</span>@endif<button type="button" id="posCartClose" aria-label="Cart band karen" onclick="closePosCart()">✕</button></span></div>
         <form id="posForm" method="POST" action="{{ route('sales.store') }}" class="mt-3 flex flex-col flex-1 min-h-0 gap-3 text-xs [&>*]:shrink-0">
             @csrf
             <div id="cartInputs"></div>
@@ -252,6 +334,14 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
 
 </div>
 
+
+<div id="posSheetOverlay" onclick="closePosCart()"></div>
+<div id="posMobileBar">
+    <span class="bar-count" id="posBarCount">0</span>
+    <span class="min-w-0"><span class="bar-label block">Total</span><span class="bar-total block" id="posBarTotal">Rs. 0.00</span></span>
+    <button type="button" id="posViewCart" onclick="openPosCart()">🛒 View Cart</button>
+    <button type="submit" form="posForm" id="posBarSave">✓ Save</button>
+</div>
 <div id="quickCustomer" class="hidden fixed inset-0 z-[95] flex items-center justify-center p-4 bg-navy-900/60 backdrop-blur-sm">
     <form method="POST" action="{{ route('customers.store') }}" class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-3 text-xs">
         @csrf
@@ -276,6 +366,10 @@ main { padding-top:.45rem !important; padding-bottom:.45rem !important; }
 
 <div id="posToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-2xl"></div>
 <script>
+
+function openPosCart(){document.getElementById('posCart').classList.add('open');document.getElementById('posSheetOverlay').classList.add('open');}
+function closePosCart(){document.getElementById('posCart').classList.remove('open');document.getElementById('posSheetOverlay').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePosCart();});
 function posToast(msg){const t=document.getElementById('posToast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),2600);}
 document.getElementById('posForm').addEventListener('submit',e=>{if(!cart.size){e.preventDefault();posToast('Cart khali hai — pehle item add karen');}});
 const cart = new Map();
@@ -324,6 +418,9 @@ function renderCart(){
   document.getElementById('boxReceived').textContent=money(received);
   document.getElementById('boxDue').textContent=money(Math.max(total-received,0));
   document.getElementById('boxChange').textContent=money(Math.max(received-total,0));
+  const barCount=document.getElementById('posBarCount'), barTotal=document.getElementById('posBarTotal');
+  if(barCount) barCount.textContent=cart.size;
+  if(barTotal) barTotal.textContent=money(total);
 }
 function removeItem(id){cart.delete(id);renderCart();}
 function changeQty(id,d){const it=cart.get(id); if(it){it.qty=Math.round((it.qty+d)*100)/100; if(it.qty<=0)cart.delete(id); renderCart();}}
