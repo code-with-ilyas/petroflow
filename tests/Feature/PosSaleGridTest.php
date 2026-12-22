@@ -106,7 +106,10 @@ class PosSaleGridTest extends TestCase
             ->assertSee('id="posSheetOverlay"',false)->assertSee('id="posCartClose"',false)
             ->assertSee('function openPosCart()',false)->assertSee('function closePosCart()',false)
             ->assertSee('env(safe-area-inset-bottom)',false)
-            ->assertSee('grid-template-columns:repeat(2,minmax(0,1fr))',false);
+            ->assertSee('grid-template-columns:repeat(2,minmax(0,1fr))',false)
+            ->assertSee('id="posGridWrap"',false)
+            ->assertSee('#posGridWrap { flex:1 1 auto !important; min-height:0 !important; overflow-y:auto !important;',false)
+            ->assertSee('padding-bottom:calc(98px + env(safe-area-inset-bottom))',false);
     }
     public function test_product_photo_upload_and_pos_card_image(): void {
         $o=$this->owner(); $this->actingAs($o);
