@@ -15,6 +15,8 @@ class Customer extends Model
         'phone',
         'email',
         'vehicle_no',
+        'cnic',
+        'address',
         'credit_limit',
         'balance',
         'is_active',

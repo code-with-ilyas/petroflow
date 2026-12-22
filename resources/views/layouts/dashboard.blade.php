@@ -48,6 +48,22 @@
         .card-shadow { box-shadow: 0 4px 20px rgba(11, 37, 69, 0.06); background-color: var(--theme-card); }
         table thead tr { background-color: var(--theme-table-header); }
         table thead th { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+
+        /* Pro action buttons: one line everywhere, consistent size/colours */
+        .action-row { display:flex; flex-wrap:nowrap; align-items:center; gap:.375rem; white-space:nowrap; }
+        .action-row form { flex:none; margin:0; }
+        .action-row details { position:relative; flex:none; }
+        .action-row details > form { position:absolute; top:calc(100% + .375rem); left:0; z-index:30; background:#fff; border:1px solid #e2e8f0; border-radius:.75rem; box-shadow:0 12px 32px rgba(11,37,69,.18); padding:.75rem; }
+        .btn-action { display:inline-flex; align-items:center; justify-content:center; gap:.3rem; flex:none; white-space:nowrap; padding:.32rem .65rem; border-radius:.55rem; font-size:.72rem; line-height:1.15; font-weight:700; cursor:pointer; border:1px solid transparent; text-decoration:none; transition:filter .12s ease, background .12s ease; }
+        .btn-action:hover { filter:brightness(.96); }
+        .btn-action::before { font-size:.78rem; line-height:1; }
+        .btn-edit { background:var(--theme-primary); color:#fff; } .btn-edit::before{content:"\270E";}
+        .btn-update,.btn-save,.btn-approve,.btn-pay { background:var(--theme-accent); color:#fff; } .btn-update::before,.btn-save::before{content:"\2713";} .btn-approve::before{content:"\2713";} .btn-pay::before{content:"Rs";font-size:.62rem;}
+        .btn-deactivate,.btn-suspend { background:#fef3c7; color:#92400e; border-color:#fde68a; } .btn-deactivate::before,.btn-suspend::before{content:"\2298";}
+        .btn-reactivate,.btn-activate { background:#ecfdf5; color:#047857; border-color:#a7f3d0; } .btn-reactivate::before,.btn-activate::before{content:"\25B6";font-size:.6rem;}
+        .btn-delete,.btn-reverse { background:#fff; color:#b91c1c; border-color:#fecaca; } .btn-delete::before{content:"\2715";} .btn-reverse::before{content:"\21A9";}
+        .btn-print,.btn-view,.btn-email,.btn-neutral { background:#eef2f7; color:var(--theme-primary); border-color:#dbe4ef; } .btn-print::before{content:"\2399";} .btn-email::before{content:"\2709";}
+        td .action-row { justify-content:flex-end; }
         /* Mobile: whole software usable on phones, desktop unchanged */
         @media (max-width: 1023px) {
             main { padding: 1rem !important; }

@@ -17,6 +17,7 @@ use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
@@ -139,28 +140,66 @@ class CustomerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $tenantId = $request->user()->tenant_id;
         $validated = $request->validate([
             'station_id' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:50',
+                Rule::unique('customers', 'phone')->where('tenant_id', $tenantId)],
             'email' => ['nullable', 'email', 'max:255'],
             'vehicle_no' => ['nullable', 'string', 'max:50'],
+            'cnic' => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:255'],
             'credit_limit' => ['required', 'numeric', 'min:0'],
+            'opening_balance' => ['nullable', 'numeric', 'min:0'],
+        ], [
+            'phone.unique' => 'A customer with this phone number already exists in your account.',
         ]);
 
         $this->authorizeStationId($request, (int) $validated['station_id']);
+        $openingBalance = (float) ($validated['opening_balance'] ?? 0);
 
-        Customer::create([
-            'tenant_id' => $request->user()->tenant_id,
-            'station_id' => $validated['station_id'],
-            'name' => $validated['name'],
-            'phone' => $validated['phone'] ?? null,
-            'email' => $validated['email'] ?? null,
-            'vehicle_no' => $validated['vehicle_no'] ?? null,
-            'credit_limit' => $validated['credit_limit'],
-        ]);
+        $customer = DB::transaction(function () use ($validated, $tenantId, $openingBalance, $request) {
+            $customer = Customer::create([
+                'tenant_id' => $tenantId,
+                'station_id' => $validated['station_id'],
+                'name' => $validated['name'],
+                'phone' => $validated['phone'] ?? null,
+                'email' => $validated['email'] ?? null,
+                'vehicle_no' => $validated['vehicle_no'] ?? null,
+                'cnic' => $validated['cnic'] ?? null,
+                'address' => $validated['address'] ?? null,
+                'credit_limit' => $validated['credit_limit'],
+                'balance' => $openingBalance,
+            ]);
 
-        return back()->with('status', 'Customer registered successfully (one-time setup complete).');
+            // Opening udhar is a receivable against Owner Equity, so the
+            // Balance Sheet stays exact from day one.
+            if ($openingBalance > 0) {
+                $this->accounting->ensureDefaultAccounts($tenantId);
+                $this->accounting->postByAccountCodes(
+                    $tenantId,
+                    (int) $validated['station_id'],
+                    now()->toDateString(),
+                    "Opening balance — {$customer->name}",
+                    '1100',
+                    '3000',
+                    $openingBalance,
+                    Customer::class,
+                    $customer->id,
+                    $request->user()->id
+                );
+            }
+
+            $this->audit->log($request, 'customer.create', $customer, null, [
+                'customer' => $customer->name,
+                'opening_balance' => $openingBalance,
+            ]);
+
+            return $customer;
+        });
+
+        return back()->with('status', "Customer '{$customer->name}' added successfully.");
     }
 
     public function receivePayment(Request $request): RedirectResponse
@@ -289,10 +328,15 @@ class CustomerController extends Controller
         $validated = $request->validate([
             'station_id' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:50',
+                Rule::unique('customers', 'phone')->where('tenant_id', $customer->tenant_id)->ignore($customer->id)],
             'email' => ['nullable', 'email', 'max:255'],
             'vehicle_no' => ['nullable', 'string', 'max:50'],
+            'cnic' => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:255'],
             'credit_limit' => ['required', 'numeric', 'min:0'],
+        ], [
+            'phone.unique' => 'A customer with this phone number already exists in your account.',
         ]);
 
         $this->authorizeStationId($request, (int) $validated['station_id']);
@@ -303,6 +347,8 @@ class CustomerController extends Controller
             'phone' => $validated['phone'] ?? null,
             'email' => $validated['email'] ?? null,
             'vehicle_no' => $validated['vehicle_no'] ?? null,
+            'cnic' => $validated['cnic'] ?? null,
+            'address' => $validated['address'] ?? null,
             'credit_limit' => $validated['credit_limit'],
         ]);
 

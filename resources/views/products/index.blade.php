@@ -83,11 +83,11 @@
                         </td>
                         <td class="py-3">
                             @can('stock.manage')
-                            <form method="POST" action="{{ route('products.price', $p) }}" class="flex items-center gap-1.5 text-xs">
+                            <form method="POST" action="{{ route('products.price', $p) }}" class="action-row">
                                 @csrf
                                 <input type="number" step="0.01" name="purchase_price" value="{{ $p->purchase_price }}" class="w-24 px-2 py-1 rounded-lg border border-slate-200" title="Purchase Price">
                                 <input type="number" step="0.01" name="selling_price" value="{{ $p->selling_price }}" class="w-24 px-2 py-1 rounded-lg border border-slate-200" title="Selling Price">
-                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 text-white font-bold">Update</button>
+                                <button type="submit" class="btn-action btn-update">Update</button>
                             </form>
                             @else
                                 <span class="text-slate-600">Rs. {{ number_format($p->selling_price, 2) }}</span>
@@ -95,9 +95,9 @@
                         </td>
                         @can('stock.manage')
                         <td class="py-3">
-                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                            <div class="action-row">
                                 <details>
-                                    <summary class="px-2.5 py-1 rounded-lg bg-navy-800 text-white font-bold cursor-pointer list-none">Edit</summary>
+                                    <summary class="btn-action btn-edit cursor-pointer list-none">Edit</summary>
                                     <form method="POST" action="{{ route('products.update', $p) }}" class="grid grid-cols-2 gap-1.5 mt-2 w-96 max-w-full">
                                         @csrf
                                         <input type="text" name="name" value="{{ $p->name }}" required class="px-2 py-1 rounded-lg border border-slate-200 col-span-2" title="Product Name">
@@ -114,12 +114,12 @@
                                         <input type="number" step="0.01" min="0" name="purchase_price" value="{{ $p->purchase_price }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Purchase Price">
                                         <input type="number" step="0.01" min="0" name="selling_price" value="{{ $p->selling_price }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Selling Price">
                                         <input type="number" step="0.01" min="0" name="minimum_stock_alert" value="{{ $p->minimum_stock_alert }}" class="px-2 py-1 rounded-lg border border-slate-200" title="Minimum Stock Alert" placeholder="Min Stock Alert">
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-bold">Save Product</button>
+                                        <button type="submit" class="btn-action btn-save">Save Product</button>
                                     </form>
                                 </details>
                                 <form method="POST" action="{{ route('products.toggle', $p) }}">
                                     @csrf
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg font-bold {{ $p->is_active ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                    <button type="submit" class="btn-action {{ $p->is_active ? 'btn-deactivate' : 'btn-reactivate' }}">
                                         {{ $p->is_active ? 'Deactivate' : 'Reactivate' }}
                                     </button>
                                 </form>

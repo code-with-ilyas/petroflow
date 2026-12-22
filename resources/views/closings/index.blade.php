@@ -83,7 +83,7 @@
                             @if ($dc->status === 'pending')
                                 <form method="POST" action="{{ route('closings.approve', $dc) }}">
                                     @csrf
-                                    <button type="submit" class="px-3 py-1 rounded-lg bg-navy-800 text-white text-xs font-bold">Approve</button>
+                                    <button type="submit" class="btn-action btn-approve">Approve</button>
                                 </form>
                             @else
                                 <span class="text-xs text-slate-400">Approved</span>

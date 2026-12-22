@@ -40,9 +40,9 @@
                     <span>Capacity: {{ number_format($tank->capacity, 2) }} L</span>
                 </div>
                 @can('stock.manage')
-                    <div class="flex flex-wrap items-center gap-1.5 text-xs pt-1">
+                    <div class="action-row pt-1">
                         <details>
-                            <summary class="px-2.5 py-1 rounded-lg bg-navy-800 text-white font-bold cursor-pointer list-none">Edit Tank</summary>
+                            <summary class="btn-action btn-edit cursor-pointer list-none">Edit Tank</summary>
                             <form method="POST" action="{{ route('tanks.update', $tank) }}" class="space-y-1.5 mt-2">
                                 @csrf
                                 <input type="text" name="name" value="{{ $tank->name }}" required class="w-full px-2 py-1 rounded-lg border border-slate-200" title="Tank Name">
@@ -56,7 +56,7 @@
                         </details>
                         <form method="POST" action="{{ route('tanks.toggle', $tank) }}">
                             @csrf
-                            <button type="submit" class="px-2.5 py-1 rounded-lg font-bold {{ $tank->is_active ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                            <button type="submit" class="btn-action {{ $tank->is_active ? 'btn-deactivate' : 'btn-reactivate' }}">
                                 {{ $tank->is_active ? 'Deactivate' : 'Reactivate' }}
                             </button>
                         </form>

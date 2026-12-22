@@ -133,7 +133,7 @@
                                 @if ($je->status === 'posted')
                                     <form method="POST" action="{{ route('accounting.entries.reverse', $je) }}">
                                         @csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold">Reverse</button>
+                                        <button type="submit" class="btn-action btn-reverse">Reverse</button>
                                     </form>
                                 @else
                                     <span class="text-slate-400">Reversed</span>

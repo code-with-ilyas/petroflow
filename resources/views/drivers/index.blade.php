@@ -114,12 +114,11 @@
                             </span>
                         </td>
                         <td class="py-2.5 text-right">
-                            <div class="inline-flex items-center gap-1.5">
-                                <a href="{{ route('drivers.edit', $d) }}" class="px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">Edit</a>
+                            <div class="action-row">
+                                <a href="{{ route('drivers.edit', $d) }}" class="btn-action btn-edit">Edit</a>
                                 <form method="POST" action="{{ route('drivers.toggle', $d) }}">
                                     @csrf
-                                    <button type="submit" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-navy-800">
-                                        {{ $d->is_active ? 'Deactivate' : 'Activate' }}
+                                    <button type="submit" class="btn-action {{ $d->is_active ? 'btn-deactivate' : 'btn-activate' }}">{{ $d->is_active ? 'Deactivate' : 'Activate' }}
                                     </button>
                                 </form>
                             </div>

@@ -97,25 +97,25 @@
                         </td>
                         @can('stock.manage')
                             <td class="py-3">
-                                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                <div class="action-row">
                                     <details>
-                                        <summary class="px-2.5 py-1 rounded-lg bg-navy-800 text-white font-bold cursor-pointer list-none">Edit</summary>
+                                        <summary class="btn-action btn-edit cursor-pointer list-none">Edit</summary>
                                         <form method="POST" action="{{ route('dispensers.update', $d) }}" class="flex items-center gap-1.5 mt-2">
                                             @csrf
                                             <input type="text" name="name" value="{{ $d->name }}" required class="w-44 px-2 py-1 rounded-lg border border-slate-200" title="Dispenser Name">
                                             <input type="text" name="code" value="{{ $d->code }}" required class="w-24 px-2 py-1 rounded-lg border border-slate-200" title="Code">
-                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-bold">Save</button>
+                                            <button type="submit" class="btn-action btn-save">Save</button>
                                         </form>
                                     </details>
                                     <form method="POST" action="{{ route('dispensers.toggle', $d) }}">
                                         @csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg font-bold {{ $d->is_active ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                        <button type="submit" class="btn-action {{ $d->is_active ? 'btn-deactivate' : 'btn-reactivate' }}">
                                             {{ $d->is_active ? 'Deactivate' : 'Reactivate' }}
                                         </button>
                                     </form>
                                     <form method="POST" action="{{ route('dispensers.destroy', $d) }}" onsubmit="return confirm('Delete {{ $d->name }}? This only works if it has no meter readings.')">
                                         @csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-bold">Delete</button>
+                                        <button type="submit" class="btn-action btn-delete">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -167,9 +167,9 @@
                         </td>
                         @can('stock.manage')
                             <td class="py-3">
-                                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                <div class="action-row">
                                     <details>
-                                        <summary class="px-2.5 py-1 rounded-lg bg-navy-800 text-white font-bold cursor-pointer list-none">Edit</summary>
+                                        <summary class="btn-action btn-edit cursor-pointer list-none">Edit</summary>
                                         <form method="POST" action="{{ route('nozzles.update', $n) }}" class="grid grid-cols-2 gap-1.5 mt-2 w-96 max-w-full">
                                             @csrf
                                             <select name="dispenser_id" required class="px-2 py-1 rounded-lg border border-slate-200" title="Dispenser">
@@ -202,13 +202,13 @@
                                     </details>
                                     <form method="POST" action="{{ route('nozzles.toggle', $n) }}">
                                         @csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg font-bold {{ $n->is_active ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                        <button type="submit" class="btn-action {{ $n->is_active ? 'btn-deactivate' : 'btn-reactivate' }}">
                                             {{ $n->is_active ? 'Deactivate' : 'Reactivate' }}
                                         </button>
                                     </form>
                                     <form method="POST" action="{{ route('nozzles.destroy', $n) }}" onsubmit="return confirm('Delete {{ $n->name }}? This only works if it has no meter readings.')">
                                         @csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-bold">Delete</button>
+                                        <button type="submit" class="btn-action btn-delete">Delete</button>
                                     </form>
                                 </div>
                             </td>

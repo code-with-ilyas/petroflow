@@ -48,6 +48,16 @@
                 </div>
 
                 <div>
+                    <label class="block font-bold text-navy-800 mb-1">CNIC (optional)</label>
+                    <input type="text" name="cnic" value="{{ old('cnic', $customer->cnic) }}" placeholder="35202-1234567-1" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-navy-800 mb-1">Address (optional)</label>
+                    <input type="text" name="address" value="{{ old('address', $customer->address) }}" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+
+                <div>
                     <label class="block font-bold text-navy-800 mb-1">Credit Limit (Rs.)</label>
                     <input type="number" step="0.01" name="credit_limit" value="{{ old('credit_limit', $customer->credit_limit) }}" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                 </div>

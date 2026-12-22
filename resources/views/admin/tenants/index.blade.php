@@ -105,14 +105,14 @@
                             <div class="text-xs text-slate-500">{{ $t->owner_name }} • {{ $t->email }}</div>
                         </td>
                         <td class="py-3">
-                            <form method="POST" action="{{ route('admin.tenants.limit', $t) }}" class="flex items-center gap-1.5">
+                            <form method="POST" action="{{ route('admin.tenants.limit', $t) }}" class="action-row">
                                 @csrf
                                 <select name="pump_mode" class="px-2 py-1 rounded-lg border border-slate-200 text-xs">
                                     <option value="single" {{ $t->pump_mode === 'single' ? 'selected' : '' }}>Single</option>
                                     <option value="multiple" {{ $t->pump_mode === 'multiple' ? 'selected' : '' }}>Multiple</option>
                                 </select>
                                 <input type="number" name="station_limit" value="{{ $t->station_limit }}" placeholder="∞" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs">
-                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 text-white text-[11px] font-bold">Save</button>
+                                <button type="submit" class="btn-action btn-save">Save</button>
                             </form>
                             <div class="text-[11px] text-slate-400 mt-1">Used: {{ $t->stations->count() }}</div>
                             <form method="POST" action="{{ route('admin.tenants.types', $t) }}" class="mt-2">
@@ -123,7 +123,7 @@
                                     <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_diesel" value="1" @checked($t->hasFuelType('diesel')) class="rounded border-slate-300 text-emerald-500"> Diesel</label>
                                     <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_cng" value="1" @checked($t->hasFuelType('cng')) class="rounded border-slate-300 text-emerald-500"> CNG</label>
                                     <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_lubricants" value="1" @checked($t->hasFuelType('lubricants')) class="rounded border-slate-300 text-emerald-500"> Lubricants</label>
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 text-white text-[11px] font-bold">Save Types</button>
+                                    <button type="submit" class="btn-action btn-save">Save Types</button>
                                 </div>
                             </form>
                             @if ($t->canAddStation())
@@ -131,7 +131,7 @@
                                     @csrf
                                     <input type="text" name="name" required placeholder="Branch Name" class="w-24 px-2 py-1 rounded-lg border border-slate-200 text-[11px]">
                                     <input type="text" name="code" required placeholder="Code" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-[11px]">
-                                    <button type="submit" class="px-2 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-bold">+ Station</button>
+                                    <button type="submit" class="btn-action btn-save">+ Station</button>
                                 </form>
                             @endif
                         </td>
@@ -151,7 +151,7 @@
                         <td class="py-3 text-right">
                             <form method="POST" action="{{ route('admin.tenants.toggle', $t) }}">
                                 @csrf
-                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold {{ $t->isActive() ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                <button type="submit" class="btn-action {{ $t->isActive() ? 'btn-suspend' : 'btn-activate' }}">
                                     {{ $t->isActive() ? 'Suspend' : 'Activate' }}
                                 </button>
                             </form>

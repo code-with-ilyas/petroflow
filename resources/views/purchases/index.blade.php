@@ -154,7 +154,7 @@
                             <td class="py-2.5 font-semibold text-amber-600">-{{ number_format($ret->quantity, 2) }} {{ $ret->product->unit }}</td>
                             <td class="py-2.5 text-right font-extrabold text-navy-800">Rs. {{ number_format($ret->total_amount, 2) }}</td>
                             <td class="py-2.5 text-right">
-                                <a href="{{ route('purchases.returns.print', $ret) }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-surface border border-slate-200 text-[11px] font-bold text-navy-800 hover:bg-slate-100">Print Note</a>
+                                <a href="{{ route('purchases.returns.print', $ret) }}" target="_blank" class="btn-action btn-print">Print Note</a>
                             </td>
                         </tr>
                     @empty

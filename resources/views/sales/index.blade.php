@@ -71,6 +71,7 @@
                         </option>
                     @endforeach
                 </select>
+                <a href="{{ route('customers.index') }}#add-customer" class="btn-action btn-save justify-self-start">+ Add New Customer</a>
                 <div id="customerLimitBadge" class="hidden px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
                     Remaining Limit: <span id="remLimitVal"></span> | Udhar: <span id="currBalVal"></span>
                 </div>
@@ -116,16 +117,18 @@
                             </span>
                         </td>
                         <td class="py-3 text-right">
-                            <a href="{{ route('sales.receipt', $s) }}?auto=1" target="_blank" class="px-2.5 py-1 rounded-lg bg-[#0b2545] hover:bg-[#081c36] text-white text-xs font-bold inline-block">Print</a>
+                            <div class="action-row">
+                            <a href="{{ route('sales.receipt', $s) }}?auto=1" target="_blank" class="btn-action btn-print">Print</a>
                             @if ($s->status === 'completed')
                                 <form method="POST" action="{{ route('sales.reverse', $s) }}" class="inline-flex items-center gap-1">
                                     @csrf
                                     <input type="hidden" name="reversal_reason" value="Manual reversal">
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Reverse</button>
+                                    <button type="submit" class="btn-action btn-reverse">Reverse</button>
                                 </form>
                             @else
                                 <span class="text-xs text-slate-400">Reversed</span>
                             @endif
+                            </div>
                         </td>
                     </tr>
                 @empty

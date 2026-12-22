@@ -103,7 +103,7 @@
                             <td class="py-3 text-right">
                                 <form method="POST" action="{{ route('admin.tenants.toggle', $t) }}" class="inline">
                                     @csrf
-                                    <button type="submit" class="px-3 py-1 rounded-lg text-xs font-bold {{ $t->isActive() ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' }}">
+                                    <button type="submit" class="btn-action {{ $t->isActive() ? 'btn-suspend' : 'btn-activate' }}">
                                         {{ $t->isActive() ? 'Suspend' : 'Activate' }}
                                     </button>
                                 </form>
