@@ -20,6 +20,16 @@
 | Each test then runs inside a transaction (DatabaseTransactions)
 | that rolls back, so tests stay isolated from each other.
 |
+| Laragon/MySQL fix (2026-12-22): a cached config
+| (bootstrap/cache/config.php, from `php artisan config:cache`)
+| bakes the DEVELOPMENT database name into every app instance the
+| tests create, silently ignoring the DB_DATABASE override below.
+| The suite then ran against the dev database — old tenant /
+| subscription state produced 403s everywhere. The bootstrap now
+| deletes the regenerable config/route caches before booting, and
+| Tests\TestCase refuses to run any test whose database is not a
+| testing database, so this can never happen silently again.
+|
 | Escape hatches (verification runs only):
 |   PETROFLOW_TEST_SKIP_SETUP=1  use the configured database as-is
 |                               (e.g. an already demo-seeded copy)
@@ -32,6 +42,17 @@ if (getenv('PETROFLOW_TEST_SKIP_SETUP') === '1') {
 }
 
 $app = require __DIR__.'/../bootstrap/app.php';
+
+// Self-heal: a cached config would override the testing-database
+// choice for every test app instance (see header). These caches
+// are regenerable; removing them only affects this test run.
+foreach ([$app->getCachedConfigPath(), $app->getCachedRoutesPath()] as $cacheFile) {
+    if (is_file($cacheFile)) {
+        unlink($cacheFile);
+        fwrite(STDERR, 'Removed stale '.basename($cacheFile)." cache so tests use the testing database.\n");
+    }
+}
+
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 $connection = config('database.default');
@@ -46,19 +67,27 @@ if ($driver === 'sqlite') {
     $configured = (string) config("database.connections.{$connection}.database");
     $testingDatabase = getenv('DB_TEST_DATABASE') ?: $configured.'_testing';
 
-    if (! str_contains($testingDatabase, 'test')) {
-        fwrite(STDERR, "Refusing to run tests: testing database '{$testingDatabase}' does not contain 'test'.\n");
+    // Hard guard: migrate:fresh must never touch a database whose
+    // name does not end in _testing.
+    if (! str_ends_with($testingDatabase, '_testing')) {
+        fwrite(STDERR, "Refusing to run tests: testing database '{$testingDatabase}' does not end in '_testing'.\n");
         exit(1);
     }
 
     $cfg = config("database.connections.{$connection}");
-    $pdo = new PDO(
-        "mysql:host={$cfg['host']};port={$cfg['port']}",
-        $cfg['username'],
-        $cfg['password'],
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-    );
-    $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$testingDatabase}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    try {
+        $pdo = new PDO(
+            "mysql:host={$cfg['host']};port={$cfg['port']}",
+            $cfg['username'],
+            $cfg['password'],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        );
+        $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$testingDatabase}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    } catch (PDOException $e) {
+        fwrite(STDERR, "Could not create testing database '{$testingDatabase}': {$e->getMessage()}\n");
+        fwrite(STDERR, "Create it manually in phpMyAdmin (Databases tab -> create '{$testingDatabase}', collation utf8mb4_unicode_ci), then run the tests again.\n");
+        exit(1);
+    }
 } else {
     fwrite(STDERR, "Refusing to run tests: unsupported database driver '{$driver}'.\n");
     exit(1);
@@ -69,9 +98,21 @@ if ($driver === 'sqlite') {
 putenv("DB_DATABASE={$testingDatabase}");
 $_ENV['DB_DATABASE'] = $testingDatabase;
 $_SERVER['DB_DATABASE'] = $testingDatabase;
+putenv("PETROFLOW_TEST_DATABASE={$testingDatabase}");
+$_ENV['PETROFLOW_TEST_DATABASE'] = $testingDatabase;
+$_SERVER['PETROFLOW_TEST_DATABASE'] = $testingDatabase;
 
 config(["database.connections.{$connection}.database" => $testingDatabase]);
 Illuminate\Support\Facades\DB::purge($connection);
+
+// Final safety check before the destructive migrate:fresh: the
+// live connection must really be the testing database.
+$liveDatabase = (string) Illuminate\Support\Facades\DB::connection()->getDatabaseName();
+if (basename($liveDatabase) !== basename($testingDatabase)
+    || ! str_contains(basename($liveDatabase), 'test')) {
+    fwrite(STDERR, "Refusing to run tests: live database '{$liveDatabase}' is not the testing database '{$testingDatabase}'.\n");
+    exit(1);
+}
 
 Illuminate\Support\Facades\Artisan::call('migrate:fresh', ['--force' => true]);
 

@@ -166,8 +166,20 @@ class BackupService
     /** @return string[] */
     private function tableNames(): array
     {
+        // MySQL: Schema::getTables() with no schema returns tables
+        // from EVERY database on the server (Laragon/shared hosting
+        // hold other projects too), and the backup then dies on a
+        // foreign table that does not exist here. Always scope to
+        // the current database; SQLite has a single schema.
+        $database = DB::connection()->getDriverName() === 'mysql'
+            ? DB::connection()->getDatabaseName()
+            : null;
+
         $names = [];
-        foreach (Schema::getTables() as $table) {
+        foreach (Schema::getTables($database) as $table) {
+            if ($database !== null && ($table['schema'] ?? $database) !== $database) {
+                continue;
+            }
             $names[] = $table['name'];
         }
         sort($names);
