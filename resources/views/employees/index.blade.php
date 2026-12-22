@@ -113,7 +113,7 @@
                                 <form method="POST" action="{{ route('employees.roles.destroy', $role) }}" onsubmit="return confirm('Delete custom role {{ $role->name }}?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-bold text-red-700">
+                                    <button type="submit" class="btn-action btn-delete">
                                         Delete
                                     </button>
                                 </form>
@@ -166,18 +166,17 @@
                         </td>
                         <td class="py-2.5 text-right">
                             @if ($emp->id !== auth()->id())
-                                <div class="inline-flex items-center gap-1.5">
+                                <div class="action-row">
                                     @if (! $isProtectedUser)
                                         <button type="button"
                                             onclick='openEditEmployeeModal(@json($emp->id), @json($emp->name), @json($empRole), @json($empStationIds))'
-                                            class="px-3 py-1 rounded-lg bg-navy-800 hover:bg-navy-900 text-xs font-bold text-white">
+                                            class="btn-action btn-edit">
                                             Edit Role / Stations
                                         </button>
                                     @endif
                                     <form method="POST" action="{{ route('employees.toggle', $emp) }}">
                                         @csrf
-                                        <button type="submit" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-navy-800">
-                                            {{ $emp->is_active ? 'Deactivate' : 'Activate' }}
+                                        <button type="submit" class="btn-action {{ $emp->is_active ? 'btn-deactivate' : 'btn-activate' }}">{{ $emp->is_active ? 'Deactivate' : 'Activate' }}
                                         </button>
                                     </form>
                                 </div>

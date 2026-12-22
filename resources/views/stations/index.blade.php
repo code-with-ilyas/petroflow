@@ -58,8 +58,7 @@
                         <td class="py-3 text-right">
                             <form method="POST" action="{{ route('stations.toggle', $st) }}">
                                 @csrf
-                                <button type="submit" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-navy-800">
-                                    {{ $st->is_active ? 'Deactivate' : 'Activate' }}
+                                <button type="submit" class="btn-action {{ $st->is_active ? 'btn-deactivate' : 'btn-activate' }}">{{ $st->is_active ? 'Deactivate' : 'Activate' }}
                                 </button>
                             </form>
                         </td>

@@ -8,7 +8,8 @@
             <h2 class="text-2xl font-extrabold text-navy-800">Customer Credit (Udhar) &amp; Recovery</h2>
             <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, {{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode('/') }} credit ledger, balances, and payment receipts.</p>
         </div>
-        <div class="flex gap-2 print:hidden">
+        <div class="flex flex-wrap gap-2 print:hidden">
+            <a href="#add-customer" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Customer</a>
             <a href="{{ route('customers.export-xlsx', ['customer_id' => $filterCustomerId ?: null]) }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
                 Export Excel
             </a>
@@ -20,8 +21,9 @@
 
     {{-- One-Time Customer Entry & Receive Payment --}}
     <div class="grid lg:grid-cols-2 gap-5 print:hidden">
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
-            <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Customer (One-Time Entry)</h3>
+        <div id="add-customer" class="bg-white rounded-2xl border-2 border-emerald-200 card-shadow p-5 scroll-mt-24">
+            <h3 class="text-base font-extrabold text-navy-800 mb-1">+ Add Customer Manually</h3>
+            <p class="text-[11px] text-slate-500 mb-3">Walk-in ke ilawa regular/udhar customer yahan register karen — phir woh sale screen ke customer dropdown mein foran nazar ayega.</p>
             <form method="POST" action="{{ route('customers.store') }}" class="grid grid-cols-2 gap-3 text-xs">
                 @csrf
                 <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
@@ -33,8 +35,12 @@
                 <input type="text" name="phone" placeholder="Phone Number" class="px-3 py-2 rounded-xl border border-slate-300">
                 <input type="email" name="email" placeholder="Customer Email (for Udhar Khata)" class="px-3 py-2 rounded-xl border border-slate-300">
                 <input type="text" name="vehicle_no" placeholder="Vehicle No. (e.g. LEA-9988)" class="px-3 py-2 rounded-xl border border-slate-300">
-                <input type="number" step="0.01" name="credit_limit" required placeholder="Credit Limit (Rs.)" class="px-3 py-2 rounded-xl border border-slate-300">
-                <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Save Customer</button>
+                <input type="text" name="cnic" placeholder="CNIC (optional)" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="text" name="address" placeholder="Address (optional)" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300">
+                <input type="number" step="0.01" min="0" name="credit_limit" required placeholder="Credit Limit (Rs.)" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="number" step="0.01" min="0" name="opening_balance" placeholder="Opening Udhar (Rs., optional)" class="px-3 py-2 rounded-xl border border-slate-300">
+                @error('phone')<p class="col-span-2 text-red-600 font-bold">{{ $message }}</p>@enderror
+                <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Add Customer</button>
             </form>
         </div>
 
@@ -100,23 +106,23 @@
                         <td class="py-2.5 text-xs text-slate-500">{{ $c->phone ?? '—' }} • {{ $c->vehicle_no ?? '—' }}</td>
                         <td class="py-2.5">{{ $c->station->name }}</td>
                         <td class="py-2.5">
-                            <form method="POST" action="{{ route('customers.limit', $c) }}" class="inline-flex items-center gap-1 print:hidden">
+                            <form method="POST" action="{{ route('customers.limit', $c) }}" class="action-row print:hidden">
                                 @csrf
                                 <input type="number" step="0.01" name="credit_limit" value="{{ $c->credit_limit }}" class="w-24 px-2 py-1 rounded-lg border border-slate-200 text-xs font-semibold">
-                                <button type="submit" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-navy-800">Save</button>
+                                <button type="submit" class="btn-action btn-save">Save</button>
                             </form>
                             <span class="hidden print:inline">Rs. {{ number_format($c->credit_limit, 2) }}</span>
                         </td>
                         <td class="py-2.5 text-right font-extrabold {{ $c->balance > 0 ? 'text-amber-600' : 'text-emerald-600' }}">Rs. {{ number_format($c->balance, 2) }}</td>
                         <td class="py-2.5 text-right print:hidden">
-                            <form method="POST" action="{{ route('customers.email', $c) }}" class="inline-flex items-center gap-1">
+                            <form method="POST" action="{{ route('customers.email', $c) }}" class="action-row">
                                 @csrf
                                 <input type="email" name="email" value="{{ $c->email }}" required placeholder="email@..." class="w-36 px-2 py-1 rounded-lg border border-slate-200 text-xs">
-                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">Email</button>
+                                <button type="submit" class="btn-action btn-email">Email</button>
                             </form>
                         </td>
                         <td class="py-2.5 text-right print:hidden">
-                            <a href="{{ route('customers.edit', $c) }}" class="inline-flex items-center px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">
+                            <a href="{{ route('customers.edit', $c) }}" class="btn-action btn-edit">
                                 Edit
                             </a>
                         </td>

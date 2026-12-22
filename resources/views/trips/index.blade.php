@@ -203,7 +203,7 @@
                                     <form method="POST" action="{{ route('trips.status', $trip) }}">
                                         @csrf
                                         <input type="hidden" name="status" value="completed">
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">Complete</button>
+                                        <button type="submit" class="btn-action btn-approve">Complete</button>
                                     </form>
                                 @endif
                                 <a href="{{ route('trips.print', ['trip' => $trip, 'auto' => 1]) }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">Print Slip</a>
