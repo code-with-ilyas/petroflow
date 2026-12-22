@@ -72,7 +72,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                @forelse ($sales as $s)
+                @forelse ($salesPage as $s)
                     <tr>
                         <td class="py-2 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
                         <td class="py-2 font-bold text-navy-800">{{ $s->invoice_no }}</td>
@@ -87,5 +87,6 @@
                 @endforelse
             </tbody>
         </table>
+        <div class="mt-4">{{ $salesPage->links() }}</div>
     </div>
 @endsection

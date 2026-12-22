@@ -103,6 +103,7 @@
                 @endforelse
             </tbody>
         </table>
+        <div class="mt-4">{{ $purchases->links() }}</div>
     </div>
 {{-- Phase 4 (4.1): Purchase Returns --}}
     <div class="grid lg:grid-cols-2 gap-5">
@@ -111,7 +112,7 @@
             <form method="POST" action="{{ route('purchases.returns.store') }}" class="space-y-3 text-xs">
                 @csrf
                 <select name="purchase_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                    @foreach ($purchases as $pur)
+                    @foreach ($allPurchases as $pur)
                         @php $left = (float) $pur->quantity - (float) ($returnedQty[$pur->id] ?? 0); @endphp
                         @if ($left > 0)
                             <option value="{{ $pur->id }}">{{ $pur->invoice_no }} • {{ $pur->supplier->name }} • {{ $pur->product->name }} (returnable {{ number_format($left, 2) }} {{ $pur->product->unit }})</option>
@@ -161,6 +162,7 @@
                     @endforelse
                 </tbody>
             </table>
+        <div class="mt-4">{{ $returns->links() }}</div>
         </div>
     </div>
     <script>

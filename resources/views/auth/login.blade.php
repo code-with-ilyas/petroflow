@@ -22,7 +22,7 @@
 
                 <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-300 text-[11px] font-semibold">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    Fueling a Better Tomorrow
+                    {{ \App\Models\SiteSetting::footerTagline() }}
                 </span>
 
                 <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">

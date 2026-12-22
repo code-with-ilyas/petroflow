@@ -68,7 +68,7 @@ class StockLedgerController extends Controller
             ->pluck('ledger_balance', 'product_id');
 
         return view('stock-ledger.index', [
-            'movements' => $this->filteredQuery($request)->paginate(15)->withQueryString(),
+            'movements' => $this->filteredQuery($request)->paginate(5)->withQueryString(),
             'products' => $products,
             'tanks' => $tanks,
             'balances' => $balances,

@@ -310,14 +310,18 @@
             $sidebarImg = $dashSite['sidebar_card_image'] ?? ($dashSite['logo_path'] ?? null);
         @endphp
         <div class="p-4">
-            <div class="rounded-2xl overflow-hidden relative bg-navy-900 border border-white/10 p-4">
-                @if ($sidebarImg)
-                    <img src="{{ asset($sidebarImg) }}" alt="Brand" class="w-9 h-9 rounded-xl object-cover mb-2.5 border border-white/15 shadow-sm">
-                @endif
-                <div class="text-xs font-bold text-white">{{ $dashSite['sidebar_card_title'] ?? 'Fueling a' }}</div>
-                <div class="text-sm font-extrabold text-emerald-400">{{ $dashSite['sidebar_card_highlight'] ?? 'Better Tomorrow' }}</div>
-                <div class="mt-2 text-[10px] text-slate-400 truncate">
-                    {{ ! empty($dashSite['sidebar_card_subtitle']) ? $dashSite['sidebar_card_subtitle'] : (auth()->user()->isSuperAdmin() ? 'Platform Control Center' : (auth()->user()->tenant->name ?? 'PSO ERP')) }}
+            <div class="rounded-2xl overflow-hidden relative border border-white/10 p-4 bg-gradient-to-br from-navy-800 via-navy-900 to-emerald-900 shadow-lg shadow-navy-900/30">
+                <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-400/20 blur-xl"></div>
+                <div class="absolute -left-8 -bottom-10 w-24 h-24 rounded-full bg-emerald-500/10 blur-xl"></div>
+                <div class="relative">
+                    @if ($sidebarImg)
+                        <img src="{{ asset($sidebarImg) }}" alt="Brand" class="w-10 h-10 rounded-xl object-cover mb-2.5 border border-white/20 shadow-md">
+                    @endif
+                    <div class="text-sm font-extrabold leading-snug text-white">{{ \App\Models\SiteSetting::footerTagline(auth()->user()->tenant_id) }}</div>
+                    <div class="mt-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300/90">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+                        <span class="truncate">{{ ! empty($dashSite['sidebar_card_subtitle']) ? $dashSite['sidebar_card_subtitle'] : (auth()->user()->isSuperAdmin() ? 'Platform Control Center' : (auth()->user()->tenant->name ?? 'PSO ERP')) }}</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -337,7 +341,7 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-2.5">
                         <h1 class="text-sm sm:text-base font-extrabold text-navy-800 tracking-tight truncate">
-                            {{ $dashSite['footer_title'] ?? 'Petrol Pump & CNG Management System' }}
+                            {{ \App\Models\SiteSetting::dashboardTitle(auth()->user()->tenant_id) }}
                         </h1>
                         <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10px] font-bold text-emerald-700 shrink-0">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -473,18 +477,25 @@
             @yield('content')
         </main>
 
-        {{-- Footer Status Bar --}}
-        <footer class="bg-white border-t border-slate-200 px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <div>
-                <span class="font-semibold text-navy-800">{{ $dashSite['footer_title'] ?? 'PSO Petrol Pump & CNG Management System' }}</span>
-                <span class="mx-2 text-slate-300">|</span>
-                <span>Powered by <strong class="text-slate-700">Laravel 12</strong></span>
-            </div>
-            <div class="flex items-center gap-4">
-                <span>{{ ! empty($dashSite['app_version']) ? $dashSite['app_version'] : 'Version 1.0.0' }}</span>
-                <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-600">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> {{ ! empty($dashSite['system_status']) ? $dashSite['system_status'] : 'System Online' }}
-                </span>
+        {{-- Footer --}}
+        <footer class="shrink-0 border-t border-slate-200/80 bg-gradient-to-r from-white via-emerald-50/40 to-white px-5 sm:px-7 py-3">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500">
+                <div class="flex items-center gap-3 min-w-0">
+                    @if (! empty($dashSite['logo_path']))
+                        <img src="{{ asset($dashSite['logo_path']) }}" alt="Logo" class="w-8 h-8 rounded-lg object-cover border border-slate-200 shadow-sm shrink-0">
+                    @endif
+                    <div class="min-w-0 text-center sm:text-left">
+                        <div class="font-extrabold text-navy-800 truncate">{{ \App\Models\SiteSetting::softwareName(auth()->user()->tenant_id) }}</div>
+                        <div class="text-[11px] font-semibold text-emerald-600 truncate">{{ \App\Models\SiteSetting::footerTagline(auth()->user()->tenant_id) }}</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <span class="hidden md:inline text-slate-400">&copy; {{ now()->year }} {{ auth()->user()->tenant->name ?? \App\Models\SiteSetting::softwareName(auth()->user()->tenant_id) }}</span>
+                    <span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 font-semibold">{{ ! empty($dashSite['app_version']) ? $dashSite['app_version'] : 'Version 1.0.0' }}</span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-bold text-emerald-700">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> {{ ! empty($dashSite['system_status']) ? $dashSite['system_status'] : 'System Online' }}
+                    </span>
+                </div>
             </div>
         </footer>
     </div>

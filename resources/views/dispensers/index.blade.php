@@ -33,7 +33,7 @@
                     <form method="POST" action="{{ route('nozzles.store') }}" class="grid sm:grid-cols-2 gap-3 text-xs">
                         @csrf
                         <select name="dispenser_id" required class="px-3 py-2 rounded-xl border border-slate-300">
-                            @foreach ($dispensers as $d)
+                            @foreach ($allDispensers as $d)
                                 <option value="{{ $d->id }}">{{ $d->station->code }} • {{ $d->name }} ({{ $d->code }}){{ $d->is_active ? '' : ' — Inactive' }}</option>
                             @endforeach
                         </select>
@@ -126,7 +126,7 @@
                 @endforelse
             </tbody>
         </table>
-        <div class="flex items-center gap-2 mt-3 text-xs" data-pager="dispenserRows"></div>
+        <div class="mt-4">{{ $dispensers->links() }}</div>
     </div>
 
     {{-- Nozzles Table --}}
@@ -219,44 +219,19 @@
                 @endforelse
             </tbody>
         </table>
-        <div class="flex items-center gap-2 mt-3 text-xs" data-pager="nozzleRows"></div>
+        <div class="mt-4">{{ $nozzles->links() }}</div>
     </div>
 
     <script>
-        // Live search + 5-per-page paging for both tables (no Filter/Apply buttons).
+        // Live search within the current page (server pagination, 5 per page).
         document.querySelectorAll('[data-live-search]').forEach(function (input) {
-            var bodyId = input.getAttribute('data-live-search');
-            var body = document.getElementById(bodyId);
-            var pager = document.querySelector('[data-pager="' + bodyId + '"]');
-            var rows = Array.prototype.slice.call(body.querySelectorAll('[data-search-row]'));
-            var page = 1, perPage = 5;
-
-            function render() {
+            var body = document.getElementById(input.getAttribute('data-live-search'));
+            input.addEventListener('input', function () {
                 var term = input.value.trim().toLowerCase();
-                var visible = rows.filter(function (row) {
-                    return !term || row.textContent.toLowerCase().indexOf(term) !== -1;
+                body.querySelectorAll('[data-search-row]').forEach(function (row) {
+                    row.style.display = !term || row.textContent.toLowerCase().indexOf(term) !== -1 ? '' : 'none';
                 });
-                var pages = Math.max(1, Math.ceil(visible.length / perPage));
-                if (page > pages) page = pages;
-                rows.forEach(function (row) { row.style.display = 'none'; });
-                visible.slice((page - 1) * perPage, page * perPage).forEach(function (row) { row.style.display = ''; });
-                pager.innerHTML = '';
-                if (pages > 1) {
-                    for (var i = 1; i <= pages; i++) {
-                        (function (n) {
-                            var btn = document.createElement('button');
-                            btn.type = 'button';
-                            btn.textContent = n;
-                            btn.className = 'px-2.5 py-1 rounded-lg font-bold ' + (n === page ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-600');
-                            btn.addEventListener('click', function () { page = n; render(); });
-                            pager.appendChild(btn);
-                        })(i);
-                    }
-                }
-            }
-
-            input.addEventListener('input', function () { page = 1; render(); });
-            render();
+            });
         });
     </script>
 @endsection

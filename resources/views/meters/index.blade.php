@@ -110,6 +110,7 @@
                 @endforelse
             </tbody>
         </table>
+        <div class="mt-4">{{ $readings->links() }}</div>
     </div>
     {{-- CNG History Table --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
@@ -140,6 +141,7 @@
                 @endforelse
             </tbody>
         </table>
+        <div class="mt-4">{{ $cngReadings->links() }}</div>
     </div>
 
     <script>

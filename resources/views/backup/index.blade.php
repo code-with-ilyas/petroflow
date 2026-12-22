@@ -41,6 +41,7 @@
                         </div>
                     @endforeach
                 </div>
+                <div class="mt-4">{{ $serverBackups->links() }}</div>
             @endif
         </div>
 

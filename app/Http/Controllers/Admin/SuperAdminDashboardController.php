@@ -40,7 +40,7 @@ class SuperAdminDashboardController extends Controller
 
         $tenants = Tenant::with(['latestSubscription', 'stations'])
             ->latest()
-            ->take(10)
+            ->take(5)
             ->get();
 
         return view('admin.dashboard', compact('stats', 'expiringSubscriptions', 'tenants'));

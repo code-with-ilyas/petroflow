@@ -48,6 +48,27 @@
             </div>
         </div>
 
+        {{-- Dashboard & Footer --}}
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-navy-800 border-b border-slate-100 pb-2">Dashboard &amp; Footer</h3>
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-navy-800 mb-1">Dashboard Title</label>
+                    <input type="text" name="dashboard_title" maxlength="120"
+                        value="{{ old('dashboard_title', $settings['dashboard_title'] ?? ($branding['dashboard_title'] ?? 'Petrol Pump & CNG Management System')) }}"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300" placeholder="e.g. Petrol Pump & CNG Management System">
+                    <p class="text-[11px] text-slate-500 mt-1">Big title shown at the top of your dashboard.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-navy-800 mb-1">Footer Tagline</label>
+                    <input type="text" name="footer_tagline" maxlength="120"
+                        value="{{ old('footer_tagline', $settings['footer_tagline'] ?? ($branding['footer_tagline'] ?? 'Fueling a Better Tomorrow')) }}"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300" placeholder="e.g. Fueling a Better Tomorrow">
+                    <p class="text-[11px] text-slate-500 mt-1">Shown in the sidebar card and the dashboard footer.</p>
+                </div>
+            </div>
+        </div>
+
         {{-- Logo & Favicon --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-6 space-y-4">
             <h3 class="text-base font-extrabold text-navy-800 border-b border-slate-100 pb-2">Logo &amp; Favicon</h3>

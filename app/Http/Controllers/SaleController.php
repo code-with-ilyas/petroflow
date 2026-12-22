@@ -51,7 +51,7 @@ class SaleController extends Controller
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('sold_at')
-            ->paginate(15);
+            ->paginate(5);
 
         return view('sales.index', [
             'products' => $products,

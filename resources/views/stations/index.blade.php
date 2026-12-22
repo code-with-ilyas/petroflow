@@ -67,5 +67,6 @@
                 @endforeach
             </tbody>
         </table>
+        <div class="mt-4">{{ $stations->links() }}</div>
     </div>
 @endsection

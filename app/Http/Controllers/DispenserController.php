@@ -41,7 +41,11 @@ class DispenserController extends Controller
             ->whereIn('station_id', $scope['stationIds'])
             ->orderBy('station_id')
             ->orderBy('code')
-            ->get();
+            ->paginate(5, ['*'], 'dispensers_page')->withQueryString();
+
+        $allDispensers = Dispenser::where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->orderBy('code')->get();
 
         $nozzles = Nozzle::with(['dispenser', 'tank', 'product', 'station'])
             ->withCount('readings')
@@ -50,7 +54,7 @@ class DispenserController extends Controller
             ->orderBy('station_id')
             ->orderBy('dispenser_id')
             ->orderBy('nozzle_number')
-            ->get();
+            ->paginate(5, ['*'], 'nozzles_page')->withQueryString();
 
         $products = Product::with('station')
             ->where('tenant_id', $tenantId)
@@ -68,6 +72,7 @@ class DispenserController extends Controller
 
         return view('dispensers.index', [
             'dispensers' => $dispensers,
+            'allDispensers' => $allDispensers,
             'nozzles' => $nozzles,
             'products' => $products,
             'tanks' => $tanks,

@@ -74,11 +74,19 @@ class ReportController extends Controller
     public function index(Request $request): View
     {
         $data = $this->buildReportData($request);
+        $scope = $this->resolveStationScope($request);
+        $data['salesPage'] = Sale::with(['product', 'station'])
+            ->where('tenant_id', $request->user()->tenant_id)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('status', 'completed')
+            ->whereDate('sold_at', '>=', $data['fromDate'])
+            ->whereDate('sold_at', '<=', $data['toDate'])
+            ->latest('sold_at')
+            ->paginate(5, ['*'], 'sales_page')->withQueryString();
         $data['auditLogs'] = AuditLog::with('user')
             ->where('tenant_id', $request->user()->tenant_id)
             ->latest()
-            ->take(15)
-            ->get();
+            ->paginate(5, ['*'], 'audit_page')->withQueryString();
 
         return view('reports.index', $data);
     }
@@ -171,8 +179,7 @@ class ReportController extends Controller
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('report_month')
             ->latest('generated_at')
-            ->take(24)
-            ->get();
+            ->paginate(5, ['*'], 'stock_reports_page')->withQueryString();
 
         return view('reports.stock', $data);
     }

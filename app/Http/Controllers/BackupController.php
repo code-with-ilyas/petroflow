@@ -7,6 +7,7 @@ use App\Services\BackupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
@@ -28,9 +29,19 @@ class BackupController extends Controller
     public function index(Request $request): View
     {
         abort_unless($request->user()->isSuperAdmin() || $request->user()->can('backup.manage'), 403);
+        $allBackups = $request->user()->isSuperAdmin() ? $this->backups->listBackups() : [];
+        $page = max(1, (int) $request->input('backups_page', 1));
+        $serverBackups = new LengthAwarePaginator(
+            array_slice($allBackups, ($page - 1) * 5, 5),
+            count($allBackups),
+            5,
+            $page,
+            ['path' => $request->url(), 'pageName' => 'backups_page']
+        );
+
         return view('backup.index', [
             'isSuperAdmin' => $request->user()->isSuperAdmin(),
-            'serverBackups' => $request->user()->isSuperAdmin() ? $this->backups->listBackups() : [],
+            'serverBackups' => $serverBackups,
         ]);
     }
 

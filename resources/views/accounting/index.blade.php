@@ -145,6 +145,7 @@
                     @endforelse
                 </tbody>
             </table>
+        <div class="mt-4">{{ $entries->links() }}</div>
         </div>
     </div>
 @endsection
