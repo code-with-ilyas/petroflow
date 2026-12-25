@@ -255,6 +255,47 @@ class MeterReadingController extends Controller
         return back()->with('status', "{$nozzle->name} add ho gaya (Active). Nozzle ki koi limit nahi hai.");
     }
 
+    /** HOBC alag nozzle: HOBC type on + product (na ho to) + active nozzle ek click mein. */
+    public function addHobcNozzle(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['station_id' => ['required', 'integer']]);
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+        $tenantId = $request->user()->tenant_id;
+        $stationId = (int) $validated['station_id'];
+
+        $nozzle = DB::transaction(function () use ($tenantId, $stationId) {
+            \App\Models\Station::where('tenant_id', $tenantId)->findOrFail($stationId)
+                ->update(['has_hobc' => true]);
+            $product = Product::firstOrCreate(
+                ['tenant_id' => $tenantId, 'station_id' => $stationId, 'category' => 'hobc'],
+                ['name' => 'HOBC', 'unit' => 'litre', 'purchase_price' => 0, 'selling_price' => 0, 'current_stock' => 0, 'is_active' => true]
+            );
+            if (! $product->is_active) {
+                $product->update(['is_active' => true]);
+            }
+            $dispenser = Dispenser::firstOrCreate(
+                ['tenant_id' => $tenantId, 'station_id' => $stationId, 'name' => 'Dispenser 1'],
+                ['code' => 'DISP-1', 'is_active' => true]
+            );
+            $tank = FuelTank::where('tenant_id', $tenantId)->where('station_id', $stationId)
+                ->where('product_id', $product->id)->where('is_active', true)->first();
+            $next = (int) Nozzle::where('tenant_id', $tenantId)->where('station_id', $stationId)
+                ->where('product_id', $product->id)->count() + 1;
+            $number = (int) Nozzle::where('tenant_id', $tenantId)->where('station_id', $stationId)->max('nozzle_number') + 1;
+            while (Nozzle::where('dispenser_id', $dispenser->id)->where('nozzle_number', $number)->exists()) {
+                $number++;
+            }
+            return Nozzle::create([
+                'tenant_id' => $tenantId, 'station_id' => $stationId,
+                'dispenser_id' => $dispenser->id, 'tank_id' => $tank?->id,
+                'product_id' => $product->id, 'name' => 'HOBC ('.$next.')',
+                'nozzle_number' => $number, 'current_reading' => 0, 'is_active' => true,
+            ]);
+        });
+
+        return back()->with('status', "{$nozzle->name} add ho gaya (Active) — HOBC rate Products mein set kar len, phir Daily Entry mein HOBC nozzle nazar ayega.");
+    }
+
     /** Poori sheet ek sath save — ya sab, ya kuch nahi (double entry nahi). */
     public function storeNozzleEntry(Request $request): RedirectResponse
     {

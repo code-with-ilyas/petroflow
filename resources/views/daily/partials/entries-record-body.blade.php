@@ -90,14 +90,40 @@
             </tr></tfoot>
         @endif
     </table></div>
-    @if ($lubSales->isNotEmpty())
-        <div class="px-3 py-2 border-t border-slate-100 text-xs">
-            <span class="font-extrabold text-navy-800">Lub Items:</span>
-            @foreach ($lubSales as $s)
-                <span class="inline-block mr-3 whitespace-nowrap">{{ $s->product?->name }} — {{ $fmt($s->quantity) }} × Rs. {{ $fmt($s->unit_price) }} = <b>Rs. {{ $fmt($s->total_amount) }}</b></span>
-            @endforeach
-        </div>
-    @endif
+</div>
+
+{{-- Lub items — mukammal data table --}}
+<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+    <div class="px-3 py-2 bg-navy-800 text-white text-xs font-extrabold">Lub Items — {{ \Illuminate\Support\Carbon::parse($date)->format('d-m-Y') }}</div>
+    <div class="overflow-auto"><table class="w-full text-xs min-w-[640px]">
+        <thead><tr class="bg-slate-50 text-left text-slate-500">
+            <th class="px-3 py-2 whitespace-nowrap">S.No</th><th class="px-3 py-2 whitespace-nowrap">Lub Item</th>
+            <th class="px-3 py-2 whitespace-nowrap">Invoice</th>
+            <th class="px-3 py-2 text-right whitespace-nowrap">Qty</th><th class="px-3 py-2 text-right whitespace-nowrap">Rate</th>
+            <th class="px-3 py-2 text-right whitespace-nowrap">Amount</th>
+        </tr></thead>
+        <tbody>
+            @forelse ($lubSales as $i => $s)
+                <tr class="border-t border-slate-100">
+                    <td class="px-3 py-2">{{ $i + 1 }}</td>
+                    <td class="px-3 py-2 font-bold text-navy-800 whitespace-nowrap">{{ $s->product?->name }}</td>
+                    <td class="px-3 py-2 whitespace-nowrap">{{ $s->invoice_no }}</td>
+                    <td class="px-3 py-2 text-right">{{ $fmt($s->quantity) }}</td>
+                    <td class="px-3 py-2 text-right">Rs. {{ $fmt($s->unit_price) }}</td>
+                    <td class="px-3 py-2 text-right font-bold">Rs. {{ $fmt($s->total_amount) }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="6" class="px-4 py-5 text-center text-slate-500">Is date ki Lub sale nahi hai.</td></tr>
+            @endforelse
+        </tbody>
+        @if ($lubSales->isNotEmpty())
+            <tfoot><tr class="border-t-2 border-slate-200 bg-slate-50 font-extrabold">
+                <td colspan="3" class="px-3 py-2 text-right">Lub Total</td>
+                <td class="px-3 py-2 text-right">{{ $fmt($lubSales->sum('quantity')) }}</td><td></td>
+                <td class="px-3 py-2 text-right">Rs. {{ $fmt($lubSales->sum('total_amount')) }}</td>
+            </tr></tfoot>
+        @endif
+    </table></div>
 </div>
 
 {{-- Cash Book entries --}}

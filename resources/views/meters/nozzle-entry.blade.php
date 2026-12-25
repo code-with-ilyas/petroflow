@@ -14,6 +14,11 @@
     </select>
     <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-white text-[11px] font-extrabold whitespace-nowrap">+ Add Nozzle</button>
 </form>
+<form method="POST" action="{{ route('nozzle-entry.add-hobc') }}">
+    @csrf
+    <input type="hidden" name="station_id" value="{{ $station->id }}">
+    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold whitespace-nowrap" title="HOBC ka alag nozzle add karen">+ HOBC Nozzle</button>
+</form>
 <button type="button" onclick="document.getElementById('manageNozzles').classList.remove('hidden')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold whitespace-nowrap">Manage Nozzles</button>
 <form method="POST" action="{{ route('nozzle-entry.setup') }}">
     @csrf
