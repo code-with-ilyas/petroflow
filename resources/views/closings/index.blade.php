@@ -8,6 +8,44 @@
         <p class="text-xs sm:text-sm text-slate-500">Manage shift handovers, expected vs. actual cash reconciliation, and manager approvals.</p>
     </div>
 
+    {{-- Daily Entries: nozzle + cash sale + cash book ka din ka total khud ata hai --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+        <h3 class="text-base font-extrabold text-navy-800 mb-1">Daily Entries — Din Ka Total</h3>
+        <p class="text-xs text-slate-500 mb-3">Daily Entry save karte hi yahan row khud ban jati hai. Neeche Generate Daily Closing se cash mila kar closing submit karen.</p>
+        <table class="w-full text-left text-xs">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="pb-2 font-bold w-10">S.No</th>
+                    <th class="pb-2 font-bold">Date</th>
+                    <th class="pb-2 font-bold text-right">Total Sale</th>
+                    <th class="pb-2 font-bold text-right">Cash</th>
+                    <th class="pb-2 font-bold text-right">PSO Card</th>
+                    <th class="pb-2 font-bold text-right">Bank</th>
+                    <th class="pb-2 font-bold text-right">Udhar</th>
+                    <th class="pb-2 font-bold text-right">Cash Book</th>
+                    <th class="pb-2 font-bold text-right">Expenses</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($dailyEntries as $row)
+                    <tr>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 font-bold text-navy-800 whitespace-nowrap">{{ \Illuminate\Support\Carbon::parse($row['date'])->format('d-m-Y') }}<span class="block text-[11px] font-semibold text-slate-400">{{ $row['station_name'] }}</span></td>
+                        <td class="py-2.5 text-right font-extrabold text-navy-800 whitespace-nowrap">Rs. {{ number_format($row['total'], 2) }}<span class="block text-[11px] font-semibold text-slate-400">Fuel {{ number_format($row['fuel_total'], 0) }} + Lub {{ number_format($row['lub_total'], 0) }}</span></td>
+                        <td class="py-2.5 text-right whitespace-nowrap">{{ $row['payment_saved'] ? number_format($row['cash'], 2) : '—' }}</td>
+                        <td class="py-2.5 text-right whitespace-nowrap">{{ $row['payment_saved'] ? number_format($row['pso_card'], 2) : '—' }}</td>
+                        <td class="py-2.5 text-right whitespace-nowrap">{{ $row['payment_saved'] ? number_format($row['bank'], 2) : '—' }}</td>
+                        <td class="py-2.5 text-right whitespace-nowrap">{{ $row['payment_saved'] ? number_format($row['udhar'], 2) : '—' }}</td>
+                        <td class="py-2.5 text-right whitespace-nowrap">{{ number_format($row['cashbook_debit'] - $row['cashbook_credit'], 2) }}</td>
+                        <td class="py-2.5 text-right whitespace-nowrap">{{ number_format($row['expenses'], 2) }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="9" class="py-4 text-slate-500">Abhi koi daily entry nahi hai — pehle Daily Entry mein nozzle reading save karen, row yahan khud ayegi.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
     <div class="grid lg:grid-cols-2 gap-5">
         {{-- Open Shift --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
@@ -91,7 +129,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="py-4 text-slate-500 text-xs">No daily closings submitted yet.</td></tr>
+                    <tr><td colspan="8" class="py-4 text-slate-500 text-xs">No daily closings submitted yet — upar Daily Entries se din ka total dekh kar Generate Daily Closing karen.</td></tr>
                 @endforelse
             </tbody>
         </table>

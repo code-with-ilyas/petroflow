@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesStationScope;
+use App\Models\CashBookEntry;
 use App\Models\DailyClosing;
+use App\Models\DailySalePayment;
+use App\Models\MeterReading;
 use App\Models\Expense;
 use App\Models\Sale;
 use App\Models\Shift;
@@ -43,7 +46,72 @@ class ShiftClosingController extends Controller
             'shifts' => $shifts,
             'closings' => $closings,
             'stations' => $scope['stations'],
+            'dailyEntries' => $this->dailyEntries($tenantId, $scope['stationIds'], $scope['stations']),
         ]);
+    }
+
+
+    /**
+     * Daily Entry (nozzle + cash sale + cash book) ka din ka total khud show karo.
+     * Pehle ye entries tabhi nazar ati thin jab manual Generate Daily Closing
+     * chalaya jaye — is liye page khali lagta tha. Ab entry save hotay hi
+     * yahan row ban jati hai, closing submit karna alag step hai.
+     */
+    private function dailyEntries($tenantId, $stationIds, $stations)
+    {
+        $stationNames = $stations->pluck('name', 'id');
+        $rows = collect();
+        $key = fn ($stationId, $date) => $stationId.'|'.substr((string) $date, 0, 10);
+        $blank = fn ($stationId, $date) => [
+            'station_id' => (int) $stationId, 'station_name' => $stationNames[$stationId] ?? '',
+            'date' => substr((string) $date, 0, 10), 'fuel_total' => 0.0, 'lub_total' => 0.0,
+            'total' => 0.0, 'cash' => 0.0, 'pso_card' => 0.0, 'bank' => 0.0, 'udhar' => 0.0,
+            'cashbook_debit' => 0.0, 'cashbook_credit' => 0.0, 'expenses' => 0.0, 'payment_saved' => false,
+        ];
+
+        foreach (MeterReading::where('tenant_id', $tenantId)->whereIn('station_id', $stationIds)
+            ->selectRaw('station_id, reading_date, SUM(total_amount) as total')
+            ->groupBy('station_id', 'reading_date')->get() as $r) {
+            $k = $key($r->station_id, $r->reading_date);
+            $row = $rows->get($k, $blank($r->station_id, $r->reading_date));
+            $row['fuel_total'] = (float) $r->total;
+            $rows->put($k, $row);
+        }
+        foreach (DailySalePayment::where('tenant_id', $tenantId)->whereIn('station_id', $stationIds)
+            ->selectRaw('station_id, sale_date, SUM(fuel_total) as fuel, SUM(lub_total) as lub, SUM(total_amount) as total, SUM(cash_amount) as cash, SUM(pso_card_amount) as pso, SUM(bank_amount) as bank, SUM(udhar_amount) as udhar')
+            ->groupBy('station_id', 'sale_date')->get() as $r) {
+            $k = $key($r->station_id, $r->sale_date);
+            $row = $rows->get($k, $blank($r->station_id, $r->sale_date));
+            // Payment total hi asal total hai (fuel+lub) — meter total dobara add nahi.
+            $row['fuel_total'] = (float) $r->fuel; $row['lub_total'] = (float) $r->lub;
+            $row['total'] = (float) $r->total; $row['cash'] = (float) $r->cash;
+            $row['pso_card'] = (float) $r->pso; $row['bank'] = (float) $r->bank;
+            $row['udhar'] = (float) $r->udhar; $row['payment_saved'] = true;
+            $rows->put($k, $row);
+        }
+        foreach (CashBookEntry::where('tenant_id', $tenantId)->whereIn('station_id', $stationIds)
+            ->selectRaw('station_id, entry_date, SUM(debit) as debit, SUM(credit) as credit')
+            ->groupBy('station_id', 'entry_date')->get() as $r) {
+            $k = $key($r->station_id, $r->entry_date);
+            $row = $rows->get($k, $blank($r->station_id, $r->entry_date));
+            $row['cashbook_debit'] = (float) $r->debit; $row['cashbook_credit'] = (float) $r->credit;
+            $rows->put($k, $row);
+        }
+        foreach (Expense::where('tenant_id', $tenantId)->whereIn('station_id', $stationIds)
+            ->selectRaw('station_id, expense_date, SUM(amount) as total')
+            ->groupBy('station_id', 'expense_date')->get() as $r) {
+            $k = $key($r->station_id, $r->expense_date);
+            $row = $rows->get($k, $blank($r->station_id, $r->expense_date));
+            $row['expenses'] = (float) $r->total;
+            $rows->put($k, $row);
+        }
+
+        return $rows->map(function ($row) {
+            if (! $row['payment_saved']) {
+                $row['total'] = $row['fuel_total'];
+            }
+            return $row;
+        })->sortByDesc('date')->values()->take(31);
     }
 
     public function openShift(Request $request): RedirectResponse
@@ -130,6 +198,21 @@ class ShiftClosingController extends Controller
             $bankSales = (float) (clone $salesQuery)->where('payment_method', 'bank_transfer')->sum('total_amount');
             $creditSales = (float) (clone $salesQuery)->where('payment_method', 'credit')->sum('total_amount');
 
+            // Daily Entry flow: asal payment split DailySalePayment mein hai
+            // (Cash / PSO Card / Bank / Udhar). Sale rows sab 'cash' hain, is
+            // liye split wahan se lo warna card/bank/udhar cash mein ginay jayenge.
+            $dailyPayments = DailySalePayment::where('tenant_id', $tenantId)
+                ->where('station_id', $stationId)->whereDate('sale_date', $date);
+            if ((clone $dailyPayments)->exists()) {
+                $cashSales = (float) (clone $dailyPayments)->sum('cash_amount');
+                $cardSales = (float) (clone $dailyPayments)->sum('pso_card_amount');
+                $bankSales = (float) (clone $dailyPayments)->sum('bank_amount');
+                $creditSales = (float) (clone $dailyPayments)->sum('udhar_amount');
+            }
+            $cashBookNet = (float) CashBookEntry::where('tenant_id', $tenantId)
+                ->where('station_id', $stationId)->whereDate('entry_date', $date)
+                ->selectRaw('COALESCE(SUM(debit),0) - COALESCE(SUM(credit),0) as net')->value('net');
+
             $expensesTotal = (float) Expense::where('tenant_id', $tenantId)
                 ->where('station_id', $stationId)
                 ->whereDate('expense_date', $date)
@@ -142,7 +225,7 @@ class ShiftClosingController extends Controller
                 ->sum('amount');
 
             $openingCash = (float) $validated['opening_cash'];
-            $expectedCash = $openingCash + $cashSales - $expensesTotal - $supplierPayments;
+            $expectedCash = $openingCash + $cashSales + $cashBookNet - $expensesTotal - $supplierPayments;
             $actualCash = (float) $validated['actual_cash'];
             $cashDifference = $actualCash - $expectedCash;
 
