@@ -4,7 +4,7 @@
 
 @section('content')
     <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">{{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode(', ') }} Products</h2>
+        <h2 class="text-2xl font-extrabold text-navy-800">{{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'hobc' => 'HOBC', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode(', ') }} Products</h2>
         <p class="text-xs sm:text-sm text-slate-500">Manage station-wise products, purchase/selling rates, profit margins, and price history.</p>
     </div>
 
@@ -103,7 +103,7 @@
                                         @csrf
                                         <input type="text" name="name" value="{{ $p->name }}" required class="px-2 py-1 rounded-lg border border-slate-200 col-span-2" title="Product Name">
                                         <select name="category" required class="px-2 py-1 rounded-lg border border-slate-200" title="Category">
-                                            @foreach (collect(['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricant' => 'Lubricant', 'engine_oil' => 'Engine Oil', 'other' => 'Other'])->only(auth()->user()->tenant->allowedProductCategories()) as $value => $label)
+                                            @foreach (collect(['petrol' => 'Petrol', 'diesel' => 'Diesel', 'hobc' => 'HOBC', 'cng' => 'CNG', 'lubricant' => 'Lubricant', 'engine_oil' => 'Engine Oil', 'other' => 'Other'])->only(auth()->user()->tenant->allowedProductCategories()) as $value => $label)
                                                 <option value="{{ $value }}" @selected($p->category === $value)>{{ $label }}</option>
                                             @endforeach
                                         </select>

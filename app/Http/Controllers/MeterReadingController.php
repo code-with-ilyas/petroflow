@@ -105,11 +105,237 @@ class MeterReadingController extends Controller
         ]);
     }
 
+    /** Phase 1 (Daily Sale Flow): saaray active nozzle ek hi sheet par. */
+    public function nozzleEntry(Request $request): View
+    {
+        $scope = $this->resolveStationScope($request);
+        $station = $scope['activeStation'] ?? $scope['stations']->first();
+        abort_unless($station, 403, 'No station assigned.');
+
+        $nozzles = Nozzle::with(['dispenser', 'product', 'tank', 'station'])
+            ->where('tenant_id', $request->user()->tenant_id)
+            ->where('station_id', $station->id)
+            ->where('is_active', true)
+            ->whereHas('dispenser', fn ($q) => $q->where('is_active', true))
+            ->whereHas('product', fn ($q) => $q->where('is_active', true)
+                ->whereIn('category', ['petrol', 'diesel', 'hobc']))
+            ->where(fn ($q) => $q->whereNull('tank_id')
+                ->orWhereHas('tank', fn ($t) => $t->where('is_active', true)))
+            ->orderBy('nozzle_number')
+            ->get()
+            ->filter(fn ($n) => $request->user()->tenant->hasFuelType($n->product->category))
+            ->values();
+
+        $totalNozzles = Nozzle::where('tenant_id', $request->user()->tenant_id)
+            ->where('station_id', $station->id)->count();
+
+        return view('meters.nozzle-entry', [
+            'station' => $station,
+            'stations' => $scope['stations'],
+            'nozzles' => $nozzles,
+            'totalNozzles' => $totalNozzles,
+            'mode' => $station->nozzle_entry_mode ?: 'one_shift',
+        ]);
+    }
+
+    /** Entry setting: One Shift ya Shift Wise — clear option. */
+    public function updateNozzleMode(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'],
+            'nozzle_entry_mode' => ['required', 'in:one_shift,shift_wise'],
+        ]);
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+
+        \App\Models\Station::where('tenant_id', $request->user()->tenant_id)
+            ->findOrFail($validated['station_id'])
+            ->update(['nozzle_entry_mode' => $validated['nozzle_entry_mode']]);
+
+        return back()->with('status', $validated['nozzle_entry_mode'] === 'shift_wise'
+            ? 'Entry setting: Shift Wise (Morning / Evening / Night).'
+            : 'Entry setting: One Shift (roz ek entry).');
+    }
+
+    /** 12 nozzle ready setup — naye slots Deactive, admin Active kare. Unlimited add alag se ho sakta hai. */
+    public function setupNozzles(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['station_id' => ['required', 'integer']]);
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+        $tenantId = $request->user()->tenant_id;
+        $stationId = (int) $validated['station_id'];
+
+        $products = Product::where('tenant_id', $tenantId)->where('station_id', $stationId)
+            ->where('is_active', true)->whereIn('category', ['petrol', 'diesel', 'hobc'])
+            ->get()->filter(fn ($p) => $request->user()->tenant->hasFuelType($p->category))->values();
+
+        if ($products->isEmpty()) {
+            return back()->with('limit_modal', [
+                'title' => 'Product Pehle Banayen',
+                'message' => '12 nozzle setup se pehle Petrol / Diesel / HOBC product add karen, taake har nozzle apne product se link ho.',
+                'details' => [],
+            ]);
+        }
+
+        $created = DB::transaction(function () use ($tenantId, $stationId, $products) {
+            $dispenser = Dispenser::firstOrCreate(
+                ['tenant_id' => $tenantId, 'station_id' => $stationId, 'name' => 'Dispenser 1'],
+                ['code' => 'DISP-1', 'is_active' => true]
+            );
+            $existing = Nozzle::where('tenant_id', $tenantId)->where('station_id', $stationId)->count();
+            $nextNumber = (int) Nozzle::where('tenant_id', $tenantId)->where('station_id', $stationId)->max('nozzle_number');
+            $made = 0;
+            for ($i = $existing; $i < 12; $i++) {
+                $nextNumber++;
+                $product = $products[$i % $products->count()];
+                $tank = FuelTank::where('tenant_id', $tenantId)->where('station_id', $stationId)
+                    ->where('product_id', $product->id)->where('is_active', true)->first();
+                Nozzle::create([
+                    'tenant_id' => $tenantId, 'station_id' => $stationId,
+                    'dispenser_id' => $dispenser->id, 'tank_id' => $tank?->id,
+                    'product_id' => $product->id,
+                    'name' => ucfirst($product->category === 'hobc' ? 'HOBC' : $product->category) . ' Nozzle ' . $nextNumber,
+                    'nozzle_number' => $nextNumber, 'current_reading' => 0, 'is_active' => false,
+                ]);
+                $made++;
+            }
+            return $made;
+        });
+
+        return back()->with('status', $created > 0
+            ? "{$created} nozzle ready kar diye hain (Deactive). Dispensers & Nozzles se jo use karna hai usay Active karen."
+            : '12 ya zyada nozzle pehle se mojood hain. Unlimited aur add kar sakte hain.');
+    }
+
+    /** Poori sheet ek sath save — ya sab, ya kuch nahi (double entry nahi). */
+    public function storeNozzleEntry(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'],
+            'reading_date' => ['required', 'date'],
+            'shift_label' => ['nullable', 'in:Morning,Evening,Night'],
+            'entries' => ['required', 'array', 'min:1'],
+            'entries.*.nozzle_id' => ['required', 'integer'],
+            'entries.*.closing_reading' => ['nullable', 'numeric', 'min:0'],
+            'entries.*.test_quantity' => ['nullable', 'numeric', 'min:0'],
+        ]);
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+        $tenantId = $request->user()->tenant_id;
+
+        $station = \App\Models\Station::where('tenant_id', $tenantId)->findOrFail($validated['station_id']);
+        $shift = ($station->nozzle_entry_mode ?: 'one_shift') === 'shift_wise'
+            ? ($validated['shift_label'] ?? 'Morning') : 'Daily';
+
+        $entries = collect($validated['entries'])
+            ->filter(fn ($e) => isset($e['closing_reading']) && $e['closing_reading'] !== '' && $e['closing_reading'] !== null)
+            ->values();
+        if ($entries->isEmpty()) {
+            return back()->withInput()->with('limit_modal', [
+                'title' => 'Closing Reading Likhen',
+                'message' => 'Kam az kam ek nozzle ki Closing reading likhen.',
+                'details' => [],
+            ]);
+        }
+
+        $result = DB::transaction(function () use ($entries, $validated, $request, $tenantId, $shift) {
+            $rows = [];
+            foreach ($entries as $entry) {
+                $nozzle = Nozzle::with(['product', 'tank', 'dispenser'])
+                    ->where('tenant_id', $tenantId)->where('station_id', $validated['station_id'])
+                    ->lockForUpdate()->findOrFail($entry['nozzle_id']);
+
+                if (! $nozzle->is_active || ! $nozzle->product?->is_active
+                    || ($nozzle->dispenser && ! $nozzle->dispenser->is_active)
+                    || ($nozzle->tank_id && $nozzle->tank && ! $nozzle->tank->is_active)) {
+                    return ['title' => 'Nozzle Inactive', 'message' => "Nozzle {$nozzle->name} ya us ka product/tank deactive hai.", 'details' => ['Nozzle' => $nozzle->name]];
+                }
+                if ($modal = $this->closingLockModal($tenantId, $nozzle->station_id, $validated['reading_date'], 'nozzle entry')) {
+                    return $modal;
+                }
+                if (MeterReading::where('nozzle_id', $nozzle->id)->whereDate('reading_date', $validated['reading_date'])->where('shift_label', $shift)->exists()) {
+                    return ['title' => 'Duplicate Entry', 'message' => 'Is nozzle ki entry is date/shift mein pehle se hai. Dobara save se sale double ho jayegi.', 'details' => ['Nozzle' => $nozzle->name, 'Date' => $validated['reading_date'], 'Shift' => $shift]];
+                }
+                $opening = (float) $nozzle->current_reading;
+                $closing = (float) $entry['closing_reading'];
+                $test = (float) ($entry['test_quantity'] ?? 0);
+                if ($closing < $opening) {
+                    return ['title' => 'Closing Kam Hai', 'message' => 'Closing reading Opening se kam nahi ho sakti.', 'details' => ['Nozzle' => $nozzle->name, 'Opening' => number_format($opening, 2), 'Closing' => number_format($closing, 2)]];
+                }
+                $gross = round($closing - $opening, 2);
+                if ($test > $gross) {
+                    return ['title' => 'Test Litre Zyada Hai', 'message' => 'Test litre total sale litre se zyada nahi ho sakta.', 'details' => ['Nozzle' => $nozzle->name, 'Sales Litre' => number_format($gross, 2), 'Test Litre' => number_format($test, 2)]];
+                }
+                $rows[] = compact('nozzle', 'opening', 'closing', 'test', 'gross') + ['net' => round($gross - $test, 2)];
+            }
+
+            // Aggregate stock check — ek product ke kai nozzle hon to bhi stock negative nahi.
+            foreach (collect($rows)->groupBy(fn ($r) => $r['nozzle']->product_id) as $group) {
+                $product = Product::lockForUpdate()->findOrFail($group->first()['nozzle']->product_id);
+                $tankIds = $group->pluck('nozzle.tank_id')->filter()->unique();
+                $tankStock = null; $tankName = null;
+                if ($tankIds->count() === 1) {
+                    $tank = FuelTank::lockForUpdate()->find($tankIds->first());
+                    $tankStock = $tank ? (float) $tank->current_stock : null; $tankName = $tank?->name;
+                }
+                if ($modal = $this->insufficientStockModal($product, (float) $group->sum('net'), $tankStock, $tankName)) {
+                    return $modal;
+                }
+            }
+            foreach (collect($rows)->filter(fn ($r) => $r['nozzle']->tank_id)->groupBy(fn ($r) => $r['nozzle']->tank_id) as $tankId => $group) {
+                $tank = FuelTank::lockForUpdate()->find($tankId);
+                if ($tank && $group->sum('net') > (float) $tank->current_stock + 0.0005) {
+                    return ['title' => 'Insufficient Stock', 'message' => "{$tank->name} mein itna stock nahi hai.", 'details' => ['Tank' => $tank->name, 'Available' => number_format((float) $tank->current_stock, 2), 'Requested' => number_format((float) $group->sum('net'), 2)]];
+                }
+            }
+
+            foreach ($rows as $row) {
+                $nozzle = $row['nozzle'];
+                $product = Product::lockForUpdate()->findOrFail($nozzle->product_id);
+                $tank = $nozzle->tank_id ? FuelTank::lockForUpdate()->find($nozzle->tank_id) : null;
+                $rate = (float) $product->selling_price;
+                $amount = round($row['net'] * $rate, 2);
+
+                MeterReading::create([
+                    'tenant_id' => $tenantId, 'station_id' => $nozzle->station_id,
+                    'nozzle_id' => $nozzle->id, 'product_id' => $product->id,
+                    'previous_reading' => $row['opening'], 'current_reading' => $row['closing'],
+                    'quantity_sold' => $row['net'], 'gross_quantity' => $row['gross'], 'test_quantity' => $row['test'],
+                    'rate' => $rate, 'total_amount' => $amount,
+                    'reading_date' => $validated['reading_date'], 'shift_label' => $shift,
+                    'recorded_by' => $request->user()->id,
+                ]);
+                $nozzle->update(['current_reading' => $row['closing']]);
+                if ($row['net'] > 0) {
+                    $tank?->decrement('current_stock', $row['net']);
+                    $product->decrement('current_stock', $row['net']);
+                    $sale = Sale::create([
+                        'tenant_id' => $tenantId, 'station_id' => $nozzle->station_id,
+                        'invoice_no' => 'MTR-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5)),
+                        'sale_type' => 'meter', 'product_id' => $product->id,
+                        'quantity' => $row['net'], 'unit_price' => $rate, 'total_amount' => $amount,
+                        'payment_method' => 'cash', 'status' => 'completed',
+                        'sold_at' => now(), 'created_by' => $request->user()->id,
+                    ]);
+                    $this->accounting->postByAccountCodes($tenantId, $nozzle->station_id, $validated['reading_date'],
+                        "Meter Sale {$sale->invoice_no} ({$product->name})", '1010', '4010', $amount, Sale::class, $sale->id, $request->user()->id);
+                    $this->ledger->recordInOut($product, $tank, 'meter_sale', $row['net'], false, null, Sale::class, $sale->id, $request->user()->id, "Meter sale {$sale->invoice_no}");
+                    $this->ledger->postCogs($product, $row['net'], $validated['reading_date'], "COGS {$sale->invoice_no} ({$product->name})", Sale::class, $sale->id, $request->user()->id);
+                }
+            }
+            return null;
+        });
+
+        if ($result) {
+            return back()->withInput()->with('limit_modal', $result);
+        }
+        return back()->with('status', 'Nozzle entry save ho gayi — stock aur sale khud update ho gaye.');
+    }
+
     public function storeReading(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'nozzle_id' => ['required', 'integer'],
             'current_reading' => ['required', 'numeric', 'min:0'],
+            'test_quantity' => ['nullable', 'numeric', 'min:0'],
             'reading_date' => ['required', 'date'],
             'shift_label' => ['required', 'string', 'max:50'],
             'is_rollover' => ['nullable', 'boolean'],
@@ -205,10 +431,16 @@ class MeterReadingController extends Controller
             $tank = $nozzle->tank_id ? FuelTank::lockForUpdate()->find($nozzle->tank_id) : null;
 
             // Phase 1: stock can never go negative (product or tank).
-            if ($modal = $this->insufficientStockModal($product, $quantitySold, $tank ? (float) $tank->current_stock : null, $tank?->name)) {
+            if ($modal = $this->insufficientStockModal($product, max($quantitySold - (float) ($validated['test_quantity'] ?? 0), 0), $tank ? (float) $tank->current_stock : null, $tank?->name)) {
                 return $modal;
             }
 
+            $grossQuantity = $quantitySold;
+            $testQuantity = (float) ($validated['test_quantity'] ?? 0);
+            if ($testQuantity > $grossQuantity) {
+                return ['title' => 'Test Litre Zyada Hai', 'message' => 'Test litre total sale litre se zyada nahi ho sakta.', 'details' => ['Sales Litre' => number_format($grossQuantity, 2), 'Test Litre' => number_format($testQuantity, 2)]];
+            }
+            $quantitySold = round($grossQuantity - $testQuantity, 2);
             $rate = (float) $product->selling_price;
             $totalAmount = round($quantitySold * $rate, 2);
 
@@ -220,6 +452,8 @@ class MeterReadingController extends Controller
                 'previous_reading' => $previous,
                 'current_reading' => $current,
                 'quantity_sold' => $quantitySold,
+                'gross_quantity' => $grossQuantity,
+                'test_quantity' => $testQuantity,
                 'rate' => $rate,
                 'total_amount' => $totalAmount,
                 'reading_date' => $validated['reading_date'],

@@ -57,13 +57,13 @@ class Tenant extends Model
      * on stations). A type counts when any station has it. Only
      * selected types may appear anywhere in the client's software.
      *
-     * @return array<int, string> subset of petrol, diesel, cng, lubricants
+     * @return array<int, string> subset of petrol, diesel, hobc, cng, lubricants
      */
     public function fuelTypes(): array
     {
         $stations = $this->relationLoaded('stations') ? $this->stations : $this->stations()->get();
         $types = [];
-        foreach (['petrol', 'diesel', 'cng', 'lubricants'] as $type) {
+        foreach (['petrol', 'diesel', 'hobc', 'cng', 'lubricants'] as $type) {
             if ($stations->contains(fn ($s) => (bool) $s->{'has_'.$type})) {
                 $types[] = $type;
             }
@@ -81,7 +81,7 @@ class Tenant extends Model
     public function allowedProductCategories(): array
     {
         $cats = ['other'];
-        foreach (['petrol', 'diesel', 'cng'] as $type) {
+        foreach (['petrol', 'diesel', 'hobc', 'cng'] as $type) {
             if ($this->hasFuelType($type)) {
                 $cats[] = $type;
             }

@@ -45,6 +45,7 @@ class TenantManagementController extends Controller
             'has_diesel' => ['nullable', 'boolean'],
             'has_cng' => ['nullable', 'boolean'],
             'has_lubricants' => ['nullable', 'boolean'],
+            'has_hobc' => ['nullable', 'boolean'],
             'profile_photo' => ['nullable', 'image', 'max:2048'],
         ]);
 
@@ -83,6 +84,7 @@ class TenantManagementController extends Controller
                 'has_diesel' => $request->boolean('has_diesel', false),
                 'has_cng' => $request->boolean('has_cng', false),
                 'has_lubricants' => $request->boolean('has_lubricants', false),
+                'has_hobc' => $request->boolean('has_hobc', false),
             ]);
 
             $owner = User::create([
@@ -200,6 +202,7 @@ class TenantManagementController extends Controller
             'has_diesel' => ['nullable', 'boolean'],
             'has_cng' => ['nullable', 'boolean'],
             'has_lubricants' => ['nullable', 'boolean'],
+            'has_hobc' => ['nullable', 'boolean'],
         ]);
 
         $tenant->stations()->update([
@@ -207,6 +210,7 @@ class TenantManagementController extends Controller
             'has_diesel' => $request->boolean('has_diesel'),
             'has_cng' => $request->boolean('has_cng'),
             'has_lubricants' => $request->boolean('has_lubricants'),
+            'has_hobc' => $request->boolean('has_hobc'),
         ]);
 
         AuditLog::create([
@@ -253,6 +257,7 @@ class TenantManagementController extends Controller
             'has_diesel' => in_array('diesel', $types, true),
             'has_cng' => in_array('cng', $types, true),
             'has_lubricants' => in_array('lubricants', $types, true),
+            'has_hobc' => in_array('hobc', $types, true),
         ]);
 
         $owner = $tenant->users()->role('Business Owner')->first();
