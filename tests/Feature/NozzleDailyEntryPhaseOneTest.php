@@ -86,7 +86,7 @@ class NozzleDailyEntryPhaseOneTest extends TestCase
 
         $this->actingAs($owner)->get(route('nozzle-entry.index'))->assertOk()
             ->assertSee('Daily Nozzle Entry')->assertSee('One Shift')->assertSee('Shift Wise')
-            ->assertSee('HOBC')->assertSee('Diesel Nozzle 1')->assertDontSee('Petrol Nozzle 3');
+            ->assertSee('HOBC')->assertSee('Diesel Nozzle 1')->assertSee('Manage Nozzles')->assertSee('Petrol Nozzle 3')->assertSee('Activate')->assertDontSee('Step 1')->assertDontSee('Step 2')->assertDontSee('Step 3');
     }
 
     public function test_save_calculates_net_after_test_and_updates_stock_once(): void
