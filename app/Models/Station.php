@@ -26,6 +26,7 @@ class Station extends Model
         'has_lubricants',
         'has_hobc',
         'nozzle_entry_mode',
+        'closing_lock_enabled',
     ];
 
     protected function casts(): array
@@ -37,6 +38,7 @@ class Station extends Model
             'has_cng' => 'boolean',
             'has_lubricants' => 'boolean',
             'has_hobc' => 'boolean',
+            'closing_lock_enabled' => 'boolean',
         ];
     }
 

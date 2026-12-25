@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CashBookEntry;
+use App\Models\DailyClosing;
 use App\Models\DailySalePayment;
 use App\Models\Dispenser;
 use App\Models\FuelTank;
@@ -58,7 +59,7 @@ class DailySaleFlowTest extends TestCase
     {
         [, , $owner] = $this->setupStation();
         $this->actingAs($owner)->get(route('nozzle-entry.index'))->assertOk()
-            ->assertSee('Step 1 — Daily Nozzle Entry')
+            ->assertSee('Daily Nozzle Entry')->assertDontSee('Step 1 — Daily Nozzle Entry')->assertDontSee('Sirf Closing reading likhen')->assertSee('Approved Closing Lock')->assertSee('+ Add Nozzle')
             ->assertSee('data-enter-next', false)
             ->assertDontSee('Sales &amp; Billing', false)
             ->assertDontSee('>Cash Book<', false); // sidebar link nahi, page full width
@@ -127,5 +128,38 @@ class DailySaleFlowTest extends TestCase
         $this->actingAs($owner)->get('/sales')->assertRedirect(route('nozzle-entry.index'));
         $this->actingAs($owner)->get(route('dashboard'))->assertOk()
             ->assertDontSee('Sales &amp; Billing', false)->assertSee('Cash Book');
+    }
+
+    public function test_closing_lock_only_when_ticked_and_nozzles_unlimited(): void
+    {
+        [$tenant, $station, $owner, $diesel, , $nozzle] = $this->setupStation();
+        $old = today()->subDays(5)->toDateString();
+        DailyClosing::create(['tenant_id' => $tenant->id, 'station_id' => $station->id,
+            'closing_date' => today()->toDateString(), 'status' => 'approved',
+            'approved_by' => $owner->id, 'approved_at' => now(), 'created_by' => $owner->id]);
+
+        // Tick nahi (default off): purani date entry save ho jati hai, lock nahi.
+        $this->actingAs($owner)->post(route('nozzle-entry.store'), [
+            'station_id' => $station->id, 'reading_date' => $old,
+            'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1010, 'test_quantity' => 0]],
+        ])->assertRedirect(route('cash-sale.index', ['date' => $old, 'shift' => 'Daily']));
+
+        // Tick karen to lock lagta hai.
+        $this->actingAs($owner)->post(route('nozzle-entry.mode'), [
+            'station_id' => $station->id, 'nozzle_entry_mode' => 'one_shift', 'closing_lock_enabled' => 1,
+        ]);
+        $this->assertTrue((bool) $station->fresh()->closing_lock_enabled);
+        $this->actingAs($owner)->post(route('nozzle-entry.store'), [
+            'station_id' => $station->id, 'reading_date' => today()->subDays(4)->toDateString(),
+            'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1020, 'test_quantity' => 0]],
+        ])->assertSessionHas('limit_modal', fn ($m) => $m['title'] === 'Daily Closing Locked');
+
+        // Unlimited: 12 se zyada nozzle add ho sakte hain.
+        for ($i = 0; $i < 13; $i++) {
+            $this->actingAs($owner)->post(route('nozzle-entry.add'), [
+                'station_id' => $station->id, 'product_id' => $diesel->id,
+            ])->assertRedirect();
+        }
+        $this->assertSame(14, Nozzle::where('station_id', $station->id)->count());
     }
 }

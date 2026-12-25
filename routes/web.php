@@ -213,6 +213,7 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/nozzle-entry', [MeterReadingController::class, 'nozzleEntry'])->middleware('permission:sales.view')->name('nozzle-entry.index');
     Route::post('/nozzle-entry', [MeterReadingController::class, 'storeNozzleEntry'])->middleware('permission:sales.create')->name('nozzle-entry.store');
     Route::post('/nozzle-entry/mode', [MeterReadingController::class, 'updateNozzleMode'])->middleware('permission:sales.create')->name('nozzle-entry.mode');
+    Route::post('/nozzle-entry/add-nozzle', [MeterReadingController::class, 'addNozzle'])->middleware('permission:stock.manage')->name('nozzle-entry.add');
     Route::post('/nozzle-entry/setup', [MeterReadingController::class, 'setupNozzles'])->middleware('permission:stock.manage')->name('nozzle-entry.setup');
     Route::post('/meters/cng', [MeterReadingController::class, 'storeCngReading'])->middleware('permission:sales.create')->name('meters.cng');
 
