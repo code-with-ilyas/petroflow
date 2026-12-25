@@ -305,6 +305,68 @@ class DailySaleController extends Controller
         return view('daily.cash-book-records', compact('station', 'entries', 'totals', 'search', 'date'));
     }
 
+
+    /** Daily Entries Record: ek din ki mukammal daily entries ek hi page par + print. */
+    public function dailyEntriesRecord(Request $request): View
+    {
+        return view('daily.entries-record', $this->dailyEntriesData($request));
+    }
+
+    public function dailyEntriesRecordPrint(Request $request): View
+    {
+        return view('daily.entries-record-print', $this->dailyEntriesData($request));
+    }
+
+    private function dailyEntriesData(Request $request): array
+    {
+        $station = $this->station($request);
+        $tenantId = $request->user()->tenant_id;
+        $date = $request->query('date', today()->toDateString());
+
+        $readings = MeterReading::with(['nozzle', 'product'])
+            ->where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->whereDate('reading_date', $date)->orderBy('shift_label')->orderBy('id')->get();
+        $payments = DailySalePayment::with('customer')
+            ->where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->whereDate('sale_date', $date)->orderBy('id')->get();
+        $lubSales = Sale::with('product')
+            ->where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->where('invoice_no', 'like', 'LUB-%')->whereDate('sold_at', $date)->orderBy('id')->get();
+        $cashEntries = CashBookEntry::where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->whereDate('entry_date', $date)->orderBy('id')->get();
+        $expenses = Expense::where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->whereDate('expense_date', $date)->orderBy('id')->get();
+
+        $totals = [
+            'fuel_litres' => (float) $readings->sum('quantity_sold'),
+            'fuel_amount' => (float) $readings->sum('total_amount'),
+            'lub_amount' => (float) $payments->sum('lub_total'),
+            'total_sale' => (float) $payments->sum('total_amount'),
+            'cash' => (float) $payments->sum('cash_amount'),
+            'pso_card' => (float) $payments->sum('pso_card_amount'),
+            'bank' => (float) $payments->sum('bank_amount'),
+            'udhar' => (float) $payments->sum('udhar_amount'),
+            'cashbook_debit' => (float) $cashEntries->sum('debit'),
+            'cashbook_credit' => (float) $cashEntries->sum('credit'),
+            'expenses' => (float) $expenses->sum('amount'),
+        ];
+        // Cash Sale save na ho to din ka total sirf nozzle fuel se.
+        if ($totals['total_sale'] <= 0) {
+            $totals['total_sale'] = $totals['fuel_amount'];
+        }
+        $totals['cashbook_net'] = $totals['cashbook_debit'] - $totals['cashbook_credit'];
+
+        // Date dropdown ke liye woh din jin ki entries mojood hain.
+        $entryDates = collect()
+            ->merge(MeterReading::where('tenant_id', $tenantId)->where('station_id', $station->id)->pluck('reading_date'))
+            ->merge(DailySalePayment::where('tenant_id', $tenantId)->where('station_id', $station->id)->pluck('sale_date'))
+            ->merge(CashBookEntry::where('tenant_id', $tenantId)->where('station_id', $station->id)->pluck('entry_date'))
+            ->map(fn ($d) => \Illuminate\Support\Carbon::parse($d)->toDateString())
+            ->unique()->sortDesc()->values();
+
+        return compact('station', 'date', 'readings', 'payments', 'lubSales', 'cashEntries', 'expenses', 'totals', 'entryDates');
+    }
+
     private function entryNameTypes(): array
     {
         return ['Cash', 'PSO Card', 'Online Deposit', 'Telenor Receiving', 'Expenses', 'Baqaya (Udhar)', 'Supplier Payment', 'Customer Payment', 'Other'];

@@ -222,6 +222,8 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::post('/cash-sale', [DailySaleController::class, 'storeCashSale'])->middleware('permission:sales.create')->name('cash-sale.store');
     Route::get('/cash-book', [DailySaleController::class, 'cashBook'])->middleware('permission:sales.view')->name('cash-book.index');
     Route::post('/cash-book', [DailySaleController::class, 'storeCashBookEntry'])->middleware('permission:sales.create')->name('cash-book.store');
+    Route::get('/daily-entries-record', [DailySaleController::class, 'dailyEntriesRecord'])->middleware('permission:sales.view')->name('daily-entries-record.index');
+    Route::get('/daily-entries-record/print', [DailySaleController::class, 'dailyEntriesRecordPrint'])->middleware('permission:sales.view')->name('daily-entries-record.print');
     Route::get('/cash-book-records', [DailySaleController::class, 'cashBookRecords'])->middleware('permission:sales.view')->name('cash-book.records');
     Route::delete('/cash-book/{entry}', [DailySaleController::class, 'destroyCashBookEntry'])->middleware('permission:sales.create')->name('cash-book.destroy');
     Route::get('/cash-book-entry-names', [DailySaleController::class, 'entryNames'])->middleware('permission:sales.view')->name('cash-book-entry-names.index');
