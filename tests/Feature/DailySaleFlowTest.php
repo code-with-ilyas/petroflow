@@ -102,7 +102,7 @@ class DailySaleFlowTest extends TestCase
         $this->actingAs($owner)->post(route('cash-book.store'), [
             'station_id' => $station->id, 'entry_date' => $date, 'party_name' => 'Telenor Receiving',
             'entry_type' => 'Telenor Receiving', 'debit' => 500, 'credit' => 0, 'description' => 'Easyload',
-        ])->assertRedirect(route('cash-book.index', ['date' => $date]));
+        ])->assertRedirect(route('nozzle-entry.index'));
         $this->assertSame(1, CashBookEntry::where('tenant_id', $tenant->id)->count());
     }
 
@@ -171,7 +171,9 @@ class DailySaleFlowTest extends TestCase
         // Header mein Back + controls, table mein khali lines, aakhir mein Save
         $this->actingAs($owner)->get(route('cash-book.index', ['date' => $date]))
             ->assertOk()->assertSee('← Back')->assertSee('entries[0][party_name]', false)
-            ->assertSee('+ Add Line')->assertDontSee('+ Add Entry');
+            ->assertDontSee('entries[1][party_name]', false)
+            ->assertDontSee('+ Add Line')->assertDontSee('+ Add Entry')
+            ->assertSee('Cash Book Records');
 
         // 2 bhari lines + khali lines ek hi Save mein
         $this->actingAs($owner)->post(route('cash-book.store'), [
@@ -181,8 +183,12 @@ class DailySaleFlowTest extends TestCase
                 ['party_name' => 'Expenses', 'entry_type' => 'Expenses', 'debit' => 0, 'credit' => 200, 'description' => 'Chai'],
                 ['party_name' => '', 'entry_type' => 'Cash', 'debit' => '', 'credit' => '', 'description' => ''],
             ],
-        ])->assertRedirect(route('cash-book.index', ['date' => $date]));
+        ])->assertRedirect(route('nozzle-entry.index'));
         $this->assertSame(2, CashBookEntry::where('tenant_id', $tenant->id)->count());
+
+        // Records page par save ki hui entries nazar ayen
+        $this->actingAs($owner)->get(route('cash-book.records'))
+            ->assertOk()->assertSee('Cash Book Records')->assertSee('Expenses')->assertSee('Chai');
 
         // Nozzle controls header mein, extra text nahi
         $this->actingAs($owner)->get(route('nozzle-entry.index'))->assertOk()

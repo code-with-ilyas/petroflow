@@ -46,7 +46,7 @@
                             </td>
                         </tr>
                     @endforeach
-                    @for ($r = 0; $r < 6; $r++)
+                    @for ($r = 0; $r < max(1, count(old('entries', []))); $r++)
                         <tr class="border-t border-slate-100 bg-amber-50/40 entry-row">
                             <td class="px-3 py-1 whitespace-nowrap text-slate-400 row-no">{{ $rows->count() + $r + 1 }}</td>
                             <td class="px-2 py-1 relative">
@@ -81,7 +81,7 @@
             </table>
         </div>
         <div class="flex items-center justify-between gap-2 px-3 py-2 border-t border-slate-100">
-            <button type="button" id="addLine" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold whitespace-nowrap">+ Add Line</button>
+            <span class="flex items-center gap-2"><a href="{{ route('cash-book.records') }}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold whitespace-nowrap">Cash Book Records</a><span class="text-[11px] text-slate-400 font-semibold whitespace-nowrap">Line poori karke Enter — nayi line khud banegi</span></span>
             <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save</button>
         </div>
     </form>
@@ -128,7 +128,7 @@
     }
     document.querySelectorAll('.entry-row').forEach(bindRow);
     let nextIndex = document.querySelectorAll('.entry-row').length;
-    document.getElementById('addLine').addEventListener('click', function () {
+    function addLine() {
         const rows = document.querySelectorAll('.entry-row');
         const clone = rows[rows.length - 1].cloneNode(true);
         clone.querySelectorAll('input, select').forEach(function (el) {
@@ -136,7 +136,6 @@
             if (el.tagName === 'INPUT') el.value = '';
             else el.selectedIndex = 0;
         });
-        clone.querySelector('.suggest-list')?.classList.add('hidden');
         clone.querySelectorAll('.suggest-list').forEach(l => l.classList.add('hidden'));
         const no = clone.querySelector('.row-no');
         if (no) no.textContent = parseInt(rows[rows.length - 1].querySelector('.row-no').textContent, 10) + 1;
@@ -144,6 +143,24 @@
         nextIndex++;
         bindRow(clone);
         clone.querySelector('input').focus();
+        clone.scrollIntoView({ block: 'nearest' });
+    }
+    // Aakhri line ke aakhri field par Enter = nayi line (Save sirf button se hoga, Enter se kabhi nahi)
+    document.querySelector('form[data-enter-next]').addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        const row = e.target.closest('.entry-row');
+        if (!row) return;
+        const rows = document.querySelectorAll('.entry-row');
+        const fields = Array.from(row.querySelectorAll('input, select'));
+        if (row !== rows[rows.length - 1] || e.target !== fields[fields.length - 1]) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const party = row.querySelector('input[name$="[party_name]"]');
+        const debit = row.querySelector('input[name$="[debit]"]');
+        const credit = row.querySelector('input[name$="[credit]"]');
+        if (!party.value.trim()) { party.focus(); return; }
+        if (!(parseFloat(debit.value) > 0) && !(parseFloat(credit.value) > 0)) { debit.focus(); return; }
+        addLine();
     });
 })();
 </script>
