@@ -186,9 +186,15 @@ class DailySaleFlowTest extends TestCase
         ])->assertRedirect(route('nozzle-entry.index'));
         $this->assertSame(2, CashBookEntry::where('tenant_id', $tenant->id)->count());
 
-        // Records page par save ki hui entries nazar ayen
+        // Cleanup: Cash Book Records ab Daily Entries Record mein merge hai
         $this->actingAs($owner)->get(route('cash-book.records'))
-            ->assertOk()->assertSee('Cash Book Records')->assertSee('Expenses')->assertSee('Chai');
+            ->assertRedirect(route('daily-entries-record.index'));
+        $this->actingAs($owner)->get(route('daily-entries-record.index', ['date' => $date]))
+            ->assertOk()->assertSee('Expenses')->assertSee('Chai');
+        // Sidebar mein duplicate links nahi (CNG selected nahi is tenant par)
+        $this->actingAs($owner)->get(route('dashboard'))->assertOk()
+            ->assertDontSee('Cash Book Records')->assertDontSee('Dispensers &amp; Nozzles', false)
+            ->assertDontSee('Meters &amp; CNG', false);
 
         // Nozzle controls header mein, extra text nahi
         $this->actingAs($owner)->get(route('nozzle-entry.index'))->assertOk()

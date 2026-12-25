@@ -153,10 +153,6 @@
                             <x-icon name="reports" />
                             <span>Cash Book Entry Names</span>
                         </a>
-                        <a href="{{ route('cash-book.records') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('cash-book.records') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
-                            <x-icon name="reports" />
-                            <span>Cash Book Records</span>
-                        </a>
                     @endcan
 
                     @canany(['stock.view', 'sales.view'])
@@ -171,20 +167,16 @@
                             <x-icon name="tank" />
                             <span>Tanks &amp; Dip Stock</span>
                         </a>
-                        <a href="{{ route('dispensers.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('dispensers.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
-                            <x-icon name="meter" />
-                            <span>Dispensers &amp; Nozzles</span>
-                        </a>
                         <a href="{{ route('stock-ledger.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('stock-ledger.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="reports" />
                             <span>Stock Ledger</span>
                         </a>
                     @endcan
                     @can('sales.view')
-                        <a href="{{ route('meters.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('meters.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        @if (auth()->user()->tenant?->hasFuelType('cng'))<a href="{{ route('meters.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('meters.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="meter" />
-                            <span>{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? 'Meters & CNG' : 'Meters' }}</span>
-                        </a>
+                            <span>Meters &amp; CNG</span>
+                        </a>@endif
                         <a href="{{ route('cash-sale.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('cash-sale.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="sales" />
                             <span>Cash Sale</span>
@@ -571,15 +563,13 @@
                         @can('stock.view')
                             <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
                             <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
-                            <a href="{{ route('dispensers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dispensers &amp; Nozzles</a>
                             <a href="{{ route('stock-ledger.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Stock Ledger</a>
                         @endcan
                         @can('sales.view')
                             <a href="{{ route('nozzle-entry.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Daily Entry</a>
                             <a href="{{ route('daily-entries-record.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Daily Entries Record</a>
                             <a href="{{ route('cash-book-entry-names.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Book Entry Names</a>
-                            <a href="{{ route('cash-book.records') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Book Records</a>
-                            <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? 'Meters & CNG' : 'Meters' }}</a>
+                            @if (auth()->user()->tenant?->hasFuelType('cng'))<a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>@endif
                             <a href="{{ route('cash-sale.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Sale</a>
                             <a href="{{ route('cash-book.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Book</a>
                             <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>

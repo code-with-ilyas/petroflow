@@ -81,7 +81,7 @@
             </table>
         </div>
         <div class="flex items-center justify-between gap-2 px-3 py-2 border-t border-slate-100">
-            <span class="flex items-center gap-2"><a href="{{ route('cash-book.records') }}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold whitespace-nowrap">Cash Book Records</a><span class="text-[11px] text-slate-400 font-semibold whitespace-nowrap">Line poori karke Enter — nayi line khud banegi</span></span>
+            <span class="flex items-center gap-2"><a href="{{ route('daily-entries-record.index') }}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold whitespace-nowrap">Daily Entries Record</a><span class="text-[11px] text-slate-400 font-semibold whitespace-nowrap">Line poori karke Enter — nayi line khud banegi</span></span>
             <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save</button>
         </div>
     </form>
