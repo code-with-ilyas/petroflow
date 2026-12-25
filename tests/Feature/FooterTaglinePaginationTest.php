@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -69,7 +70,7 @@ class FooterTaglinePaginationTest extends TestCase
             ->assertDontSee('Ghaffar Pump Control Room');
     }
 
-    public function test_lists_paginate_five_per_page(): void
+    public function test_lists_paginate_100_per_page(): void
     {
         $owner = $this->owner();
         $this->actingAs($owner);
@@ -101,8 +102,21 @@ class FooterTaglinePaginationTest extends TestCase
             $response->assertOk();
             $paginator = $response->viewData($key);
             $this->assertNotNull($paginator, "{$route} missing {$key}");
-            $this->assertSame(5, $paginator->perPage(), "{$route} {$key} not 5 per page");
-            $this->assertLessThanOrEqual(5, $paginator->count(), "{$route} {$key} shows more than 5");
+            $this->assertSame(100, $paginator->perPage(), "{$route} {$key} not 100 per page");
+            $this->assertLessThanOrEqual(100, $paginator->count(), "{$route} {$key} shows more than 100");
         }
+    }
+
+    public function test_second_page_serial_starts_at_101(): void
+    {
+        $owner = $this->owner();
+        $stationId = $owner->tenant->stations()->value('id');
+        for ($i = 1; $i <= 105; $i++) {
+            Customer::create(['tenant_id' => $owner->tenant_id, 'station_id' => $stationId, 'name' => "Pagination Customer {$i}", 'phone' => "0300{$i}", 'is_active' => true]);
+        }
+        $page2 = $this->actingAs($owner)->get(route('customers.index', ['customers_page' => 2]));
+        $page2->assertOk();
+        $this->assertSame(101, $page2->viewData('customers')->firstItem());
+        $page2->assertSee('>101</td>', false);
     }
 }

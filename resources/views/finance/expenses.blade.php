@@ -71,7 +71,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($expenses as $exp)
                     <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $expenses->firstItem() + $loop->index }}</td>
                         <td class="py-2.5 text-slate-500">{{ $exp->expense_date->format('d M Y') }}</td>
                         <td class="py-2.5 font-bold text-navy-800">{{ $exp->title }}</td>
                         <td class="py-2.5">

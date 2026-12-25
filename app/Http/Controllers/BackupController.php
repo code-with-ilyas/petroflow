@@ -32,9 +32,9 @@ class BackupController extends Controller
         $allBackups = $request->user()->isSuperAdmin() ? $this->backups->listBackups() : [];
         $page = max(1, (int) $request->input('backups_page', 1));
         $serverBackups = new LengthAwarePaginator(
-            array_slice($allBackups, ($page - 1) * 5, 5),
+            array_slice($allBackups, ($page - 1) * 100, 100),
             count($allBackups),
-            5,
+            100,
             $page,
             ['path' => $request->url(), 'pageName' => 'backups_page']
         );

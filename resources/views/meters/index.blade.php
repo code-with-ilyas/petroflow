@@ -100,7 +100,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($readings as $r)
                     <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $readings->firstItem() + $loop->index }}</td>
                         <td class="py-2.5">{{ $r->reading_date->format('d M Y') }} <span class="text-xs text-slate-500">({{ $r->shift_label }})</span></td>
                         <td class="py-2.5 font-bold text-navy-800">{{ $r->nozzle->name }} • {{ $r->station->code }}</td>
                         <td class="py-2.5 text-slate-600">{{ $r->previous_reading }} → {{ $r->current_reading }}</td>
@@ -132,7 +132,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($cngReadings as $r)
                     <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $cngReadings->firstItem() + $loop->index }}</td>
                         <td class="py-2.5">{{ $r->reading_date->format('d M Y') }}</td>
                         <td class="py-2.5 font-bold text-navy-800">{{ $r->compressor_name }} • {{ $r->station->code }}</td>
                         <td class="py-2.5 text-slate-600">{{ number_format($r->previous_meter, 2) }} → {{ number_format($r->current_meter, 2) }}</td>

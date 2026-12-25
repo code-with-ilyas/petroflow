@@ -35,7 +35,7 @@
                 <tbody>
                     @forelse ($names as $i => $entryName)
                         <tr class="border-t border-slate-100 name-row" data-search="{{ strtolower($entryName->name.' '.$entryName->entry_type) }}">
-                            <td class="px-3 py-1.5">{{ $i + 1 }}</td>
+                            <td class="px-3 py-1.5">{{ $names->firstItem() + $i }}</td>
                             <td class="px-2 py-1"><input form="editName{{ $entryName->id }}" type="text" name="name" value="{{ $entryName->name }}" required maxlength="255" class="h-9 w-full px-2.5 rounded-lg border border-slate-300 font-bold"></td>
                             <td class="px-2 py-1"><select form="editName{{ $entryName->id }}" name="entry_type" class="h-9 w-full px-2 rounded-lg border border-slate-300 font-bold">
                                 @foreach ($types as $type)<option value="{{ $type }}" @selected($entryName->entry_type === $type)>{{ $type }}</option>@endforeach
@@ -55,6 +55,7 @@
             </table>
         </div>
     </div>
+    @if ($names->hasPages())<div class="mt-3">{{ $names->links() }}</div>@endif
     @foreach ($names as $entryName)
         <form id="editName{{ $entryName->id }}" method="POST" action="{{ route('cash-book-entry-names.update', $entryName->id) }}" class="hidden">@csrf</form>
         <form id="toggleName{{ $entryName->id }}" method="POST" action="{{ route('cash-book-entry-names.toggle', $entryName->id) }}" class="hidden">@csrf</form>

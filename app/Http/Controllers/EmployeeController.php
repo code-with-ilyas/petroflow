@@ -113,7 +113,7 @@ class EmployeeController extends Controller
             ->where('tenant_id', $tenantId)
             ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'Super Admin'))
             ->latest()
-            ->paginate(5, ['*'], 'employees_page')->withQueryString();
+            ->paginate(100, ['*'], 'employees_page')->withQueryString();
 
         $roles = Role::with('permissions')
             ->whereNotIn('name', self::PROTECTED_SYSTEM_ROLES)

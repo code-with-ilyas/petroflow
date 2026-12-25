@@ -61,7 +61,7 @@ class FinanceController extends Controller
             $expensesQuery->where('category', $category);
         }
 
-        $expenses = $expensesQuery->paginate(5)->withQueryString();
+        $expenses = $expensesQuery->paginate(100)->withQueryString();
         $totalExpenses = (float) Expense::where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->sum('amount');

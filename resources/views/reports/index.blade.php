@@ -74,7 +74,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($salesPage as $s)
                     <tr>
-                        <td class="py-2 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2 text-slate-400 font-semibold">{{ $salesPage->firstItem() + $loop->index }}</td>
                         <td class="py-2 font-bold text-navy-800">{{ $s->invoice_no }}</td>
                         <td class="py-2">{{ $s->station->name }}</td>
                         <td class="py-2">{{ $s->product->name }}</td>

@@ -138,7 +138,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($dipReadings as $dip)
                         <tr>
-                            <td class="py-2 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                            <td class="py-2 text-slate-400 font-semibold">{{ $dipReadings->firstItem() + $loop->index }}</td>
                             <td class="py-2 font-bold text-navy-800">{{ $dip->tank->name }}</td>
                             <td class="py-2">{{ number_format($dip->book_stock, 2) }} L</td>
                             <td class="py-2">{{ number_format($dip->measured_stock, 2) }} L</td>

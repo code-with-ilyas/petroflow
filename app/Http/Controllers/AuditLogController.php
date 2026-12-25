@@ -35,7 +35,7 @@ class AuditLogController extends Controller
             ->when($request->filled('from_date'), fn ($q) => $q->whereDate('created_at', '>=', $request->input('from_date')))
             ->when($request->filled('to_date'), fn ($q) => $q->whereDate('created_at', '<=', $request->input('to_date')))
             ->latest('id')
-            ->paginate(5)
+            ->paginate(100)
             ->withQueryString();
 
         return view('audit.index', [

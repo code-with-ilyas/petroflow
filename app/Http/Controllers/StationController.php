@@ -18,7 +18,7 @@ class StationController extends Controller
             abort(403, 'Multi-station management is disabled for Single Pump accounts.');
         }
 
-        $stations = $tenant->stations()->latest()->paginate(5)->withQueryString();
+        $stations = $tenant->stations()->latest()->paginate(100)->withQueryString();
 
         return view('stations.index', compact('tenant', 'stations'));
     }

@@ -45,7 +45,7 @@ class AccountingController extends Controller
             })
             ->latest('entry_date')
             ->latest('id')
-            ->paginate(5, ['*'], 'journals_page')->withQueryString();
+            ->paginate(100, ['*'], 'journals_page')->withQueryString();
 
         // Compute Trial Balance, P&L, and Balance Sheet from posted + reversal lines
         $trialRows = [];

@@ -57,13 +57,13 @@ class PurchaseController extends Controller
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('purchased_at')
-            ->paginate(5, ['*'], 'purchases_page')->withQueryString();
+            ->paginate(100, ['*'], 'purchases_page')->withQueryString();
 
         $returns = PurchaseReturn::with(['supplier', 'product', 'purchase', 'station'])
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('returned_at')
-            ->paginate(5, ['*'], 'returns_page')->withQueryString();
+            ->paginate(100, ['*'], 'returns_page')->withQueryString();
 
         $returnedQty = PurchaseReturn::where('tenant_id', $tenantId)
             ->selectRaw('purchase_id, SUM(quantity) as qty')

@@ -33,7 +33,7 @@ class TankController extends Controller
             ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
             ->whereHas('product', fn ($q) => $q->whereIn('category', $request->user()->tenant->allowedProductCategories()))
-            ->paginate(5, ['*'], 'tanks_page')->withQueryString();
+            ->paginate(100, ['*'], 'tanks_page')->withQueryString();
 
         $allTanks = FuelTank::with(['station', 'product'])
             ->where('tenant_id', $request->user()->tenant_id)
@@ -52,7 +52,7 @@ class TankController extends Controller
             ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('reading_at')
-            ->paginate(5, ['*'], 'dip_page')->withQueryString();
+            ->paginate(100, ['*'], 'dip_page')->withQueryString();
 
         return view('tanks.index', [
             'tanks' => $tanks,

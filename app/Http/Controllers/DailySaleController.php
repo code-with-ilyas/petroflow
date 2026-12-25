@@ -300,7 +300,7 @@ class DailySaleController extends Controller
                 ->orWhere('entry_type', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%")));
         $totals = (clone $query)->selectRaw('COALESCE(SUM(debit),0) as debit, COALESCE(SUM(credit),0) as credit')->first();
-        $entries = $query->orderByDesc('entry_date')->orderByDesc('id')->paginate(5)->withQueryString();
+        $entries = $query->orderByDesc('entry_date')->orderByDesc('id')->paginate(100)->withQueryString();
 
         return view('daily.cash-book-records', compact('station', 'entries', 'totals', 'search', 'date'));
     }
@@ -376,7 +376,7 @@ class DailySaleController extends Controller
     {
         $station = $this->station($request);
         $names = CashBookEntryName::where('tenant_id', $request->user()->tenant_id)
-            ->where('station_id', $station->id)->orderBy('name')->get();
+            ->where('station_id', $station->id)->orderBy('name')->paginate(100)->withQueryString();
 
         return view('daily.entry-names', ['station' => $station, 'names' => $names, 'types' => $this->entryNameTypes()]);
     }

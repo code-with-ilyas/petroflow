@@ -112,7 +112,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($snapshots as $snap)
                     <tr>
-                        <td class="py-2 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2 text-slate-400 font-semibold">{{ $snapshots->firstItem() + $loop->index }}</td>
                         <td class="py-2 font-bold text-navy-800">{{ $snap->report_month }}</td>
                         <td class="py-2">{{ $snap->station->name }}</td>
                         <td class="py-2 text-right">{{ $snap->total_products }}</td>

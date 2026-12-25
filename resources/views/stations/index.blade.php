@@ -46,7 +46,7 @@
             <tbody class="divide-y divide-slate-100">
                 @foreach ($stations as $st)
                     <tr>
-                        <td class="py-3 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-3 text-slate-400 font-semibold">{{ $stations->firstItem() + $loop->index }}</td>
                         <td class="py-3 font-bold text-navy-800">{{ $st->name }}</td>
                         <td class="py-3 text-slate-500">{{ $st->code }}</td>
                         <td class="py-3 text-slate-600">{{ $st->city ?? '—' }}</td>

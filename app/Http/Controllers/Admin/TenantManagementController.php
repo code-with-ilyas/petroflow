@@ -22,7 +22,7 @@ class TenantManagementController extends Controller
     {
         $tenants = Tenant::with(['latestSubscription', 'stations'])
             ->latest()
-            ->paginate(5);
+            ->paginate(100);
 
         return view('admin.tenants.index', compact('tenants'));
     }

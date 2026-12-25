@@ -91,7 +91,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($purchases as $pur)
                     <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $purchases->firstItem() + $loop->index }}</td>
                         <td class="py-2.5 font-bold text-navy-800">{{ $pur->invoice_no }}</td>
                         <td class="py-2.5">{{ $pur->supplier->name }}</td>
                         <td class="py-2.5">{{ $pur->product->name }}</td>

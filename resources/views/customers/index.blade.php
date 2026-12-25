@@ -6,7 +6,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Customer Credit (Udhar) &amp; Recovery</h2>
-            <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, {{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode('/') }} credit ledger, balances, and payment receipts.</p>
+            <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, {{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'hobc' => 'HOBC', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode('/') }} credit ledger, balances, and payment receipts.</p>
         </div>
         <div class="flex flex-wrap gap-2 print:hidden">
             <a href="#add-customer" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Customer</a>
@@ -101,7 +101,7 @@
             <tbody id="customersTableBody" class="divide-y divide-slate-100">
                 @forelse ($customers as $c)
                     <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $customers->firstItem() + $loop->index }}</td>
                         <td class="py-2.5 font-bold text-navy-800">{{ $c->name }}@unless($c->is_active) <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-extrabold">Inactive</span>@endunless</td>
                         <td class="py-2.5 text-xs text-slate-500">{{ $c->phone ?? '—' }} • {{ $c->vehicle_no ?? '—' }}</td>
                         <td class="py-2.5">{{ $c->station->name }}</td>

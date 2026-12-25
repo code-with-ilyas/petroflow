@@ -34,13 +34,13 @@ class ShiftClosingController extends Controller
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('opened_at')
-            ->paginate(5, ['*'], 'shifts_page')->withQueryString();
+            ->paginate(100, ['*'], 'shifts_page')->withQueryString();
 
         $closings = DailyClosing::with(['station', 'approver'])
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('closing_date')
-            ->paginate(5, ['*'], 'closings_page')->withQueryString();
+            ->paginate(100, ['*'], 'closings_page')->withQueryString();
 
         return view('closings.index', [
             'shifts' => $shifts,
