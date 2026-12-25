@@ -111,6 +111,9 @@ class DashboardController extends Controller
         if ($tenant->hasFuelType('diesel')) {
             $categories['Diesel'] = ['diesel'];
         }
+        if ($tenant->hasFuelType('hobc')) {
+            $categories['HOBC'] = ['hobc'];
+        }
         if ($tenant->hasFuelType('cng')) {
             $categories['CNG'] = ['cng'];
         }

@@ -162,6 +162,10 @@
                         </a>
                     @endcan
                     @can('sales.view')
+                        <a href="{{ route('nozzle-entry.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('nozzle-entry.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="meter" />
+                            <span>Daily Nozzle Entry</span>
+                        </a>
                         <a href="{{ route('meters.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('meters.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="meter" />
                             <span>{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? 'Meters & CNG' : 'Meters' }}</span>
@@ -554,6 +558,7 @@
                             <a href="{{ route('stock-ledger.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Stock Ledger</a>
                         @endcan
                         @can('sales.view')
+                            <a href="{{ route('nozzle-entry.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Daily Nozzle Entry</a>
                             <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? 'Meters & CNG' : 'Meters' }}</a>
                             <a href="{{ route('sales.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Sales &amp; Billing</a>
                             <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>

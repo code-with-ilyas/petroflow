@@ -67,6 +67,8 @@
                     <input type="checkbox" name="has_diesel" value="1" class="rounded border-slate-300 text-emerald-500"> Diesel
                 </label>
                 <label class="inline-flex items-center gap-1.5 font-bold text-navy-800">
+                    <input type="checkbox" name="has_hobc" value="1" class="rounded border-slate-300 text-emerald-500"> HOBC</label>
+                <label class="inline-flex items-center gap-1.5 font-bold text-navy-800">
                     <input type="checkbox" name="has_cng" value="1" class="rounded border-slate-300 text-emerald-500"> CNG
                 </label>
                 <label class="inline-flex items-center gap-1.5 font-bold text-navy-800">
@@ -121,6 +123,7 @@
                                 <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold text-navy-800">
                                     <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_petrol" value="1" @checked($t->hasFuelType('petrol')) class="rounded border-slate-300 text-emerald-500"> Petrol</label>
                                     <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_diesel" value="1" @checked($t->hasFuelType('diesel')) class="rounded border-slate-300 text-emerald-500"> Diesel</label>
+                                    <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_hobc" value="1" @checked($t->hasFuelType('hobc')) class="rounded border-slate-300 text-emerald-500"> HOBC</label>
                                     <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_cng" value="1" @checked($t->hasFuelType('cng')) class="rounded border-slate-300 text-emerald-500"> CNG</label>
                                     <label class="inline-flex items-center gap-1"><input type="checkbox" name="has_lubricants" value="1" @checked($t->hasFuelType('lubricants')) class="rounded border-slate-300 text-emerald-500"> Lubricants</label>
                                     <button type="submit" class="btn-action btn-save">Save Types</button>

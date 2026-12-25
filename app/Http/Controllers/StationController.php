@@ -42,6 +42,7 @@ class StationController extends Controller
             'has_diesel' => ['nullable', 'boolean'],
             'has_cng' => ['nullable', 'boolean'],
             'has_lubricants' => ['nullable', 'boolean'],
+            'has_hobc' => ['nullable', 'boolean'],
         ]);
 
         $station = Station::create([
@@ -56,6 +57,7 @@ class StationController extends Controller
             'has_diesel' => $request->boolean('has_diesel', true),
             'has_cng' => $request->boolean('has_cng', false),
             'has_lubricants' => $request->boolean('has_lubricants', false),
+                'has_hobc' => $request->boolean('has_hobc', false),
         ]);
 
         $user->stations()->syncWithoutDetaching([$station->id => ['is_primary' => false]]);

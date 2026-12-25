@@ -302,7 +302,7 @@
                                 <td class="py-3 font-bold text-navy-800">{{ $st->name }}</td>
                                 <td class="py-3 text-slate-500">{{ $st->code }}</td>
                                 <td class="py-3 text-xs text-slate-600">
-                                    {{ collect([$st->has_petrol ? 'Petrol' : null, $st->has_diesel ? 'Diesel' : null, $st->has_cng ? 'CNG' : null, ($st->has_lubricants ?? false) ? 'Lubricants' : null])->filter()->implode(', ') }}
+                                    {{ collect([$st->has_petrol ? 'Petrol' : null, $st->has_diesel ? 'Diesel' : null, ($st->has_hobc ?? false) ? 'HOBC' : null, $st->has_cng ? 'CNG' : null, ($st->has_lubricants ?? false) ? 'Lubricants' : null])->filter()->implode(', ') }}
                                 </td>
                                 <td class="py-3">
                                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $st->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">

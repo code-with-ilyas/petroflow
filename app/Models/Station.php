@@ -24,6 +24,8 @@ class Station extends Model
         'has_diesel',
         'has_cng',
         'has_lubricants',
+        'has_hobc',
+        'nozzle_entry_mode',
     ];
 
     protected function casts(): array
@@ -34,6 +36,7 @@ class Station extends Model
             'has_diesel' => 'boolean',
             'has_cng' => 'boolean',
             'has_lubricants' => 'boolean',
+            'has_hobc' => 'boolean',
         ];
     }
 

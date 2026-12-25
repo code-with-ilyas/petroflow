@@ -44,7 +44,7 @@ class TankController extends Controller
         $products = Product::with('station')
             ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
-            ->whereIn('category', array_intersect(['petrol', 'diesel', 'cng'], $request->user()->tenant->allowedProductCategories()))
+            ->whereIn('category', array_intersect(['petrol', 'diesel', 'hobc', 'cng'], $request->user()->tenant->allowedProductCategories()))
             ->where('is_active', true)
             ->get();
 

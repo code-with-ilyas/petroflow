@@ -209,6 +209,10 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     // Meters, CNG & Sales
     Route::get('/meters', [MeterReadingController::class, 'index'])->middleware('permission:sales.view')->name('meters.index');
     Route::post('/meters/reading', [MeterReadingController::class, 'storeReading'])->middleware('permission:sales.create')->name('meters.reading');
+    Route::get('/nozzle-entry', [MeterReadingController::class, 'nozzleEntry'])->middleware('permission:sales.view')->name('nozzle-entry.index');
+    Route::post('/nozzle-entry', [MeterReadingController::class, 'storeNozzleEntry'])->middleware('permission:sales.create')->name('nozzle-entry.store');
+    Route::post('/nozzle-entry/mode', [MeterReadingController::class, 'updateNozzleMode'])->middleware('permission:sales.create')->name('nozzle-entry.mode');
+    Route::post('/nozzle-entry/setup', [MeterReadingController::class, 'setupNozzles'])->middleware('permission:stock.manage')->name('nozzle-entry.setup');
     Route::post('/meters/cng', [MeterReadingController::class, 'storeCngReading'])->middleware('permission:sales.create')->name('meters.cng');
 
     Route::get('/sales', [SaleController::class, 'index'])->middleware('permission:sales.view')->name('sales.index');
