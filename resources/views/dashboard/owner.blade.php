@@ -53,10 +53,10 @@
                     <x-icon name="plus" class="w-3.5 h-3.5" />
                     New Sale
                 </a>
-                <a href="{{ route('meters.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-all">
+                @if (auth()->user()->tenant?->hasFuelType('cng'))<a href="{{ route('meters.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-all">
                     <x-icon name="meter" class="w-3.5 h-3.5" />
                     Meter
-                </a>
+                </a>@endif
                 <a href="{{ route('expenses.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-all">
                     <x-icon name="expense" class="w-3.5 h-3.5" />
                     Expense

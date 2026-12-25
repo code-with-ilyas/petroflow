@@ -20,11 +20,11 @@
     <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold whitespace-nowrap" title="HOBC ka alag nozzle add karen">+ HOBC Nozzle</button>
 </form>
 <button type="button" onclick="document.getElementById('manageNozzles').classList.remove('hidden')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold whitespace-nowrap">Manage Nozzles</button>
-<form method="POST" action="{{ route('nozzle-entry.setup') }}">
+@if ($totalNozzles < 12)<form method="POST" action="{{ route('nozzle-entry.setup') }}">
     @csrf
     <input type="hidden" name="station_id" value="{{ $station->id }}">
     <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-[11px] font-extrabold whitespace-nowrap">Setup 12</button>
-</form>
+</form>@endif
 <form method="POST" action="{{ route('nozzle-entry.mode') }}" class="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-full bg-slate-100">
     @csrf
     <input type="hidden" name="station_id" value="{{ $station->id }}">
@@ -52,7 +52,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-8 text-center">
             <p class="font-extrabold text-navy-800">Abhi koi Active nozzle nahi hai.</p>
             <p class="text-xs text-slate-500 mt-1">Upar product select karke “+ Add Nozzle” dabayen — nozzle ki koi limit nahi, jitne chahiye add karen.</p>
-            <a href="{{ route('dispensers.index') }}" class="inline-block mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold">Dispensers &amp; Nozzles</a>
+            <button type="button" onclick="document.getElementById('manageNozzles').classList.remove('hidden')" class="inline-block mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold">Manage Nozzles</button>
         </div>
     @else
     <form id="nozzleEntryForm" method="POST" action="{{ route('nozzle-entry.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">

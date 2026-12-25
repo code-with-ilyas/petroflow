@@ -31,42 +31,6 @@ class SaleController extends Controller
     {
     }
 
-    public function index(Request $request): View
-    {
-        $scope = $this->resolveStationScope($request);
-        $tenantId = $request->user()->tenant_id;
-
-        $products = Product::with('station')
-            ->where('tenant_id', $tenantId)
-            ->whereIn('category', $request->user()->tenant->allowedProductCategories())
-            ->whereIn('station_id', $scope['stationIds'])
-            ->where('is_active', true)
-            ->get();
-
-        $customers = Customer::where('tenant_id', $tenantId)
-            ->whereIn('station_id', $scope['stationIds'])
-            ->where('is_active', true)
-            ->get();
-
-        $sales = Sale::with(['product', 'station', 'creator', 'customer'])
-            ->where('tenant_id', $tenantId)
-            ->whereIn('station_id', $scope['stationIds'])
-            ->latest('sold_at')
-            ->paginate(100);
-
-        $lastSale = Sale::where('tenant_id', $tenantId)
-            ->whereIn('station_id', $scope['stationIds'])
-            ->latest('id')->first();
-
-        return view('sales.index', [
-            'lastSale' => $lastSale,
-            'products' => $products,
-            'customers' => $customers,
-            'sales' => $sales,
-            'stations' => $scope['stations'],
-        ]);
-    }
-
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
