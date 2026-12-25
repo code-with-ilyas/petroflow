@@ -223,6 +223,11 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/cash-book', [DailySaleController::class, 'cashBook'])->middleware('permission:sales.view')->name('cash-book.index');
     Route::post('/cash-book', [DailySaleController::class, 'storeCashBookEntry'])->middleware('permission:sales.create')->name('cash-book.store');
     Route::delete('/cash-book/{entry}', [DailySaleController::class, 'destroyCashBookEntry'])->middleware('permission:sales.create')->name('cash-book.destroy');
+    Route::get('/cash-book-entry-names', [DailySaleController::class, 'entryNames'])->middleware('permission:sales.view')->name('cash-book-entry-names.index');
+    Route::post('/cash-book-entry-names', [DailySaleController::class, 'storeEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.store');
+    Route::post('/cash-book-entry-names/{entryName}/update', [DailySaleController::class, 'updateEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.update');
+    Route::post('/cash-book-entry-names/{entryName}/toggle', [DailySaleController::class, 'toggleEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.toggle');
+    Route::delete('/cash-book-entry-names/{entryName}', [DailySaleController::class, 'destroyEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.destroy');
     // Purana POS link ab daily flow par jata hai.
     Route::get('/sales', fn () => redirect()->route('nozzle-entry.index'))->name('sales.index');
     Route::post('/sales', [SaleController::class, 'store'])->middleware('permission:sales.create')->name('sales.store'); // internal only, koi POS page/link nahi

@@ -1,8 +1,8 @@
 @extends('layouts.dashboard')
 
 @section('hide_sidebar', '1')
-@section('flow_title', 'Daily Nozzle Entry')
-@section('title', 'Daily Nozzle Entry — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
+@section('flow_title', 'Daily Entry')
+@section('title', 'Daily Entry — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('flow_header')
 <span class="px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold whitespace-nowrap">Active {{ $nozzles->count() }}/{{ $totalNozzles }}</span>

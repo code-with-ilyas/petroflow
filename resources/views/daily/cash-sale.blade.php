@@ -35,7 +35,7 @@
                             <td class="px-3 py-1.5 text-right font-extrabold text-navy-800 whitespace-nowrap fuel-amount" data-amount="{{ $row['amount'] }}">Rs. {{ number_format($row['amount'], 0) }}</td>
                         </tr>
                     @empty
-                        <tr class="border-t border-slate-100"><td colspan="4" class="px-4 py-4 text-center text-slate-500">Is date/shift ki nozzle entry nahi mili — pehle <a class="font-bold underline" href="{{ route('nozzle-entry.index') }}">Daily Nozzle Entry</a> save karen.</td></tr>
+                        <tr class="border-t border-slate-100"><td colspan="4" class="px-4 py-4 text-center text-slate-500">Is date/shift ki nozzle entry nahi mili — pehle <a class="font-bold underline" href="{{ route('nozzle-entry.index') }}">Daily Entry</a> save karen.</td></tr>
                     @endforelse
                     @foreach ($lubProducts as $i => $product)
                         <tr class="border-t border-slate-100 lub-row" data-rate="{{ (float) $product->selling_price }}">
@@ -62,14 +62,20 @@
                     <input type="number" step="0.01" min="0" name="{{ $field }}" value="{{ old($field) }}" placeholder="0" class="pay-input h-10 w-full px-3 rounded-xl border border-slate-300 text-right font-bold">
                 </label>
             @endforeach
-            <label class="flex flex-col gap-1 font-extrabold text-navy-800"><span class="h-4 leading-4 whitespace-nowrap truncate">Udhar Customer</span>
-                <select name="customer_id" class="h-10 w-full px-3 rounded-xl border border-slate-300">
-                    <option value="">— Customer select karen —</option>
+            <div class="flex flex-col gap-1 font-extrabold text-navy-800 relative" id="udharCustomerBox">
+                <span class="h-4 leading-4 whitespace-nowrap truncate">Udhar Customer</span>
+                <input type="hidden" name="customer_id" id="udharCustomerId" value="{{ old('customer_id') }}">
+                <input type="text" id="udharCustomerSearch" autocomplete="off" placeholder="Click karen — customer select karen"
+                    value="{{ $customers->firstWhere('id', old('customer_id'))?->name }}"
+                    class="h-10 w-full px-3 rounded-xl border border-slate-300 font-bold cursor-pointer">
+                {{-- Sirf dropdown scroll hoga, page nahi --}}
+                <div id="udharCustomerList" class="hidden absolute left-0 right-0 bottom-full mb-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-52 overflow-y-auto py-1">
+                    <button type="button" data-id="" data-name="" class="udhar-option block w-full text-left px-3 py-2 font-semibold text-slate-400 hover:bg-emerald-50 whitespace-nowrap">— Customer select karen —</button>
                     @foreach ($customers as $customer)
-                        <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
+                        <button type="button" data-id="{{ $customer->id }}" data-name="{{ $customer->name }}" class="udhar-option block w-full text-left px-3 py-2 font-semibold text-slate-700 hover:bg-emerald-50 whitespace-nowrap">{{ $customer->name }}</button>
                     @endforeach
-                </select>
-            </label>
+                </div>
+            </div>
         </div>
         <div class="flex items-center justify-between gap-2 px-3 py-2">
             <span></span>
@@ -100,6 +106,34 @@
     }
     document.querySelectorAll('.lub-qty, .pay-input').forEach(function (i) { i.addEventListener('input', recalc); });
     recalc();
+    // Udhar Customer dropdown: click par khule, sirf list scroll ho.
+    const uSearch = document.getElementById('udharCustomerSearch');
+    const uList = document.getElementById('udharCustomerList');
+    const uId = document.getElementById('udharCustomerId');
+    if (uSearch && uList) {
+        function showUdhar() {
+            const q = uSearch.value.trim().toLowerCase();
+            let any = false;
+            uList.querySelectorAll('.udhar-option').forEach(function (o) {
+                const match = !q || o.dataset.name.toLowerCase().includes(q) || o.dataset.id === '';
+                o.style.display = match ? '' : 'none';
+                if (match && o.dataset.id !== '') any = true;
+            });
+            uList.classList.remove('hidden');
+        }
+        uSearch.addEventListener('focus', showUdhar);
+        uSearch.addEventListener('click', showUdhar);
+        uSearch.addEventListener('input', function () { uId.value = ''; showUdhar(); });
+        uSearch.addEventListener('blur', function () { setTimeout(() => uList.classList.add('hidden'), 150); });
+        uList.querySelectorAll('.udhar-option').forEach(function (o) {
+            o.addEventListener('mousedown', function (e) {
+                e.preventDefault();
+                uId.value = o.dataset.id;
+                uSearch.value = o.dataset.name;
+                uList.classList.add('hidden');
+            });
+        });
+    }
 })();
 </script>
 @include('partials.enter-next')
