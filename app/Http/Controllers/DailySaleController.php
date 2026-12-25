@@ -280,10 +280,30 @@ class DailySaleController extends Controller
             }
         });
 
-        return redirect()->route('cash-book.index', ['date' => $validated['entry_date']])
-            ->with('status', $lines->count().' Cash Book entries save ho gayin.');
+        // Save ke baad seedha Daily Entry first page — entries Cash Book Records page par nazar ayengi.
+        return redirect()->route('nozzle-entry.index')
+            ->with('status', $lines->count().' Cash Book entries save ho gayin — record Cash Book Records page par hai.');
     }
 
+
+    /** Cash Book Records: save ki hui saari manual entries ek page par. */
+    public function cashBookRecords(Request $request): View
+    {
+        $station = $this->station($request);
+        $search = trim((string) $request->query('search', ''));
+        $date = $request->query('date');
+        $query = CashBookEntry::where('tenant_id', $request->user()->tenant_id)
+            ->where('station_id', $station->id)
+            ->when($date, fn ($q) => $q->whereDate('entry_date', $date))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('party_name', 'like', "%{$search}%")
+                ->orWhere('entry_type', 'like', "%{$search}%")
+                ->orWhere('description', 'like', "%{$search}%")));
+        $totals = (clone $query)->selectRaw('COALESCE(SUM(debit),0) as debit, COALESCE(SUM(credit),0) as credit')->first();
+        $entries = $query->orderByDesc('entry_date')->orderByDesc('id')->paginate(5)->withQueryString();
+
+        return view('daily.cash-book-records', compact('station', 'entries', 'totals', 'search', 'date'));
+    }
 
     private function entryNameTypes(): array
     {
