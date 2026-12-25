@@ -82,11 +82,11 @@ class ReportController extends Controller
             ->whereDate('sold_at', '>=', $data['fromDate'])
             ->whereDate('sold_at', '<=', $data['toDate'])
             ->latest('sold_at')
-            ->paginate(5, ['*'], 'sales_page')->withQueryString();
+            ->paginate(100, ['*'], 'sales_page')->withQueryString();
         $data['auditLogs'] = AuditLog::with('user')
             ->where('tenant_id', $request->user()->tenant_id)
             ->latest()
-            ->paginate(5, ['*'], 'audit_page')->withQueryString();
+            ->paginate(100, ['*'], 'audit_page')->withQueryString();
 
         return view('reports.index', $data);
     }
@@ -179,7 +179,7 @@ class ReportController extends Controller
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('report_month')
             ->latest('generated_at')
-            ->paginate(5, ['*'], 'stock_reports_page')->withQueryString();
+            ->paginate(100, ['*'], 'stock_reports_page')->withQueryString();
 
         return view('reports.stock', $data);
     }

@@ -104,7 +104,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($closings as $dc)
                     <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $closings->firstItem() + $loop->index }}</td>
                         <td class="py-2.5 font-bold text-navy-800">{{ $dc->closing_date->format('d M Y') }} <span class="text-xs text-slate-400">• {{ $dc->station->code }}</span></td>
                         <td class="py-2.5">Rs. {{ number_format($dc->cash_sales, 2) }}</td>
                         <td class="py-2.5">Rs. {{ number_format($dc->expected_cash, 2) }}</td>

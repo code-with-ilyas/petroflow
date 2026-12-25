@@ -33,13 +33,13 @@ class ProductController extends Controller
             ->whereIn('station_id', $scope['stationIds'])
             ->whereIn('category', $request->user()->tenant->allowedProductCategories())
             ->latest()
-            ->paginate(5, ['*'], 'products_page')->withQueryString();
+            ->paginate(100, ['*'], 'products_page')->withQueryString();
 
         $priceHistories = ProductPriceHistory::with(['product', 'changedBy'])
             ->where('tenant_id', $request->user()->tenant_id)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest()
-            ->paginate(5, ['*'], 'price_page')->withQueryString();
+            ->paginate(100, ['*'], 'price_page')->withQueryString();
 
         return view('products.index', [
             'products' => $products,

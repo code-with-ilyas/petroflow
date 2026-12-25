@@ -109,7 +109,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($entries as $je)
                         <tr>
-                            <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                            <td class="py-2.5 text-slate-400 font-semibold">{{ $entries->firstItem() + $loop->index }}</td>
                             <td class="py-2.5 font-bold text-navy-800">
                                 {{ $je->entry_no }}
                                 <span class="block text-[10px] text-slate-400">{{ $je->entry_date->format('d M Y') }}</span>

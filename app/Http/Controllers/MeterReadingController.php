@@ -58,14 +58,14 @@ class MeterReadingController extends Controller
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('reading_date')
             ->latest('id')
-            ->paginate(5, ['*'], 'readings_page')->withQueryString();
+            ->paginate(100, ['*'], 'readings_page')->withQueryString();
 
         $cngReadings = CngReading::with(['product', 'station'])
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('reading_date')
             ->latest('id')
-            ->paginate(5, ['*'], 'cng_page')->withQueryString();
+            ->paginate(100, ['*'], 'cng_page')->withQueryString();
 
         $cngProducts = Product::with('station')
             ->where('tenant_id', $tenantId)

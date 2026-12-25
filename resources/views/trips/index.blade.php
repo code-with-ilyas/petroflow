@@ -161,7 +161,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($trips as $trip)
                     <tr>
-                        <td class="py-3 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-3 text-slate-400 font-semibold">{{ $trips->firstItem() + $loop->index }}</td>
                         <td class="py-3">
                             <div class="font-bold text-navy-800">{{ $trip->trip_no }}</div>
                             <div class="text-[11px] text-slate-400">{{ $trip->trip_date->format('d M Y') }} &bull; {{ $trip->station->code }}</div>

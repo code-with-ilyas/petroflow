@@ -57,7 +57,7 @@ class DriverTripController extends Controller
             ->whereIn('station_id', $scope['stationIds'])
             ->latest('trip_date')
             ->latest('id')
-            ->paginate(5);
+            ->paginate(100);
 
         $allTripsQuery = DriverTrip::where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds']);

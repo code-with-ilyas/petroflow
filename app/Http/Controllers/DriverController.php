@@ -31,7 +31,7 @@ class DriverController extends Controller
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
             ->latest()
-            ->paginate(5);
+            ->paginate(100);
 
         return view('drivers.index', [
             'drivers' => $drivers,

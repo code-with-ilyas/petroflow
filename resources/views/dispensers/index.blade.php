@@ -83,7 +83,7 @@
             <tbody id="dispenserRows" class="divide-y divide-slate-100">
                 @forelse ($dispensers as $d)
                     <tr data-search-row class="{{ $d->is_active ? '' : 'opacity-60' }}">
-                        <td class="py-3 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-3 text-slate-400 font-semibold">{{ $dispensers->firstItem() + $loop->index }}</td>
                         <td class="py-3">
                             <div class="font-bold text-navy-800">{{ $d->name }}</div>
                             <div class="text-[11px] text-slate-500">{{ $d->code }}</div>
@@ -152,7 +152,7 @@
             <tbody id="nozzleRows" class="divide-y divide-slate-100">
                 @forelse ($nozzles as $n)
                     <tr data-search-row class="{{ $n->is_active ? '' : 'opacity-60' }}">
-                        <td class="py-3 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-3 text-slate-400 font-semibold">{{ $nozzles->firstItem() + $loop->index }}</td>
                         <td class="py-3">
                             <div class="font-bold text-navy-800">{{ $n->name }}</div>
                             <div class="text-[11px] text-slate-500">{{ $n->nozzle_number }} • {{ $n->station->code }} • {{ $n->readings_count }} reading(s)</div>

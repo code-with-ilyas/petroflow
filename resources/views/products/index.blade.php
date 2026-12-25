@@ -67,7 +67,7 @@
             <tbody id="productRows" class="divide-y divide-slate-100">
                 @foreach ($products as $p)
                     <tr data-search-row class="{{ $p->is_active ? '' : 'opacity-60' }}">
-                        <td class="py-3 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-3 text-slate-400 font-semibold">{{ $products->firstItem() + $loop->index }}</td>
                         <td class="py-3">
                             @if ($p->image_path)<img src="{{ $p->imageUrl() }}" alt="{{ $p->name }}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 mb-1">@endif<div class="font-bold text-navy-800">{{ $p->name }}</div>
                             <div class="text-[11px] text-slate-500 uppercase">{{ $p->category }} • {{ $p->unit }}</div>
@@ -152,7 +152,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($priceHistories as $h)
                         <tr>
-                            <td class="py-2 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                            <td class="py-2 text-slate-400 font-semibold">{{ $priceHistories->firstItem() + $loop->index }}</td>
                             <td class="py-2 font-bold text-navy-800">{{ $h->product->name }}</td>
                             <td class="py-2 text-slate-500">Rs. {{ $h->old_selling_price }}</td>
                             <td class="py-2 font-bold text-emerald-600">Rs. {{ $h->new_selling_price }}</td>

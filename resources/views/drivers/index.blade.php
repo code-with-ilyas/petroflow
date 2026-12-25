@@ -84,7 +84,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($drivers as $d)
                     <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $drivers->firstItem() + $loop->index }}</td>
                         <td class="py-2.5">
                             <div class="font-bold text-navy-800">{{ $d->name }}</div>
                             <div class="text-xs text-slate-500">{{ $d->phone ?? '—' }}</div>

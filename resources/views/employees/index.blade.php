@@ -147,7 +147,7 @@
                         $empStationIds = $emp->stations->pluck('id')->all();
                     @endphp
                     <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $loop->iteration }}</td>
+                        <td class="py-2.5 text-slate-400 font-semibold">{{ $employees->firstItem() + $loop->index }}</td>
                         <td class="py-2.5">
                             <div class="font-bold text-navy-800">{{ $emp->name }}</div>
                             <div class="text-xs text-slate-500">{{ $emp->email }}</div>
