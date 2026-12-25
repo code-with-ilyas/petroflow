@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\GuardsOperations;
 use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Models\CashBookEntry;
+use App\Models\CashBookEntryName;
 use App\Models\Customer;
 use App\Models\DailySalePayment;
 use App\Models\Expense;
@@ -204,7 +205,9 @@ class DailySaleController extends Controller
         }
 
         // Field click par default suggestions: fixed types + customers + suppliers + purani parties.
-        $suggestions = collect(['Cash', 'PSO Card', 'Online Deposit', 'Telenor Receiving', 'Expenses', 'Baqaya (Udhar)', 'Cash Sale', 'Supplier Payment', 'Customer Payment'])
+        $suggestions = CashBookEntryName::where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->where('is_active', true)->orderBy('name')->pluck('name')
+            ->merge(collect(['Cash', 'PSO Card', 'Online Deposit', 'Telenor Receiving', 'Expenses', 'Baqaya (Udhar)', 'Cash Sale', 'Supplier Payment', 'Customer Payment']))
             ->merge(Customer::where('tenant_id', $tenantId)->where('station_id', $station->id)->pluck('name'))
             ->merge(Supplier::where('tenant_id', $tenantId)->pluck('name'))
             ->merge(CashBookEntry::where('tenant_id', $tenantId)->distinct()->pluck('party_name'))
@@ -258,6 +261,11 @@ class DailySaleController extends Controller
 
         DB::transaction(function () use ($lines, $validated, $request) {
             foreach ($lines as $line) {
+                // Manually likha naya naam ek dafa pass — agli dafa dropdown list mein ayega.
+                CashBookEntryName::firstOrCreate(
+                    ['tenant_id' => $request->user()->tenant_id, 'station_id' => $validated['station_id'], 'name' => trim($line['party_name'])],
+                    ['entry_type' => $line['entry_type'] ?? 'Cash', 'description' => $line['description'] ?? null, 'is_active' => true, 'created_by' => $request->user()->id]
+                );
                 CashBookEntry::create([
                     'tenant_id' => $request->user()->tenant_id,
                     'station_id' => $validated['station_id'],
@@ -274,6 +282,67 @@ class DailySaleController extends Controller
 
         return redirect()->route('cash-book.index', ['date' => $validated['entry_date']])
             ->with('status', $lines->count().' Cash Book entries save ho gayin.');
+    }
+
+
+    private function entryNameTypes(): array
+    {
+        return ['Cash', 'PSO Card', 'Online Deposit', 'Telenor Receiving', 'Expenses', 'Baqaya (Udhar)', 'Supplier Payment', 'Customer Payment', 'Other'];
+    }
+
+    public function entryNames(Request $request): View
+    {
+        $station = $this->station($request);
+        $names = CashBookEntryName::where('tenant_id', $request->user()->tenant_id)
+            ->where('station_id', $station->id)->orderBy('name')->get();
+
+        return view('daily.entry-names', ['station' => $station, 'names' => $names, 'types' => $this->entryNameTypes()]);
+    }
+
+    public function storeEntryName(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'], 'name' => ['required', 'string', 'max:255'],
+            'entry_type' => ['nullable', 'string', 'max:50'], 'description' => ['nullable', 'string', 'max:255'],
+        ]);
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+        CashBookEntryName::updateOrCreate(
+            ['tenant_id' => $request->user()->tenant_id, 'station_id' => $validated['station_id'], 'name' => trim($validated['name'])],
+            ['entry_type' => $validated['entry_type'] ?? 'Cash', 'description' => $validated['description'] ?? null, 'is_active' => true, 'created_by' => $request->user()->id]
+        );
+
+        return redirect()->route('cash-book-entry-names.index')->with('status', 'Entry name save ho gaya — ab Cash Book dropdown mein ayega.');
+    }
+
+    public function updateEntryName(Request $request, CashBookEntryName $entryName): RedirectResponse
+    {
+        abort_unless($entryName->tenant_id === $request->user()->tenant_id, 404);
+        $this->authorizeStationId($request, $entryName->station_id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'], 'entry_type' => ['nullable', 'string', 'max:50'],
+            'description' => ['nullable', 'string', 'max:255'],
+        ]);
+        $entryName->update(['name' => trim($validated['name']), 'entry_type' => $validated['entry_type'] ?? 'Cash', 'description' => $validated['description'] ?? null]);
+
+        return redirect()->route('cash-book-entry-names.index')->with('status', 'Entry name update ho gaya.');
+    }
+
+    public function toggleEntryName(Request $request, CashBookEntryName $entryName): RedirectResponse
+    {
+        abort_unless($entryName->tenant_id === $request->user()->tenant_id, 404);
+        $this->authorizeStationId($request, $entryName->station_id);
+        $entryName->update(['is_active' => ! $entryName->is_active]);
+
+        return redirect()->route('cash-book-entry-names.index')->with('status', $entryName->is_active ? 'Entry name Active ho gaya.' : 'Entry name Deactive ho gaya.');
+    }
+
+    public function destroyEntryName(Request $request, CashBookEntryName $entryName): RedirectResponse
+    {
+        abort_unless($entryName->tenant_id === $request->user()->tenant_id, 404);
+        $this->authorizeStationId($request, $entryName->station_id);
+        $entryName->delete();
+
+        return redirect()->route('cash-book-entry-names.index')->with('status', 'Entry name delete ho gaya.');
     }
 
     public function destroyCashBookEntry(Request $request, CashBookEntry $entry): RedirectResponse

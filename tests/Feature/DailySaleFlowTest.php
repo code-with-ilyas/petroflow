@@ -59,7 +59,7 @@ class DailySaleFlowTest extends TestCase
     {
         [, , $owner] = $this->setupStation();
         $this->actingAs($owner)->get(route('nozzle-entry.index'))->assertOk()
-            ->assertSee('Daily Nozzle Entry')->assertDontSee('Step 1 — Daily Nozzle Entry')->assertDontSee('Sirf Closing reading likhen')->assertSee('Approved Closing Lock')->assertSee('+ Add Nozzle')
+            ->assertSee('Daily Entry')->assertDontSee('Step 1 — Daily Entry')->assertDontSee('Sirf Closing reading likhen')->assertSee('Approved Closing Lock')->assertSee('+ Add Nozzle')
             ->assertSee('data-enter-next', false)
             ->assertDontSee('Sales &amp; Billing', false)
             ->assertDontSee('>Cash Book<', false); // sidebar link nahi, page full width
