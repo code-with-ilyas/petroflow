@@ -162,4 +162,32 @@ class DailySaleFlowTest extends TestCase
         }
         $this->assertSame(14, Nozzle::where('station_id', $station->id)->count());
     }
+
+    public function test_cash_book_table_line_wise_entries_save_at_end(): void
+    {
+        [$tenant, $station, $owner] = $this->setupStation();
+        $date = today()->toDateString();
+
+        // Header mein Back + controls, table mein khali lines, aakhir mein Save
+        $this->actingAs($owner)->get(route('cash-book.index', ['date' => $date]))
+            ->assertOk()->assertSee('← Back')->assertSee('entries[0][party_name]', false)
+            ->assertSee('+ Add Line')->assertDontSee('+ Add Entry');
+
+        // 2 bhari lines + khali lines ek hi Save mein
+        $this->actingAs($owner)->post(route('cash-book.store'), [
+            'station_id' => $station->id, 'entry_date' => $date,
+            'entries' => [
+                ['party_name' => 'Cash', 'entry_type' => 'Cash', 'debit' => 1000, 'credit' => 0, 'description' => ''],
+                ['party_name' => 'Expenses', 'entry_type' => 'Expenses', 'debit' => 0, 'credit' => 200, 'description' => 'Chai'],
+                ['party_name' => '', 'entry_type' => 'Cash', 'debit' => '', 'credit' => '', 'description' => ''],
+            ],
+        ])->assertRedirect(route('cash-book.index', ['date' => $date]));
+        $this->assertSame(2, CashBookEntry::where('tenant_id', $tenant->id)->count());
+
+        // Nozzle controls header mein, extra text nahi
+        $this->actingAs($owner)->get(route('nozzle-entry.index'))->assertOk()
+            ->assertSee('← Back')->assertSee('Manage Nozzles')->assertSee('Save Setting')
+            ->assertDontSee('Test litre sale se minus hoga')
+            ->assertDontSee('Save karne se stock aur sale khud update honge');
+    }
 }

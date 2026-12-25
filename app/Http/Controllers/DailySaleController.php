@@ -215,27 +215,65 @@ class DailySaleController extends Controller
 
     public function storeCashBookEntry(Request $request): RedirectResponse
     {
+        // Table ki line-wise entries (entries[]) — khali lines skip, aakhir mein ek Save.
+        // Purani single entry (party_name waghera) bhi chalti rahegi.
         $validated = $request->validate([
             'station_id' => ['required', 'integer'],
             'entry_date' => ['required', 'date'],
-            'party_name' => ['required', 'string', 'max:255'],
-            'entry_type' => ['required', 'string', 'max:50'],
+            'entries' => ['nullable', 'array'],
+            'entries.*.party_name' => ['nullable', 'string', 'max:255'],
+            'entries.*.entry_type' => ['nullable', 'string', 'max:50'],
+            'entries.*.debit' => ['nullable', 'numeric', 'min:0'],
+            'entries.*.credit' => ['nullable', 'numeric', 'min:0'],
+            'entries.*.description' => ['nullable', 'string', 'max:255'],
+            'party_name' => ['nullable', 'string', 'max:255'],
+            'entry_type' => ['nullable', 'string', 'max:50'],
             'debit' => ['nullable', 'numeric', 'min:0'],
             'credit' => ['nullable', 'numeric', 'min:0'],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
         $this->authorizeStationId($request, (int) $validated['station_id']);
-        if ((float) ($validated['debit'] ?? 0) <= 0 && (float) ($validated['credit'] ?? 0) <= 0) {
-            return back()->withInput()->withErrors(['debit' => 'Debit ya Credit mein amount likhen.']);
+
+        $lines = collect($validated['entries'] ?? [])
+            ->filter(fn ($l) => filled($l['party_name'] ?? null) || (float) ($l['debit'] ?? 0) > 0 || (float) ($l['credit'] ?? 0) > 0)
+            ->values();
+        if ($lines->isEmpty() && filled($validated['party_name'] ?? null)) {
+            $lines = collect([[
+                'party_name' => $validated['party_name'], 'entry_type' => $validated['entry_type'] ?? 'Cash',
+                'debit' => $validated['debit'] ?? 0, 'credit' => $validated['credit'] ?? 0,
+                'description' => $validated['description'] ?? null,
+            ]]);
         }
-        CashBookEntry::create($validated + [
-            'tenant_id' => $request->user()->tenant_id,
-            'debit' => $validated['debit'] ?? 0, 'credit' => $validated['credit'] ?? 0,
-            'created_by' => $request->user()->id,
-        ]);
+        if ($lines->isEmpty()) {
+            return back()->withInput()->withErrors(['entries' => 'Kam az kam ek line mein Party aur Debit ya Credit likhen.']);
+        }
+        foreach ($lines as $line) {
+            if (blank($line['party_name'] ?? null)) {
+                return back()->withInput()->withErrors(['entries' => 'Har line mein Party / Naam likhen.']);
+            }
+            if ((float) ($line['debit'] ?? 0) <= 0 && (float) ($line['credit'] ?? 0) <= 0) {
+                return back()->withInput()->withErrors(['entries' => 'Har line mein Debit ya Credit amount likhen.']);
+            }
+        }
+
+        DB::transaction(function () use ($lines, $validated, $request) {
+            foreach ($lines as $line) {
+                CashBookEntry::create([
+                    'tenant_id' => $request->user()->tenant_id,
+                    'station_id' => $validated['station_id'],
+                    'entry_date' => $validated['entry_date'],
+                    'party_name' => $line['party_name'],
+                    'entry_type' => $line['entry_type'] ?? 'Cash',
+                    'debit' => $line['debit'] ?? 0,
+                    'credit' => $line['credit'] ?? 0,
+                    'description' => $line['description'] ?? null,
+                    'created_by' => $request->user()->id,
+                ]);
+            }
+        });
 
         return redirect()->route('cash-book.index', ['date' => $validated['entry_date']])
-            ->with('status', 'Cash Book entry save ho gayi.');
+            ->with('status', $lines->count().' Cash Book entries save ho gayin.');
     }
 
     public function destroyCashBookEntry(Request $request, CashBookEntry $entry): RedirectResponse
