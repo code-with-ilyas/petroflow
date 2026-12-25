@@ -2,70 +2,34 @@
 @section('title', 'Cash Book — Daily Sale Flow')
 @section('hide_sidebar', '1')
 @section('flow_title', 'Cash Book')
+@section('flow_header')
+<form method="GET" action="{{ route('cash-book.index') }}" class="flex items-center gap-1.5 text-[11px]">
+    <input type="date" name="date" value="{{ $date }}" class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">
+    <button class="px-3 py-1.5 rounded-lg bg-navy-800 text-white font-extrabold">Show</button>
+</form>
+@endsection
 @section('content')
-<div class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h2 class="text-xl font-extrabold text-navy-800 whitespace-nowrap">Cash Book</h2>
-            
-        </div>
-        <form method="GET" action="{{ route('cash-book.index') }}" data-enter-next class="flex items-center gap-2 text-xs">
-            <input type="date" name="date" value="{{ $date }}" class="px-3 py-2 rounded-xl border border-slate-300 font-bold">
-            <button class="px-4 py-2 rounded-xl bg-navy-800 text-white font-extrabold">Show</button>
-        </form>
-    </div>
-
-    {{-- Manual entry form --}}
-    <form method="POST" action="{{ route('cash-book.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-4">
+<div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    {{-- Ek hi table: upar saved entries, neechay khali lines — line wise manual entry, aakhir mein ek Save --}}
+    <form method="POST" action="{{ route('cash-book.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
         @csrf
         <input type="hidden" name="station_id" value="{{ $station->id }}">
         <input type="hidden" name="entry_date" value="{{ $date }}">
-        <div class="grid sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
-            <label class="font-extrabold text-navy-800 relative lg:col-span-2">Party / Naam
-                <input type="text" name="party_name" value="{{ old('party_name') }}" autocomplete="off" placeholder="Click karen — list khulegi"
-                    class="suggest-input mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold">
-                <span class="suggest-list hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-56 overflow-y-auto py-1"></span>
-            </label>
-            <label class="font-extrabold text-navy-800">Type
-                <select name="entry_type" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold">
-                    @foreach (['Cash', 'PSO Card', 'Online Deposit', 'Telenor Receiving', 'Expenses', 'Baqaya (Udhar)', 'Supplier Payment', 'Customer Payment', 'Other'] as $type)
-                        <option value="{{ $type }}" @selected(old('entry_type') === $type)>{{ $type }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="font-extrabold text-navy-800">Debit (Aya)
-                <input type="number" step="0.01" min="0" name="debit" value="{{ old('debit') }}" placeholder="0" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-right font-bold">
-            </label>
-            <label class="font-extrabold text-navy-800">Credit (Gaya)
-                <input type="number" step="0.01" min="0" name="credit" value="{{ old('credit') }}" placeholder="0" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-right font-bold">
-            </label>
-            <label class="font-extrabold text-navy-800 relative">Description
-                <input type="text" name="description" value="{{ old('description') }}" autocomplete="off" placeholder="Click karen — list khulegi"
-                    class="suggest-input mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300">
-                <span class="suggest-list hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-56 overflow-y-auto py-1"></span>
-            </label>
-        </div>
-        <div class="flex justify-end mt-3">
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold whitespace-nowrap">+ Add Entry</button>
-        </div>
-    </form>
-
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
         <div class="overflow-auto flex-1 min-h-0">
-            <table class="w-full text-xs min-w-[820px]">
-                <thead><tr class="bg-navy-800 text-white text-left">
-                    <th class="px-3 py-2 whitespace-nowrap">S.No</th>
-                    <th class="px-3 py-2 whitespace-nowrap">Party</th>
-                    <th class="px-3 py-2 whitespace-nowrap">Type</th>
-                    <th class="px-3 py-2 text-right whitespace-nowrap">Debit</th>
-                    <th class="px-3 py-2 text-right whitespace-nowrap">Credit</th>
-                    <th class="px-3 py-2 text-right whitespace-nowrap">Balance</th>
+            <table class="w-full text-xs min-w-[860px]" id="cashBookTable">
+                <thead><tr class="bg-navy-800 text-white text-left sticky top-0 z-10">
+                    <th class="px-3 py-2 whitespace-nowrap w-14">S.No</th>
+                    <th class="px-3 py-2 whitespace-nowrap">Party / Naam</th>
+                    <th class="px-3 py-2 whitespace-nowrap w-44">Type</th>
+                    <th class="px-3 py-2 text-right whitespace-nowrap w-36">Debit (Aya)</th>
+                    <th class="px-3 py-2 text-right whitespace-nowrap w-36">Credit (Gaya)</th>
+                    <th class="px-3 py-2 text-right whitespace-nowrap w-32">Balance</th>
                     <th class="px-3 py-2 whitespace-nowrap">Description</th>
-                    <th class="px-3 py-2 whitespace-nowrap"></th>
+                    <th class="px-3 py-2 whitespace-nowrap w-20"></th>
                 </tr></thead>
                 <tbody>
                     @php $balance = 0; @endphp
-                    @forelse ($rows as $i => $row)
+                    @foreach ($rows as $i => $row)
                         @php $balance += $row['debit'] - $row['credit']; @endphp
                         <tr class="border-t border-slate-100">
                             <td class="px-3 py-1.5 whitespace-nowrap">{{ $i + 1 }}</td>
@@ -77,16 +41,35 @@
                             <td class="px-3 py-1.5 text-slate-500 whitespace-nowrap">{{ $row['desc'] }}</td>
                             <td class="px-3 py-1.5 whitespace-nowrap">
                                 @if (! $row['auto'])
-                                    <form method="POST" action="{{ route('cash-book.destroy', $row['id']) }}" onsubmit="return confirm('Ye entry delete karen?')">
-                                        @csrf @method('DELETE')
-                                        <button class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 font-extrabold">Delete</button>
-                                    </form>
+                                    <button type="submit" form="deleteEntry{{ $row['id'] }}" onclick="return confirm('Ye entry delete karen?')" class="px-3 py-1 rounded-lg bg-red-50 text-red-600 font-extrabold">Delete</button>
                                 @endif
                             </td>
                         </tr>
-                    @empty
-                        <tr class="border-t border-slate-100"><td colspan="8" class="px-4 py-6 text-center text-slate-500">Is date ki koi entry nahi hai. Upar se manual entry add karen.</td></tr>
-                    @endforelse
+                    @endforeach
+                    @for ($r = 0; $r < 6; $r++)
+                        <tr class="border-t border-slate-100 bg-amber-50/40 entry-row">
+                            <td class="px-3 py-1 whitespace-nowrap text-slate-400 row-no">{{ $rows->count() + $r + 1 }}</td>
+                            <td class="px-2 py-1 relative">
+                                <input type="text" name="entries[{{ $r }}][party_name]" value="{{ old("entries.$r.party_name") }}" autocomplete="off" placeholder="Click karen — list khulegi" class="suggest-input h-9 w-full px-2.5 rounded-lg border border-slate-300 font-bold">
+                                <span class="suggest-list hidden absolute left-2 right-2 top-full mt-0.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-52 overflow-y-auto py-1"></span>
+                            </td>
+                            <td class="px-2 py-1">
+                                <select name="entries[{{ $r }}][entry_type]" class="h-9 w-full px-2 rounded-lg border border-slate-300 font-bold">
+                                    @foreach (['Cash', 'PSO Card', 'Online Deposit', 'Telenor Receiving', 'Expenses', 'Baqaya (Udhar)', 'Supplier Payment', 'Customer Payment', 'Other'] as $type)
+                                        <option value="{{ $type }}" @selected(old("entries.$r.entry_type") === $type)>{{ $type }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                            <td class="px-2 py-1"><input type="number" step="0.01" min="0" name="entries[{{ $r }}][debit]" value="{{ old("entries.$r.debit") }}" placeholder="0" class="h-9 w-full px-2.5 rounded-lg border border-slate-300 text-right font-bold"></td>
+                            <td class="px-2 py-1"><input type="number" step="0.01" min="0" name="entries[{{ $r }}][credit]" value="{{ old("entries.$r.credit") }}" placeholder="0" class="h-9 w-full px-2.5 rounded-lg border border-slate-300 text-right font-bold"></td>
+                            <td class="px-3 py-1 text-right text-slate-300 whitespace-nowrap">—</td>
+                            <td class="px-2 py-1 relative">
+                                <input type="text" name="entries[{{ $r }}][description]" value="{{ old("entries.$r.description") }}" autocomplete="off" placeholder="Click karen — list khulegi" class="suggest-input h-9 w-full px-2.5 rounded-lg border border-slate-300">
+                                <span class="suggest-list hidden absolute left-2 right-2 top-full mt-0.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-52 overflow-y-auto py-1"></span>
+                            </td>
+                            <td class="px-2 py-1 whitespace-nowrap"><button type="button" class="clear-row px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 font-extrabold" title="Line saaf karen">✕</button></td>
+                        </tr>
+                    @endfor
                 </tbody>
                 <tfoot><tr class="bg-slate-50 border-t-2 border-slate-200 font-extrabold text-navy-800">
                     <td colspan="3" class="px-3 py-2 text-right whitespace-nowrap">Total / Balance</td>
@@ -97,13 +80,21 @@
                 </tr></tfoot>
             </table>
         </div>
-    </div>
-    <a href="{{ route('dashboard') }}" class="inline-block px-5 py-2.5 rounded-xl bg-navy-800 text-white text-xs font-extrabold">← Dashboard</a>
+        <div class="flex items-center justify-between gap-2 px-3 py-2 border-t border-slate-100">
+            <button type="button" id="addLine" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold whitespace-nowrap">+ Add Line</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save</button>
+        </div>
+    </form>
+    @foreach ($rows as $row)
+        @if (! $row['auto'])
+            <form id="deleteEntry{{ $row['id'] }}" method="POST" action="{{ route('cash-book.destroy', $row['id']) }}" class="hidden">@csrf @method('DELETE')</form>
+        @endif
+    @endforeach
 </div>
 <script>
 (function () {
     const suggestions = @json($suggestions);
-    document.querySelectorAll('.suggest-input').forEach(function (input) {
+    function bindSuggest(input) {
         const list = input.parentElement.querySelector('.suggest-list');
         function show() {
             const q = input.value.trim().toLowerCase();
@@ -122,11 +113,37 @@
                 });
             });
         }
-        // Field par click/focus karte hi default list nazar aye.
         input.addEventListener('focus', show);
         input.addEventListener('click', show);
         input.addEventListener('input', show);
         input.addEventListener('blur', function () { setTimeout(() => list.classList.add('hidden'), 150); });
+    }
+    function bindRow(row) {
+        row.querySelectorAll('.suggest-input').forEach(bindSuggest);
+        const clear = row.querySelector('.clear-row');
+        if (clear) clear.addEventListener('click', function () {
+            row.querySelectorAll('input').forEach(i => i.value = '');
+            row.querySelector('select').selectedIndex = 0;
+        });
+    }
+    document.querySelectorAll('.entry-row').forEach(bindRow);
+    let nextIndex = document.querySelectorAll('.entry-row').length;
+    document.getElementById('addLine').addEventListener('click', function () {
+        const rows = document.querySelectorAll('.entry-row');
+        const clone = rows[rows.length - 1].cloneNode(true);
+        clone.querySelectorAll('input, select').forEach(function (el) {
+            el.name = el.name.replace(/entries\[\d+\]/, 'entries[' + nextIndex + ']');
+            if (el.tagName === 'INPUT') el.value = '';
+            else el.selectedIndex = 0;
+        });
+        clone.querySelector('.suggest-list')?.classList.add('hidden');
+        clone.querySelectorAll('.suggest-list').forEach(l => l.classList.add('hidden'));
+        const no = clone.querySelector('.row-no');
+        if (no) no.textContent = parseInt(rows[rows.length - 1].querySelector('.row-no').textContent, 10) + 1;
+        rows[rows.length - 1].after(clone);
+        nextIndex++;
+        bindRow(clone);
+        clone.querySelector('input').focus();
     });
 })();
 </script>

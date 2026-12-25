@@ -317,7 +317,7 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-lg sm:text-[22px] font-extrabold text-slate-900 tracking-tight truncate">{{ $flowTitle ?: 'POS Sale' }} — {{ auth()->user()->accessibleStations()->first()?->name ?? auth()->user()->tenant->name }}</h1>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shrink-0">● Live</span>
+                        
                     </div>
                 </div>
                 @else
@@ -339,6 +339,7 @@
                 @endif
             </div>
 
+            @if ($hideSidebar)<div class="flex-1 min-w-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">@yield('flow_header')</div>@endif
             <div class="flex items-center gap-3 shrink-0">
                 {{-- Multi-Pump Station Switcher OR Single Pump Badge --}}
                 @if (! $hideSidebar && ! auth()->user()->isSuperAdmin() && auth()->user()->tenant)
@@ -373,14 +374,11 @@
                 @unless ($hideSidebar) @include('partials.notification-bell') @endunless
 
                 @if ($hideSidebar)
-                    <a href="{{ route('dashboard') }}" class="group inline-flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-full bg-gradient-to-r from-navy-800 to-emerald-600 hover:from-navy-700 hover:to-emerald-500 text-white text-xs font-extrabold whitespace-nowrap shadow-lg shadow-emerald-600/25 ring-1 ring-white/20 transition-all hover:-translate-y-px">
-                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/20 group-hover:bg-white/30 text-sm leading-none">←</span>
-                        Dashboard
-                    </a>
+                    <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold whitespace-nowrap">← Back</a>
                 @endif
 
                 {{-- Pro User Profile Dropdown --}}
-                <div class="relative {{ $hideSidebar ? '' : 'pl-3 border-l border-slate-200/80' }}" id="userDropdownWrapper">
+                @unless ($hideSidebar)<div class="relative pl-3 border-l border-slate-200/80" id="userDropdownWrapper">
                     <button type="button" onclick="toggleUserDropdown()" class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-surface border border-transparent hover:border-slate-200/80 transition-all focus:outline-none">
                         @if (auth()->user()->profile_photo)
                             <img src="{{ asset(auth()->user()->profile_photo) }}" alt="{{ auth()->user()->name }}" class="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-500/25">
@@ -446,7 +444,7 @@
                             </form>
                         </div>
                     </div>
-                </div>
+                </div>@endunless
             </div>
         </header>
 

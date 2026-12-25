@@ -4,49 +4,45 @@
 @section('flow_title', 'Daily Nozzle Entry')
 @section('title', 'Daily Nozzle Entry — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
+@section('flow_header')
+<span class="px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold whitespace-nowrap">Active {{ $nozzles->count() }}/{{ $totalNozzles }}</span>
+<form method="POST" action="{{ route('nozzle-entry.add') }}" class="flex items-center gap-1">
+    @csrf
+    <input type="hidden" name="station_id" value="{{ $station->id }}">
+    <select name="product_id" required class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold bg-white max-w-[150px]">
+        @foreach ($fuelProducts as $product)<option value="{{ $product->id }}">{{ $product->name }}</option>@endforeach
+    </select>
+    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-white text-[11px] font-extrabold whitespace-nowrap">+ Add Nozzle</button>
+</form>
+<button type="button" onclick="document.getElementById('manageNozzles').classList.remove('hidden')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold whitespace-nowrap">Manage Nozzles</button>
+<form method="POST" action="{{ route('nozzle-entry.setup') }}">
+    @csrf
+    <input type="hidden" name="station_id" value="{{ $station->id }}">
+    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-[11px] font-extrabold whitespace-nowrap">Setup 12</button>
+</form>
+<form method="POST" action="{{ route('nozzle-entry.mode') }}" class="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-full bg-slate-100">
+    @csrf
+    <input type="hidden" name="station_id" value="{{ $station->id }}">
+    <label class="inline-flex items-center gap-1 font-bold whitespace-nowrap cursor-pointer" title="One Shift — roz ek entry"><input type="radio" name="nozzle_entry_mode" value="one_shift" @checked($mode === 'one_shift')> One Shift</label>
+    <label class="inline-flex items-center gap-1 font-bold whitespace-nowrap cursor-pointer" title="Shift Wise — Morning / Evening / Night"><input type="radio" name="nozzle_entry_mode" value="shift_wise" @checked($mode === 'shift_wise')> Shift Wise</label>
+    <label class="inline-flex items-center gap-1 font-bold whitespace-nowrap cursor-pointer" title="Approved Closing Lock — tick ho to approved closing wali date par entry band hogi">
+        <input type="hidden" name="closing_lock_enabled" value="0">
+        <input type="checkbox" name="closing_lock_enabled" value="1" @checked($closingLock)> Lock
+    </label>
+    <button type="submit" class="px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold whitespace-nowrap">Save Setting</button>
+</form>
+@if (! $nozzles->isEmpty())
+    <input type="date" name="reading_date" form="nozzleEntryForm" value="{{ old('reading_date', date('Y-m-d')) }}" required class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold" title="Date">
+    @if ($mode === 'shift_wise')
+        <select name="shift_label" form="nozzleEntryForm" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold" title="Shift">
+            @foreach (['Morning', 'Evening', 'Night'] as $shift)<option value="{{ $shift }}" @selected(old('shift_label') === $shift)>{{ $shift }}</option>@endforeach
+        </select>
+    @endif
+@endif
+@endsection
+
 @section('content')
-<div class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
-    <div class="flex flex-wrap items-center justify-end gap-2">
-        <span class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold whitespace-nowrap">Active Nozzles {{ $nozzles->count() }} / {{ $totalNozzles }}</span>
-        <form method="POST" action="{{ route('nozzle-entry.add') }}" data-enter-next class="flex items-center gap-2">
-            @csrf
-            <input type="hidden" name="station_id" value="{{ $station->id }}">
-            <select name="product_id" required class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
-                @foreach ($fuelProducts as $product)
-                    <option value="{{ $product->id }}">{{ $product->name }}</option>
-                @endforeach
-            </select>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold whitespace-nowrap">+ Add Nozzle</button>
-        </form>
-        <button type="button" onclick="document.getElementById('manageNozzles').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Manage Nozzles</button>
-        <form method="POST" action="{{ route('nozzle-entry.setup') }}">
-            @csrf
-            <input type="hidden" name="station_id" value="{{ $station->id }}">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold whitespace-nowrap">Setup 12 Nozzles</button>
-        </form>
-    </div>
-
-    {{-- Entry Setting: clear option --}}
-    <div class="rounded-2xl bg-gradient-to-r from-navy-800 via-navy-700 to-emerald-600 shadow-lg p-2.5">
-        <form method="POST" action="{{ route('nozzle-entry.mode') }}" data-enter-next class="flex flex-wrap items-center gap-3 text-xs">
-            @csrf
-            <input type="hidden" name="station_id" value="{{ $station->id }}">
-            <span class="font-extrabold text-white whitespace-nowrap">⚙ Entry Setting</span>
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border {{ $mode === 'one_shift' ? 'border-emerald-300 bg-white text-emerald-700 shadow' : 'border-white/30 bg-white/10 text-white' }} font-bold whitespace-nowrap cursor-pointer">
-                <input type="radio" name="nozzle_entry_mode" value="one_shift" @checked($mode === 'one_shift')> One Shift — roz ek entry
-            </label>
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border {{ $mode === 'shift_wise' ? 'border-emerald-300 bg-white text-emerald-700 shadow' : 'border-white/30 bg-white/10 text-white' }} font-bold whitespace-nowrap cursor-pointer">
-                <input type="radio" name="nozzle_entry_mode" value="shift_wise" @checked($mode === 'shift_wise')> Shift Wise — Morning / Evening / Night
-            </label>
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border {{ $closingLock ? 'border-red-300 bg-white text-red-700 shadow' : 'border-white/30 bg-white/10 text-white' }} font-bold whitespace-nowrap cursor-pointer" title="Tick ho to approved daily closing wali date par entry band hogi. Tick na ho to lock nahi lagega.">
-                <input type="hidden" name="closing_lock_enabled" value="0">
-                <input type="checkbox" name="closing_lock_enabled" value="1" @checked($closingLock)> Approved Closing Lock
-            </label>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold whitespace-nowrap">Save Setting</button>
-            <span class="ml-auto px-3 py-1.5 rounded-full bg-white/15 text-white font-bold whitespace-nowrap">⛽ {{ $station->name }}</span>
-        </form>
-    </div>
-
+<div class="flex-1 min-h-0 flex flex-col overflow-hidden">
     @if ($nozzles->isEmpty())
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-8 text-center">
             <p class="font-extrabold text-navy-800">Abhi koi Active nozzle nahi hai.</p>
@@ -54,27 +50,9 @@
             <a href="{{ route('dispensers.index') }}" class="inline-block mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold">Dispensers &amp; Nozzles</a>
         </div>
     @else
-    <form method="POST" action="{{ route('nozzle-entry.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
+    <form id="nozzleEntryForm" method="POST" action="{{ route('nozzle-entry.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
         @csrf
         <input type="hidden" name="station_id" value="{{ $station->id }}">
-        <div class="flex flex-wrap items-center gap-3 p-2.5 border-b border-slate-100 text-xs">
-            <label class="font-extrabold text-navy-800 whitespace-nowrap">Date
-                <input type="date" name="reading_date" value="{{ old('reading_date', date('Y-m-d')) }}" required class="ml-2 px-3 py-2 rounded-xl border border-slate-300">
-            </label>
-            @if ($mode === 'shift_wise')
-                <label class="font-extrabold text-navy-800 whitespace-nowrap">Shift
-                    <select name="shift_label" class="ml-2 px-3 py-2 rounded-xl border border-slate-300">
-                        @foreach (['Morning', 'Evening', 'Night'] as $shift)
-                            <option value="{{ $shift }}" @selected(old('shift_label') === $shift)>{{ $shift }}</option>
-                        @endforeach
-                    </select>
-                </label>
-            @else
-                <span class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold whitespace-nowrap">One Shift — Daily Entry</span>
-            @endif
-            <span class="ml-auto text-slate-400 whitespace-nowrap">Test litre sale se minus hoga, wapas tank mein jata hai.</span>
-        </div>
-
         <div class="overflow-auto flex-1 min-h-0">
             <table class="w-full text-xs min-w-[900px]">
                 <thead>
@@ -127,9 +105,9 @@
             </table>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 p-2.5 border-t border-slate-100">
-            <p class="text-[11px] text-slate-400">Save karne se stock aur sale khud update honge. Ek date/shift ki entry dobara save nahi hogi.</p>
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold whitespace-nowrap">Save Nozzle Entry → Cash Sale</button>
+        <div class="flex items-center justify-between gap-3 px-3 py-2 border-t border-slate-100">
+            <span></span>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save → Cash Sale</button>
         </div>
     </form>
     @endif

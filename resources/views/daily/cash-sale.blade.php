@@ -2,16 +2,11 @@
 @section('title', 'Cash Sale — Daily Sale Flow')
 @section('hide_sidebar', '1')
 @section('flow_title', 'Cash Sale')
+@section('flow_header')
+<span class="px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold whitespace-nowrap">{{ $station->name }} • {{ \Carbon\Carbon::parse($date)->format('d-m-Y') }} • {{ $shift }}</span>
+@endsection
 @section('content')
 <div class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h2 class="text-xl font-extrabold text-navy-800 whitespace-nowrap">Cash Sale</h2>
-            
-        </div>
-        <span class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold whitespace-nowrap">{{ $station->name }} • {{ \Carbon\Carbon::parse($date)->format('d-m-Y') }} • {{ $shift }}</span>
-    </div>
-
     @if ($payment)
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-sm text-emerald-800">
             Is date/shift ki Cash Sale save ho chuki hai — Total <b>Rs. {{ number_format((float) $payment->total_amount, 0) }}</b>.
@@ -23,7 +18,7 @@
         <input type="hidden" name="station_id" value="{{ $station->id }}">
         <input type="hidden" name="sale_date" value="{{ $date }}">
         <input type="hidden" name="shift_label" value="{{ $shift }}">
-        <div class="overflow-auto flex-1 min-h-0">
+        <div class="overflow-auto shrink min-h-0">
             <table class="w-full text-xs min-w-[760px]">
                 <thead><tr class="bg-navy-800 text-white text-left">
                     <th class="px-3 py-2 whitespace-nowrap">Product</th>
@@ -61,14 +56,14 @@
             </table>
         </div>
 
-        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-2 p-2.5 border-t border-slate-100 text-xs">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-2 px-3 pt-2 pb-1 border-t border-slate-100 text-xs items-end">
             @foreach ([['cash_amount', 'Cash'], ['pso_card_amount', 'PSO Card'], ['bank_amount', 'Online Deposit / Bank'], ['udhar_amount', 'Baqaya (Udhar)']] as [$field, $label])
-                <label class="font-extrabold text-navy-800">{{ $label }}
-                    <input type="number" step="0.01" min="0" name="{{ $field }}" value="{{ old($field) }}" placeholder="0" class="pay-input mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-right font-bold">
+                <label class="flex flex-col gap-1 font-extrabold text-navy-800"><span class="h-4 leading-4 whitespace-nowrap truncate">{{ $label }}</span>
+                    <input type="number" step="0.01" min="0" name="{{ $field }}" value="{{ old($field) }}" placeholder="0" class="pay-input h-10 w-full px-3 rounded-xl border border-slate-300 text-right font-bold">
                 </label>
             @endforeach
-            <label class="font-extrabold text-navy-800">Udhar Customer
-                <select name="customer_id" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300">
+            <label class="flex flex-col gap-1 font-extrabold text-navy-800"><span class="h-4 leading-4 whitespace-nowrap truncate">Udhar Customer</span>
+                <select name="customer_id" class="h-10 w-full px-3 rounded-xl border border-slate-300">
                     <option value="">— Customer select karen —</option>
                     @foreach ($customers as $customer)
                         <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
@@ -76,9 +71,9 @@
                 </select>
             </label>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 border-t border-slate-100">
-            <p class="text-[11px] text-slate-400">Cash + PSO Card + Bank + Udhar = Total Sale hona chahiye. Save ke baad Cash Book khulega.</p>
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold whitespace-nowrap">Save Cash Sale → Cash Book</button>
+        <div class="flex items-center justify-between gap-2 px-3 py-2">
+            <span></span>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save → Cash Book</button>
         </div>
     </form>
     @endif
