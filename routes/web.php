@@ -215,6 +215,7 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::post('/nozzle-entry/mode', [MeterReadingController::class, 'updateNozzleMode'])->middleware('permission:sales.create')->name('nozzle-entry.mode');
     Route::post('/nozzle-entry/add-nozzle', [MeterReadingController::class, 'addNozzle'])->middleware('permission:stock.manage')->name('nozzle-entry.add');
     Route::post('/nozzle-entry/setup', [MeterReadingController::class, 'setupNozzles'])->middleware('permission:stock.manage')->name('nozzle-entry.setup');
+    Route::post('/nozzle-entry/add-hobc-nozzle', [MeterReadingController::class, 'addHobcNozzle'])->middleware('permission:stock.manage')->name('nozzle-entry.add-hobc');
     Route::post('/meters/cng', [MeterReadingController::class, 'storeCngReading'])->middleware('permission:sales.create')->name('meters.cng');
 
     // Daily Sale Flow Step 2 + 3 (POS / Sales & Billing removed)

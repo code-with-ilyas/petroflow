@@ -147,7 +147,7 @@ class DailySaleController extends Controller
                     'customer_id' => $validated['customer_id'] ?? null,
                     'quantity' => $line['qty'], 'unit_price' => $product->selling_price,
                     'total_amount' => $line['amount'], 'payment_method' => 'cash',
-                    'status' => 'completed', 'sold_at' => now(), 'created_by' => $request->user()->id,
+                    'status' => 'completed', 'sold_at' => \Illuminate\Support\Carbon::parse($validated['sale_date']), 'created_by' => $request->user()->id,
                 ]);
                 $this->accounting->postByAccountCodes($tenantId, (int) $validated['station_id'], $validated['sale_date'],
                     "Lubricant Sale {$sale->invoice_no} ({$product->name})", '1010', '4010', $line['amount'], Sale::class, $sale->id, $request->user()->id);
@@ -340,7 +340,7 @@ class DailySaleController extends Controller
         $totals = [
             'fuel_litres' => (float) $readings->sum('quantity_sold'),
             'fuel_amount' => (float) $readings->sum('total_amount'),
-            'lub_amount' => (float) $payments->sum('lub_total'),
+            'lub_amount' => (float) ($payments->sum('lub_total') ?: $lubSales->sum('total_amount')),
             'total_sale' => (float) $payments->sum('total_amount'),
             'cash' => (float) $payments->sum('cash_amount'),
             'pso_card' => (float) $payments->sum('pso_card_amount'),
