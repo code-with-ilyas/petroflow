@@ -135,6 +135,11 @@ class MeterReadingController extends Controller
             'nozzles' => $nozzles,
             'totalNozzles' => $totalNozzles,
             'mode' => $station->nozzle_entry_mode ?: 'one_shift',
+            'closingLock' => (bool) ($station->closing_lock_enabled ?? false),
+            'fuelProducts' => Product::where('tenant_id', $request->user()->tenant_id)
+                ->where('station_id', $station->id)->where('is_active', true)
+                ->whereIn('category', ['petrol', 'diesel', 'hobc'])->orderBy('name')->get()
+                ->filter(fn ($p) => $request->user()->tenant->hasFuelType($p->category))->values(),
         ]);
     }
 
@@ -144,12 +149,16 @@ class MeterReadingController extends Controller
         $validated = $request->validate([
             'station_id' => ['required', 'integer'],
             'nozzle_entry_mode' => ['required', 'in:one_shift,shift_wise'],
+            'closing_lock_enabled' => ['nullable', 'boolean'],
         ]);
         $this->authorizeStationId($request, (int) $validated['station_id']);
 
         \App\Models\Station::where('tenant_id', $request->user()->tenant_id)
             ->findOrFail($validated['station_id'])
-            ->update(['nozzle_entry_mode' => $validated['nozzle_entry_mode']]);
+            ->update([
+                'nozzle_entry_mode' => $validated['nozzle_entry_mode'],
+                'closing_lock_enabled' => $request->boolean('closing_lock_enabled'),
+            ]);
 
         return back()->with('status', $validated['nozzle_entry_mode'] === 'shift_wise'
             ? 'Entry setting: Shift Wise (Morning / Evening / Night).'
@@ -206,6 +215,45 @@ class MeterReadingController extends Controller
             : '12 ya zyada nozzle pehle se mojood hain. Unlimited aur add kar sakte hain.');
     }
 
+    /** Unlimited nozzle add — koi limit nahi, jitne chahiye add karen. */
+    public function addNozzle(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'],
+            'product_id' => ['required', 'integer'],
+        ]);
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+        $tenantId = $request->user()->tenant_id;
+        $stationId = (int) $validated['station_id'];
+        $product = Product::where('tenant_id', $tenantId)->where('station_id', $stationId)
+            ->where('is_active', true)->whereIn('category', ['petrol', 'diesel', 'hobc'])
+            ->findOrFail($validated['product_id']);
+        abort_unless($request->user()->tenant->hasFuelType($product->category), 403);
+
+        $nozzle = DB::transaction(function () use ($tenantId, $stationId, $product) {
+            $dispenser = Dispenser::firstOrCreate(
+                ['tenant_id' => $tenantId, 'station_id' => $stationId, 'name' => 'Dispenser 1'],
+                ['code' => 'DISP-1', 'is_active' => true]
+            );
+            $tank = FuelTank::where('tenant_id', $tenantId)->where('station_id', $stationId)
+                ->where('product_id', $product->id)->where('is_active', true)->first();
+            $next = (int) Nozzle::where('tenant_id', $tenantId)->where('station_id', $stationId)
+                ->max('nozzle_number') + 1;
+            while (Nozzle::where('dispenser_id', $dispenser->id)->where('nozzle_number', $next)->exists()) {
+                $next++;
+            }
+            return Nozzle::create([
+                'tenant_id' => $tenantId, 'station_id' => $stationId,
+                'dispenser_id' => $dispenser->id, 'tank_id' => $tank?->id,
+                'product_id' => $product->id,
+                'name' => ($product->category === 'hobc' ? 'HOBC' : ucfirst($product->category)) . ' Nozzle ' . $next,
+                'nozzle_number' => $next, 'current_reading' => 0, 'is_active' => true,
+            ]);
+        });
+
+        return back()->with('status', "{$nozzle->name} add ho gaya (Active). Nozzle ki koi limit nahi hai.");
+    }
+
     /** Poori sheet ek sath save — ya sab, ya kuch nahi (double entry nahi). */
     public function storeNozzleEntry(Request $request): RedirectResponse
     {
@@ -236,7 +284,8 @@ class MeterReadingController extends Controller
             ]);
         }
 
-        $result = DB::transaction(function () use ($entries, $validated, $request, $tenantId, $shift) {
+        $closingLock = (bool) ($station->closing_lock_enabled ?? false);
+        $result = DB::transaction(function () use ($entries, $validated, $request, $tenantId, $shift, $closingLock) {
             $rows = [];
             foreach ($entries as $entry) {
                 $nozzle = Nozzle::with(['product', 'tank', 'dispenser'])
@@ -248,7 +297,8 @@ class MeterReadingController extends Controller
                     || ($nozzle->tank_id && $nozzle->tank && ! $nozzle->tank->is_active)) {
                     return ['title' => 'Nozzle Inactive', 'message' => "Nozzle {$nozzle->name} ya us ka product/tank deactive hai.", 'details' => ['Nozzle' => $nozzle->name]];
                 }
-                if ($modal = $this->closingLockModal($tenantId, $nozzle->station_id, $validated['reading_date'], 'nozzle entry')) {
+                // Approved closing lock sirf tab, jab page par tick ho.
+                if ($closingLock && ($modal = $this->closingLockModal($tenantId, $nozzle->station_id, $validated['reading_date'], 'nozzle entry'))) {
                     return $modal;
                 }
                 if (MeterReading::where('nozzle_id', $nozzle->id)->whereDate('reading_date', $validated['reading_date'])->where('shift_label', $shift)->exists()) {

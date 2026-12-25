@@ -1,28 +1,32 @@
 @extends('layouts.dashboard')
 
 @section('hide_sidebar', '1')
-@section('flow_title', 'Step 1 — Daily Nozzle Entry')
+@section('flow_title', 'Daily Nozzle Entry')
 @section('title', 'Daily Nozzle Entry — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-<div class="overflow-y-auto flex-1 min-h-0 space-y-4 pr-1">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-            <h2 class="text-2xl font-extrabold text-navy-800 whitespace-nowrap">Daily Nozzle Entry</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Sirf Closing reading likhen — Opening, Sales, Test minus, Net Litre aur Amount khud calculate hoga.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold whitespace-nowrap">Active Nozzles {{ $nozzles->count() }} / {{ $totalNozzles }}</span>
-            <form method="POST" action="{{ route('nozzle-entry.setup') }}">
-                @csrf
-                <input type="hidden" name="station_id" value="{{ $station->id }}">
-                <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold whitespace-nowrap">Setup 12 Nozzles</button>
-            </form>
-        </div>
+<div class="overflow-y-auto flex-1 min-h-0 space-y-3 pr-1">
+    <div class="flex flex-wrap items-center justify-end gap-2">
+        <span class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold whitespace-nowrap">Active Nozzles {{ $nozzles->count() }} / {{ $totalNozzles }}</span>
+        <form method="POST" action="{{ route('nozzle-entry.add') }}" data-enter-next class="flex items-center gap-2">
+            @csrf
+            <input type="hidden" name="station_id" value="{{ $station->id }}">
+            <select name="product_id" required class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                @foreach ($fuelProducts as $product)
+                    <option value="{{ $product->id }}">{{ $product->name }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold whitespace-nowrap">+ Add Nozzle</button>
+        </form>
+        <form method="POST" action="{{ route('nozzle-entry.setup') }}">
+            @csrf
+            <input type="hidden" name="station_id" value="{{ $station->id }}">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold whitespace-nowrap">Setup 12 Nozzles</button>
+        </form>
     </div>
 
     {{-- Entry Setting: clear option --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-4">
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-3">
         <form method="POST" action="{{ route('nozzle-entry.mode') }}" data-enter-next class="flex flex-wrap items-center gap-3 text-xs">
             @csrf
             <input type="hidden" name="station_id" value="{{ $station->id }}">
@@ -33,6 +37,10 @@
             <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border {{ $mode === 'shift_wise' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-300 text-slate-600' }} font-bold whitespace-nowrap cursor-pointer">
                 <input type="radio" name="nozzle_entry_mode" value="shift_wise" @checked($mode === 'shift_wise')> Shift Wise — Morning / Evening / Night
             </label>
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border {{ $closingLock ? 'border-red-400 bg-red-50 text-red-700' : 'border-slate-300 text-slate-600' }} font-bold whitespace-nowrap cursor-pointer" title="Tick ho to approved daily closing wali date par entry band hogi. Tick na ho to lock nahi lagega.">
+                <input type="hidden" name="closing_lock_enabled" value="0">
+                <input type="checkbox" name="closing_lock_enabled" value="1" @checked($closingLock)> Approved Closing Lock
+            </label>
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold whitespace-nowrap">Save Setting</button>
             <span class="text-slate-400 whitespace-nowrap">{{ $station->name }}</span>
         </form>
@@ -41,7 +49,7 @@
     @if ($nozzles->isEmpty())
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-8 text-center">
             <p class="font-extrabold text-navy-800">Abhi koi Active nozzle nahi hai.</p>
-            <p class="text-xs text-slate-500 mt-1">Upar “Setup 12 Nozzles” dabayen, phir Dispensers &amp; Nozzles se jo nozzle use karna hai usay Active karen. Baqi Deactive rahenge, aur unlimited nozzle add ho sakte hain.</p>
+            <p class="text-xs text-slate-500 mt-1">Upar product select karke “+ Add Nozzle” dabayen — nozzle ki koi limit nahi, jitne chahiye add karen.</p>
             <a href="{{ route('dispensers.index') }}" class="inline-block mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold">Dispensers &amp; Nozzles</a>
         </div>
     @else
@@ -70,15 +78,15 @@
             <table class="w-full text-xs min-w-[900px]">
                 <thead>
                     <tr class="bg-navy-800 text-white text-left">
-                        <th class="px-4 py-3 whitespace-nowrap">Nozzle</th>
-                        <th class="px-4 py-3 whitespace-nowrap">Product</th>
-                        <th class="px-4 py-3 text-right whitespace-nowrap">Opening</th>
-                        <th class="px-4 py-3 text-right whitespace-nowrap">Closing</th>
-                        <th class="px-4 py-3 text-right whitespace-nowrap">Sales Litre</th>
-                        <th class="px-4 py-3 text-right whitespace-nowrap">Test Litre</th>
-                        <th class="px-4 py-3 text-right whitespace-nowrap">Net Litre</th>
-                        <th class="px-4 py-3 text-right whitespace-nowrap">Rate</th>
-                        <th class="px-4 py-3 text-right whitespace-nowrap">Amount</th>
+                        <th class="px-4 py-2 whitespace-nowrap">Nozzle</th>
+                        <th class="px-4 py-2 whitespace-nowrap">Product</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Opening</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Closing</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Sales Litre</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Test Litre</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Net Litre</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Rate</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -89,30 +97,30 @@
                         @foreach ($group as $i => $nozzle)
                             @php $idx = $nozzles->search($nozzle); @endphp
                             <tr class="border-t border-slate-100 nozzle-row" data-opening="{{ (float) $nozzle->current_reading }}" data-rate="{{ (float) $nozzle->product->selling_price }}">
-                                <td class="px-4 py-2.5 font-bold text-navy-800 whitespace-nowrap">{{ $nozzle->name }} <span class="text-slate-400 font-semibold">#{{ $nozzle->nozzle_number }}</span></td>
-                                <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">{{ $nozzle->product->name }}</td>
-                                <td class="px-4 py-2.5 text-right font-bold text-slate-600 whitespace-nowrap">{{ number_format((float) $nozzle->current_reading, 2) }}</td>
+                                <td class="px-4 py-1.5 font-bold text-navy-800 whitespace-nowrap">{{ $nozzle->name }} <span class="text-slate-400 font-semibold">#{{ $nozzle->nozzle_number }}</span></td>
+                                <td class="px-4 py-1.5 text-slate-600 whitespace-nowrap">{{ $nozzle->product->name }}</td>
+                                <td class="px-4 py-1.5 text-right font-bold text-slate-600 whitespace-nowrap">{{ number_format((float) $nozzle->current_reading, 2) }}</td>
                                 <td class="px-4 py-2">
                                     <input type="hidden" name="entries[{{ $idx }}][nozzle_id]" value="{{ $nozzle->id }}">
                                     <input type="number" step="0.01" min="0" name="entries[{{ $idx }}][closing_reading]" value="{{ old("entries.$idx.closing_reading") }}" placeholder="Closing" class="closing-input w-32 px-3 py-2 rounded-xl border border-slate-300 text-right font-bold">
                                 </td>
-                                <td class="px-4 py-2.5 text-right font-bold text-slate-600 sales-cell whitespace-nowrap">0.00</td>
+                                <td class="px-4 py-1.5 text-right font-bold text-slate-600 sales-cell whitespace-nowrap">0.00</td>
                                 <td class="px-4 py-2">
                                     <input type="number" step="0.01" min="0" name="entries[{{ $idx }}][test_quantity]" value="{{ old("entries.$idx.test_quantity", 0) }}" class="test-input w-24 px-3 py-2 rounded-xl border border-slate-300 text-right">
                                 </td>
-                                <td class="px-4 py-2.5 text-right font-extrabold text-emerald-700 net-cell whitespace-nowrap">0.00</td>
-                                <td class="px-4 py-2.5 text-right text-slate-600 whitespace-nowrap">Rs. {{ number_format((float) $nozzle->product->selling_price, 2) }}</td>
-                                <td class="px-4 py-2.5 text-right font-extrabold text-navy-800 amount-cell whitespace-nowrap">Rs. 0</td>
+                                <td class="px-4 py-1.5 text-right font-extrabold text-emerald-700 net-cell whitespace-nowrap">0.00</td>
+                                <td class="px-4 py-1.5 text-right text-slate-600 whitespace-nowrap">Rs. {{ number_format((float) $nozzle->product->selling_price, 2) }}</td>
+                                <td class="px-4 py-1.5 text-right font-extrabold text-navy-800 amount-cell whitespace-nowrap">Rs. 0</td>
                             </tr>
                         @endforeach
                     @endforeach
                 </tbody>
                 <tfoot>
                     <tr class="bg-slate-50 border-t-2 border-slate-200 font-extrabold text-navy-800">
-                        <td colspan="6" class="px-4 py-3 text-right whitespace-nowrap">Total</td>
-                        <td class="px-4 py-3 text-right text-emerald-700 whitespace-nowrap" id="totalNet">0.00 Litre</td>
+                        <td colspan="6" class="px-4 py-2 text-right whitespace-nowrap">Total</td>
+                        <td class="px-4 py-2 text-right text-emerald-700 whitespace-nowrap" id="totalNet">0.00 Litre</td>
                         <td></td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap" id="totalAmount">Rs. 0</td>
+                        <td class="px-4 py-2 text-right whitespace-nowrap" id="totalAmount">Rs. 0</td>
                     </tr>
                 </tfoot>
             </table>
