@@ -196,4 +196,44 @@ class DailySaleFlowTest extends TestCase
             ->assertDontSee('Test litre sale se minus hoga')
             ->assertDontSee('Save karne se stock aur sale khud update honge');
     }
+
+    public function test_daily_closing_page_shows_daily_entries_total_without_manual_generate(): void
+    {
+        [$tenant, $station, $owner, , $lub, $nozzle] = $this->setupStation();
+        $date = today()->toDateString();
+
+        // Poora daily flow: nozzle 100L x 300, lub 2 x 1000, split cash/pso, cash book entry
+        $this->actingAs($owner)->post(route('nozzle-entry.store'), [
+            'station_id' => $station->id, 'reading_date' => $date,
+            'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1100, 'test_quantity' => 0]],
+        ]);
+        $this->actingAs($owner)->post(route('cash-sale.store'), [
+            'station_id' => $station->id, 'sale_date' => $date, 'shift_label' => 'Daily',
+            'lub' => [['product_id' => $lub->id, 'quantity' => 2]],
+            'cash_amount' => 30000, 'pso_card_amount' => 2000, 'bank_amount' => 0, 'udhar_amount' => 0,
+        ]);
+        $this->actingAs($owner)->post(route('cash-book.store'), [
+            'station_id' => $station->id, 'entry_date' => $date, 'party_name' => 'Telenor Receiving',
+            'entry_type' => 'Telenor Receiving', 'debit' => 500, 'credit' => 0, 'description' => 'Easyload',
+        ]);
+
+        // Manual Generate kiye baghair Daily Closing page par din ka total nazar aye
+        $this->assertSame(0, DailyClosing::where('tenant_id', $tenant->id)->count());
+        $this->actingAs($owner)->get(route('closings.index'))->assertOk()
+            ->assertSee('Daily Entries — Din Ka Total')
+            ->assertSee('Rs. 32,000.00')->assertSee('30,000.00')->assertSee('2,000.00')
+            ->assertSee('500.00');
+
+        // Generate karen to split DailySalePayment se aye (PSO cash mein na ginay)
+        // aur cash book net expected cash mein shamil ho: 1000 + 30000 + 500 = 31500
+        $this->actingAs($owner)->post(route('closings.store'), [
+            'station_id' => $station->id, 'closing_date' => $date,
+            'opening_cash' => 1000, 'actual_cash' => 31500,
+        ])->assertRedirect();
+        $closing = DailyClosing::where('tenant_id', $tenant->id)->firstOrFail();
+        $this->assertEqualsWithDelta(30000, (float) $closing->cash_sales, 0.01);
+        $this->assertEqualsWithDelta(2000, (float) $closing->card_sales, 0.01);
+        $this->assertEqualsWithDelta(31500, (float) $closing->expected_cash, 0.01);
+        $this->assertEqualsWithDelta(0, (float) $closing->cash_difference, 0.01);
+    }
 }
