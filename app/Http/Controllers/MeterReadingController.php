@@ -134,6 +134,7 @@ class MeterReadingController extends Controller
             'stations' => $scope['stations'],
             'nozzles' => $nozzles,
             'totalNozzles' => $totalNozzles,
+            'allNozzles' => Nozzle::with(['product','dispenser'])->where('tenant_id', $request->user()->tenant_id)->where('station_id', $station->id)->orderBy('nozzle_number')->get(),
             'mode' => $station->nozzle_entry_mode ?: 'one_shift',
             'closingLock' => (bool) ($station->closing_lock_enabled ?? false),
             'fuelProducts' => Product::where('tenant_id', $request->user()->tenant_id)

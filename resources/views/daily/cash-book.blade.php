@@ -1,13 +1,13 @@
 @extends('layouts.dashboard')
 @section('title', 'Cash Book — Daily Sale Flow')
 @section('hide_sidebar', '1')
-@section('flow_title', 'Step 3 — Cash Book')
+@section('flow_title', 'Cash Book')
 @section('content')
-<div class="overflow-y-auto flex-1 min-h-0 space-y-4 pr-1">
+<div class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 class="text-2xl font-extrabold text-navy-800 whitespace-nowrap">Cash Book</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Step 1 Nozzle ✓ → Step 2 Cash Sale ✓ → <b>Step 3 Cash Book</b>. Party field par click karen, default list khud nazar ayegi. Enter dabane se agla field khulega.</p>
+            <h2 class="text-xl font-extrabold text-navy-800 whitespace-nowrap">Cash Book</h2>
+            
         </div>
         <form method="GET" action="{{ route('cash-book.index') }}" data-enter-next class="flex items-center gap-2 text-xs">
             <input type="date" name="date" value="{{ $date }}" class="px-3 py-2 rounded-xl border border-slate-300 font-bold">
@@ -50,32 +50,32 @@
         </div>
     </form>
 
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
+        <div class="overflow-auto flex-1 min-h-0">
             <table class="w-full text-xs min-w-[820px]">
                 <thead><tr class="bg-navy-800 text-white text-left">
-                    <th class="px-4 py-3 whitespace-nowrap">S.No</th>
-                    <th class="px-4 py-3 whitespace-nowrap">Party</th>
-                    <th class="px-4 py-3 whitespace-nowrap">Type</th>
-                    <th class="px-4 py-3 text-right whitespace-nowrap">Debit</th>
-                    <th class="px-4 py-3 text-right whitespace-nowrap">Credit</th>
-                    <th class="px-4 py-3 text-right whitespace-nowrap">Balance</th>
-                    <th class="px-4 py-3 whitespace-nowrap">Description</th>
-                    <th class="px-4 py-3 whitespace-nowrap"></th>
+                    <th class="px-3 py-2 whitespace-nowrap">S.No</th>
+                    <th class="px-3 py-2 whitespace-nowrap">Party</th>
+                    <th class="px-3 py-2 whitespace-nowrap">Type</th>
+                    <th class="px-3 py-2 text-right whitespace-nowrap">Debit</th>
+                    <th class="px-3 py-2 text-right whitespace-nowrap">Credit</th>
+                    <th class="px-3 py-2 text-right whitespace-nowrap">Balance</th>
+                    <th class="px-3 py-2 whitespace-nowrap">Description</th>
+                    <th class="px-3 py-2 whitespace-nowrap"></th>
                 </tr></thead>
                 <tbody>
                     @php $balance = 0; @endphp
                     @forelse ($rows as $i => $row)
                         @php $balance += $row['debit'] - $row['credit']; @endphp
                         <tr class="border-t border-slate-100">
-                            <td class="px-4 py-2.5 whitespace-nowrap">{{ $i + 1 }}</td>
-                            <td class="px-4 py-2.5 font-bold text-navy-800 whitespace-nowrap">{{ $row['party'] }} @if ($row['auto'])<span class="text-emerald-600 font-semibold">(auto)</span>@endif</td>
-                            <td class="px-4 py-2.5 whitespace-nowrap">{{ $row['type'] }}</td>
-                            <td class="px-4 py-2.5 text-right font-bold text-emerald-700 whitespace-nowrap">{{ $row['debit'] ? number_format($row['debit'], 0) : '—' }}</td>
-                            <td class="px-4 py-2.5 text-right font-bold text-red-600 whitespace-nowrap">{{ $row['credit'] ? number_format($row['credit'], 0) : '—' }}</td>
-                            <td class="px-4 py-2.5 text-right font-extrabold text-navy-800 whitespace-nowrap">{{ number_format($balance, 0) }}</td>
-                            <td class="px-4 py-2.5 text-slate-500 whitespace-nowrap">{{ $row['desc'] }}</td>
-                            <td class="px-4 py-2.5 whitespace-nowrap">
+                            <td class="px-3 py-1.5 whitespace-nowrap">{{ $i + 1 }}</td>
+                            <td class="px-3 py-1.5 font-bold text-navy-800 whitespace-nowrap">{{ $row['party'] }} @if ($row['auto'])<span class="text-emerald-600 font-semibold">(auto)</span>@endif</td>
+                            <td class="px-3 py-1.5 whitespace-nowrap">{{ $row['type'] }}</td>
+                            <td class="px-3 py-1.5 text-right font-bold text-emerald-700 whitespace-nowrap">{{ $row['debit'] ? number_format($row['debit'], 0) : '—' }}</td>
+                            <td class="px-3 py-1.5 text-right font-bold text-red-600 whitespace-nowrap">{{ $row['credit'] ? number_format($row['credit'], 0) : '—' }}</td>
+                            <td class="px-3 py-1.5 text-right font-extrabold text-navy-800 whitespace-nowrap">{{ number_format($balance, 0) }}</td>
+                            <td class="px-3 py-1.5 text-slate-500 whitespace-nowrap">{{ $row['desc'] }}</td>
+                            <td class="px-3 py-1.5 whitespace-nowrap">
                                 @if (! $row['auto'])
                                     <form method="POST" action="{{ route('cash-book.destroy', $row['id']) }}" onsubmit="return confirm('Ye entry delete karen?')">
                                         @csrf @method('DELETE')
@@ -89,10 +89,10 @@
                     @endforelse
                 </tbody>
                 <tfoot><tr class="bg-slate-50 border-t-2 border-slate-200 font-extrabold text-navy-800">
-                    <td colspan="3" class="px-4 py-3 text-right whitespace-nowrap">Total / Balance</td>
-                    <td class="px-4 py-3 text-right text-emerald-700 whitespace-nowrap">{{ number_format($rows->sum('debit'), 0) }}</td>
-                    <td class="px-4 py-3 text-right text-red-600 whitespace-nowrap">{{ number_format($rows->sum('credit'), 0) }}</td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap">Rs. {{ number_format($balance, 0) }}</td>
+                    <td colspan="3" class="px-3 py-2 text-right whitespace-nowrap">Total / Balance</td>
+                    <td class="px-3 py-2 text-right text-emerald-700 whitespace-nowrap">{{ number_format($rows->sum('debit'), 0) }}</td>
+                    <td class="px-3 py-2 text-right text-red-600 whitespace-nowrap">{{ number_format($rows->sum('credit'), 0) }}</td>
+                    <td class="px-3 py-2 text-right whitespace-nowrap">Rs. {{ number_format($balance, 0) }}</td>
                     <td colspan="2"></td>
                 </tr></tfoot>
             </table>
