@@ -49,7 +49,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('sales.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-md shadow-emerald-500/25 transition-all">
+                <a href="{{ route('nozzle-entry.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-md shadow-emerald-500/25 transition-all">
                     <x-icon name="plus" class="w-3.5 h-3.5" />
                     New Sale
                 </a>
@@ -162,7 +162,7 @@
             <span class="w-9 h-9 rounded-xl bg-slate-100 text-navy-800 flex items-center justify-center shrink-0"><x-icon name="purchase" class="w-4 h-4" /></span>
         </a>
 
-        <a href="{{ route('sales.index') }}" class="rounded-2xl p-4 bg-white border border-slate-200/80 card-shadow hover:border-emerald-300 transition-all flex items-center justify-between gap-3">
+        <a href="{{ route('nozzle-entry.index') }}" class="rounded-2xl p-4 bg-white border border-slate-200/80 card-shadow hover:border-emerald-300 transition-all flex items-center justify-between gap-3">
             <div>
                 <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Today's Activity</div>
                 <div class="text-lg font-extrabold text-navy-800 mt-0.5 tabular-nums">{{ $todayTransactionsCount }} Sales</div>
@@ -248,7 +248,7 @@
         <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-extrabold text-navy-800">Recent Transactions</h3>
-                <a href="{{ route('sales.index') }}" class="text-xs font-bold text-emerald-600 hover:text-emerald-700">View All →</a>
+                <a href="{{ route('nozzle-entry.index') }}" class="text-xs font-bold text-emerald-600 hover:text-emerald-700">View All →</a>
             </div>
             <div class="divide-y divide-slate-100 text-xs">
                 @forelse ($recentSales as $sale)

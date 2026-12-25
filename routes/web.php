@@ -11,6 +11,7 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DailySaleController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DispenserController;
 use App\Http\Controllers\DriverController;
@@ -215,8 +216,15 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::post('/nozzle-entry/setup', [MeterReadingController::class, 'setupNozzles'])->middleware('permission:stock.manage')->name('nozzle-entry.setup');
     Route::post('/meters/cng', [MeterReadingController::class, 'storeCngReading'])->middleware('permission:sales.create')->name('meters.cng');
 
-    Route::get('/sales', [SaleController::class, 'index'])->middleware('permission:sales.view')->name('sales.index');
-    Route::post('/sales', [SaleController::class, 'store'])->middleware('permission:sales.create')->name('sales.store');
+    // Daily Sale Flow Step 2 + 3 (POS / Sales & Billing removed)
+    Route::get('/cash-sale', [DailySaleController::class, 'cashSale'])->middleware('permission:sales.view')->name('cash-sale.index');
+    Route::post('/cash-sale', [DailySaleController::class, 'storeCashSale'])->middleware('permission:sales.create')->name('cash-sale.store');
+    Route::get('/cash-book', [DailySaleController::class, 'cashBook'])->middleware('permission:sales.view')->name('cash-book.index');
+    Route::post('/cash-book', [DailySaleController::class, 'storeCashBookEntry'])->middleware('permission:sales.create')->name('cash-book.store');
+    Route::delete('/cash-book/{entry}', [DailySaleController::class, 'destroyCashBookEntry'])->middleware('permission:sales.create')->name('cash-book.destroy');
+    // Purana POS link ab daily flow par jata hai.
+    Route::get('/sales', fn () => redirect()->route('nozzle-entry.index'))->name('sales.index');
+    Route::post('/sales', [SaleController::class, 'store'])->middleware('permission:sales.create')->name('sales.store'); // internal only, koi POS page/link nahi
     Route::post('/sales/{sale}/reverse', [SaleController::class, 'reverse'])->middleware('permission:sales.reverse')->name('sales.reverse');
     Route::get('/sales/{sale}/receipt', [SaleController::class, 'receipt'])->middleware('permission:sales.view')->name('sales.receipt');
 

@@ -98,7 +98,7 @@
         }
     </script>
 </head>
-@php $hideSidebar = trim($__env->yieldContent('hide_sidebar')) === '1'; @endphp
+@php $hideSidebar = trim($__env->yieldContent('hide_sidebar')) === '1'; $flowTitle = trim($__env->yieldContent('flow_title')); @endphp
 <body class="{{ $hideSidebar ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen lg:h-screen lg:overflow-hidden' }} flex bg-surface text-slate-800 antialiased">
     {{-- Deep Navy Fixed Sidebar (hidden only on POS sale page) --}}
     @unless ($hideSidebar)
@@ -170,9 +170,13 @@
                             <x-icon name="meter" />
                             <span>{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? 'Meters & CNG' : 'Meters' }}</span>
                         </a>
-                        <a href="{{ route('sales.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('sales.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('cash-sale.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('cash-sale.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="sales" />
-                            <span>Sales &amp; Billing</span>
+                            <span>Cash Sale</span>
+                        </a>
+                        <a href="{{ route('cash-book.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('cash-book.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="reports" />
+                            <span>Cash Book</span>
                         </a>
                         <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('trips.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="truck" />
@@ -312,7 +316,7 @@
                 @if ($hideSidebar)
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <h1 class="text-lg sm:text-[22px] font-extrabold text-slate-900 tracking-tight truncate">POS Sale — {{ auth()->user()->accessibleStations()->first()?->name ?? auth()->user()->tenant->name }}</h1>
+                        <h1 class="text-lg sm:text-[22px] font-extrabold text-slate-900 tracking-tight truncate">{{ $flowTitle ?: 'POS Sale' }} — {{ auth()->user()->accessibleStations()->first()?->name ?? auth()->user()->tenant->name }}</h1>
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shrink-0">● Live</span>
                     </div>
                 </div>
@@ -560,7 +564,8 @@
                         @can('sales.view')
                             <a href="{{ route('nozzle-entry.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Daily Nozzle Entry</a>
                             <a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? 'Meters & CNG' : 'Meters' }}</a>
-                            <a href="{{ route('sales.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Sales &amp; Billing</a>
+                            <a href="{{ route('cash-sale.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Sale</a>
+                            <a href="{{ route('cash-book.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Book</a>
                             <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>
                             <a href="{{ route('drivers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Drivers</a>
                         @endcan

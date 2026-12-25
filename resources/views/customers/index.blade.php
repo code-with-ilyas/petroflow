@@ -165,7 +165,7 @@
                         <td class="py-2.5 text-right font-extrabold text-amber-600">Rs. {{ number_format($cs->total_amount, 2) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="py-4 text-slate-500">No credit (udhar) sales recorded yet. Record a credit sale from Sales &amp; Billing.</td></tr>
+                    <tr><td colspan="5" class="py-4 text-slate-500">No credit (udhar) sales recorded yet. Udhar Cash Sale page se record hota hai.</td></tr>
                 @endforelse
             </tbody>
         </table>

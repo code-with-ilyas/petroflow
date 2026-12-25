@@ -278,7 +278,7 @@ class PhaseTwoSetupTest extends TestCase
         $this->post(route('products.toggle', $product))->assertSessionHas('status');
         $this->assertFalse($product->fresh()->is_active);
 
-        $saleProductIds = $this->get(route('sales.index'))->viewData('products')->pluck('id');
+        $saleProductIds = $this->get(route('cash-sale.index'))->viewData('lubProducts')->pluck('id');
         $this->assertFalse($saleProductIds->contains($product->id));
 
         $this->post(route('sales.store'), [
@@ -289,7 +289,7 @@ class PhaseTwoSetupTest extends TestCase
         ])->assertSessionHas('limit_modal', fn ($m) => $m['title'] === 'Product Inactive');
 
         $this->post(route('products.toggle', $product));
-        $saleProductIds = $this->get(route('sales.index'))->viewData('products')->pluck('id');
+        $saleProductIds = $this->get(route('cash-sale.index'))->viewData('lubProducts')->pluck('id');
         $this->assertTrue($saleProductIds->contains($product->id));
     }
 

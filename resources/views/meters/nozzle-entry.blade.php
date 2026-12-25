@@ -1,8 +1,11 @@
 @extends('layouts.dashboard')
 
+@section('hide_sidebar', '1')
+@section('flow_title', 'Step 1 — Daily Nozzle Entry')
 @section('title', 'Daily Nozzle Entry — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
+<div class="overflow-y-auto flex-1 min-h-0 space-y-4 pr-1">
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800 whitespace-nowrap">Daily Nozzle Entry</h2>
@@ -20,7 +23,7 @@
 
     {{-- Entry Setting: clear option --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-4">
-        <form method="POST" action="{{ route('nozzle-entry.mode') }}" class="flex flex-wrap items-center gap-3 text-xs">
+        <form method="POST" action="{{ route('nozzle-entry.mode') }}" data-enter-next class="flex flex-wrap items-center gap-3 text-xs">
             @csrf
             <input type="hidden" name="station_id" value="{{ $station->id }}">
             <span class="font-extrabold text-navy-800 whitespace-nowrap">Entry Setting:</span>
@@ -42,7 +45,7 @@
             <a href="{{ route('dispensers.index') }}" class="inline-block mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold">Dispensers &amp; Nozzles</a>
         </div>
     @else
-    <form method="POST" action="{{ route('nozzle-entry.store') }}" class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
+    <form method="POST" action="{{ route('nozzle-entry.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
         @csrf
         <input type="hidden" name="station_id" value="{{ $station->id }}">
         <div class="flex flex-wrap items-center gap-3 p-4 border-b border-slate-100 text-xs">
@@ -117,11 +120,12 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3 p-4 border-t border-slate-100">
             <p class="text-[11px] text-slate-400">Save karne se stock aur sale khud update honge. Ek date/shift ki entry dobara save nahi hogi.</p>
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold whitespace-nowrap">Save Nozzle Entry</button>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold whitespace-nowrap">Save Nozzle Entry → Cash Sale</button>
         </div>
     </form>
     @endif
-
+</div>
+@include('partials.enter-next')
     <script>
         (function () {
             const rows = document.querySelectorAll('.nozzle-row');

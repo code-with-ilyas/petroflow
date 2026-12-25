@@ -1,0 +1,250 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Concerns\GuardsOperations;
+use App\Http\Controllers\Concerns\ResolvesStationScope;
+use App\Models\CashBookEntry;
+use App\Models\Customer;
+use App\Models\DailySalePayment;
+use App\Models\Expense;
+use App\Models\MeterReading;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\Supplier;
+use App\Services\AccountingService;
+use App\Services\StockLedgerService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+/** Daily Sale Flow Step 2 (Cash Sale) + Step 3 (Cash Book). POS ki jagah yehi flow hai. */
+class DailySaleController extends Controller
+{
+    use GuardsOperations;
+    use ResolvesStationScope;
+
+    public function __construct(
+        private readonly AccountingService $accounting,
+        private readonly StockLedgerService $ledger,
+    ) {}
+
+    private function station(Request $request)
+    {
+        $scope = $this->resolveStationScope($request);
+        $station = $scope['activeStation'] ?? $scope['stations']->first();
+        abort_unless($station, 403, 'No station assigned.');
+
+        return $station;
+    }
+
+    /** Step 2: nozzle quantity auto, saaray Lub items show, payment divide. */
+    public function cashSale(Request $request): View
+    {
+        $station = $this->station($request);
+        $date = $request->query('date', today()->toDateString());
+        $shift = $request->query('shift', ($station->nozzle_entry_mode ?: 'one_shift') === 'shift_wise' ? 'Morning' : 'Daily');
+
+        $fuelRows = MeterReading::with('product')
+            ->where('tenant_id', $request->user()->tenant_id)
+            ->where('station_id', $station->id)
+            ->whereDate('reading_date', $date)
+            ->where('shift_label', $shift)
+            ->get()
+            ->groupBy('product_id')
+            ->map(fn ($g) => [
+                'name' => $g->first()->product?->name ?? 'Fuel',
+                'qty' => (float) $g->sum('quantity_sold'),
+                'rate' => (float) $g->first()->rate,
+                'amount' => (float) $g->sum('total_amount'),
+            ])->values();
+
+        $lubProducts = $request->user()->tenant->hasFuelType('lubricants')
+            ? Product::where('tenant_id', $request->user()->tenant_id)
+                ->where('station_id', $station->id)
+                ->whereIn('category', ['lubricant', 'engine_oil'])
+                ->where('is_active', true)->orderBy('name')->get()
+            : collect();
+
+        $payment = DailySalePayment::where('tenant_id', $request->user()->tenant_id)
+            ->where('station_id', $station->id)->whereDate('sale_date', $date)
+            ->where('shift_label', $shift)->first();
+
+        $customers = Customer::where('tenant_id', $request->user()->tenant_id)
+            ->where('station_id', $station->id)->where('is_active', true)->orderBy('name')->get();
+
+        return view('daily.cash-sale', compact('station', 'date', 'shift', 'fuelRows', 'lubProducts', 'payment', 'customers'));
+    }
+
+    public function storeCashSale(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'],
+            'sale_date' => ['required', 'date'],
+            'shift_label' => ['required', 'string', 'max:50'],
+            'lub' => ['nullable', 'array'],
+            'lub.*.product_id' => ['required', 'integer'],
+            'lub.*.quantity' => ['nullable', 'numeric', 'min:0'],
+            'cash_amount' => ['nullable', 'numeric', 'min:0'],
+            'pso_card_amount' => ['nullable', 'numeric', 'min:0'],
+            'bank_amount' => ['nullable', 'numeric', 'min:0'],
+            'udhar_amount' => ['nullable', 'numeric', 'min:0'],
+            'customer_id' => ['nullable', 'integer'],
+        ]);
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+        $tenantId = $request->user()->tenant_id;
+
+        if (DailySalePayment::where('tenant_id', $tenantId)->where('station_id', $validated['station_id'])
+            ->whereDate('sale_date', $validated['sale_date'])->where('shift_label', $validated['shift_label'])->exists()) {
+            return redirect()->route('cash-book.index', ['date' => $validated['sale_date']])
+                ->with('status', 'Is date/shift ki Cash Sale pehle se save hai — Cash Book khul gaya hai.');
+        }
+        if ($modal = $this->closingLockModal($tenantId, (int) $validated['station_id'], $validated['sale_date'], 'cash sale')) {
+            return back()->withInput()->with('limit_modal', $modal);
+        }
+
+        $fuelTotal = round((float) MeterReading::where('tenant_id', $tenantId)
+            ->where('station_id', $validated['station_id'])->whereDate('reading_date', $validated['sale_date'])
+            ->where('shift_label', $validated['shift_label'])->sum('total_amount'), 2);
+
+        $lubLines = collect($validated['lub'] ?? [])
+            ->filter(fn ($l) => (float) ($l['quantity'] ?? 0) > 0)->values();
+
+        $result = DB::transaction(function () use ($validated, $request, $tenantId, $fuelTotal, $lubLines) {
+            $lubTotal = 0.0;
+            $lines = [];
+            foreach ($lubLines as $line) {
+                $product = Product::where('tenant_id', $tenantId)->where('station_id', $validated['station_id'])
+                    ->whereIn('category', ['lubricant', 'engine_oil'])->lockForUpdate()->findOrFail($line['product_id']);
+                $qty = (float) $line['quantity'];
+                if ($qty > (float) $product->current_stock + 0.0005) {
+                    return ['title' => 'Insufficient Stock', 'message' => "{$product->name} mein itna stock nahi hai.", 'details' => ['Product' => $product->name, 'Available' => number_format((float) $product->current_stock, 2), 'Requested' => number_format($qty, 2)]];
+                }
+                $amount = round($qty * (float) $product->selling_price, 2);
+                $lubTotal += $amount;
+                $lines[] = compact('product', 'qty', 'amount');
+            }
+            $total = round($fuelTotal + $lubTotal, 2);
+            $split = round((float) ($validated['cash_amount'] ?? 0) + (float) ($validated['pso_card_amount'] ?? 0)
+                + (float) ($validated['bank_amount'] ?? 0) + (float) ($validated['udhar_amount'] ?? 0), 2);
+            if (abs($split - $total) > 0.01) {
+                return ['title' => 'Payment Total Match Nahi', 'message' => 'Cash + PSO Card + Bank + Udhar ka total, Total Sale ke barabar hona chahiye.', 'details' => ['Total Sale' => 'Rs. '.number_format($total, 2), 'Payment Total' => 'Rs. '.number_format($split, 2)]];
+            }
+            if ((float) ($validated['udhar_amount'] ?? 0) > 0 && empty($validated['customer_id'])) {
+                return ['title' => 'Customer Select Karen', 'message' => 'Udhar amount ke liye customer select karen.', 'details' => []];
+            }
+
+            foreach ($lines as $line) {
+                $product = $line['product'];
+                $product->decrement('current_stock', $line['qty']);
+                $sale = Sale::create([
+                    'tenant_id' => $tenantId, 'station_id' => $validated['station_id'],
+                    'invoice_no' => 'LUB-'.now()->format('Ymd').'-'.strtoupper(Str::random(5)),
+                    'sale_type' => 'manual', 'product_id' => $product->id,
+                    'customer_id' => $validated['customer_id'] ?? null,
+                    'quantity' => $line['qty'], 'unit_price' => $product->selling_price,
+                    'total_amount' => $line['amount'], 'payment_method' => 'cash',
+                    'status' => 'completed', 'sold_at' => now(), 'created_by' => $request->user()->id,
+                ]);
+                $this->accounting->postByAccountCodes($tenantId, (int) $validated['station_id'], $validated['sale_date'],
+                    "Lubricant Sale {$sale->invoice_no} ({$product->name})", '1010', '4010', $line['amount'], Sale::class, $sale->id, $request->user()->id);
+                $this->ledger->recordInOut($product, null, 'daily_lub_sale', $line['qty'], false, null, Sale::class, $sale->id, $request->user()->id, "Daily lub sale {$sale->invoice_no}");
+                $this->ledger->postCogs($product, $line['qty'], $validated['sale_date'], "COGS {$sale->invoice_no} ({$product->name})", Sale::class, $sale->id, $request->user()->id);
+            }
+
+            DailySalePayment::create([
+                'tenant_id' => $tenantId, 'station_id' => $validated['station_id'],
+                'sale_date' => $validated['sale_date'], 'shift_label' => $validated['shift_label'],
+                'fuel_total' => $fuelTotal, 'lub_total' => round($lubTotal, 2), 'total_amount' => $total,
+                'cash_amount' => $validated['cash_amount'] ?? 0, 'pso_card_amount' => $validated['pso_card_amount'] ?? 0,
+                'bank_amount' => $validated['bank_amount'] ?? 0, 'udhar_amount' => $validated['udhar_amount'] ?? 0,
+                'customer_id' => $validated['customer_id'] ?? null, 'created_by' => $request->user()->id,
+            ]);
+
+            return null;
+        });
+
+        if ($result) {
+            return back()->withInput()->with('limit_modal', $result);
+        }
+
+        return redirect()->route('cash-book.index', ['date' => $validated['sale_date']])
+            ->with('status', 'Cash Sale save ho gayi — ab Cash Book mein entries karen.');
+    }
+
+    /** Step 3: ek hi sheet — sale payment, expenses auto + manual entries. */
+    public function cashBook(Request $request): View
+    {
+        $station = $this->station($request);
+        $date = $request->query('date', today()->toDateString());
+        $tenantId = $request->user()->tenant_id;
+
+        $payments = DailySalePayment::where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->whereDate('sale_date', $date)->get();
+        $expenses = Expense::where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->whereDate('expense_date', $date)->get();
+        $entries = CashBookEntry::where('tenant_id', $tenantId)->where('station_id', $station->id)
+            ->whereDate('entry_date', $date)->orderBy('id')->get();
+
+        $rows = collect();
+        foreach ($payments as $p) {
+            foreach ([['Cash Sale', $p->cash_amount], ['PSO Card', $p->pso_card_amount], ['Online Deposit', $p->bank_amount], ['Baqaya (Udhar)', $p->udhar_amount]] as [$label, $amt]) {
+                if ((float) $amt > 0) {
+                    $rows->push(['party' => $label, 'type' => $label, 'debit' => (float) $amt, 'credit' => 0, 'desc' => 'Daily sale '.$p->shift_label, 'auto' => true, 'id' => null]);
+                }
+            }
+        }
+        foreach ($expenses as $e) {
+            $rows->push(['party' => $e->title, 'type' => 'Expenses', 'debit' => 0, 'credit' => (float) $e->amount, 'desc' => ucfirst($e->category), 'auto' => true, 'id' => null]);
+        }
+        foreach ($entries as $e) {
+            $rows->push(['party' => $e->party_name, 'type' => $e->entry_type, 'debit' => (float) $e->debit, 'credit' => (float) $e->credit, 'desc' => $e->description, 'auto' => false, 'id' => $e->id]);
+        }
+
+        // Field click par default suggestions: fixed types + customers + suppliers + purani parties.
+        $suggestions = collect(['Cash', 'PSO Card', 'Online Deposit', 'Telenor Receiving', 'Expenses', 'Baqaya (Udhar)', 'Cash Sale', 'Supplier Payment', 'Customer Payment'])
+            ->merge(Customer::where('tenant_id', $tenantId)->where('station_id', $station->id)->pluck('name'))
+            ->merge(Supplier::where('tenant_id', $tenantId)->pluck('name'))
+            ->merge(CashBookEntry::where('tenant_id', $tenantId)->distinct()->pluck('party_name'))
+            ->unique()->values();
+
+        return view('daily.cash-book', compact('station', 'date', 'rows', 'suggestions'));
+    }
+
+    public function storeCashBookEntry(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'],
+            'entry_date' => ['required', 'date'],
+            'party_name' => ['required', 'string', 'max:255'],
+            'entry_type' => ['required', 'string', 'max:50'],
+            'debit' => ['nullable', 'numeric', 'min:0'],
+            'credit' => ['nullable', 'numeric', 'min:0'],
+            'description' => ['nullable', 'string', 'max:255'],
+        ]);
+        $this->authorizeStationId($request, (int) $validated['station_id']);
+        if ((float) ($validated['debit'] ?? 0) <= 0 && (float) ($validated['credit'] ?? 0) <= 0) {
+            return back()->withInput()->withErrors(['debit' => 'Debit ya Credit mein amount likhen.']);
+        }
+        CashBookEntry::create($validated + [
+            'tenant_id' => $request->user()->tenant_id,
+            'debit' => $validated['debit'] ?? 0, 'credit' => $validated['credit'] ?? 0,
+            'created_by' => $request->user()->id,
+        ]);
+
+        return redirect()->route('cash-book.index', ['date' => $validated['entry_date']])
+            ->with('status', 'Cash Book entry save ho gayi.');
+    }
+
+    public function destroyCashBookEntry(Request $request, CashBookEntry $entry): RedirectResponse
+    {
+        abort_unless($entry->tenant_id === $request->user()->tenant_id, 404);
+        $this->authorizeStationId($request, $entry->station_id);
+        $date = $entry->entry_date->toDateString();
+        $entry->delete();
+
+        return redirect()->route('cash-book.index', ['date' => $date])->with('status', 'Entry delete ho gayi.');
+    }
+}

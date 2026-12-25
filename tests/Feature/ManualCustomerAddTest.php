@@ -64,9 +64,8 @@ class ManualCustomerAddTest extends TestCase
         $this->get(route('customers.index'))->assertOk()
             ->assertSee('+ Add Customer')
             ->assertSee('Manual Fleet Customer');
-        $this->get(route('sales.index'))->assertOk()
-            ->assertSee('Manual Fleet Customer')
-            ->assertSee('+ Add Customer');
+        $this->get(route('cash-sale.index'))->assertOk()
+            ->assertSee('Manual Fleet Customer');
     }
 
     public function test_add_customer_without_opening_balance_has_no_journal(): void

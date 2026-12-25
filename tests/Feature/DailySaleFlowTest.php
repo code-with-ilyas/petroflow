@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CashBookEntry;
+use App\Models\DailySalePayment;
+use App\Models\Dispenser;
+use App\Models\FuelTank;
+use App\Models\Nozzle;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\Station;
+use App\Models\Subscription;
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+/** Daily flow: Nozzle (no sidebar) -> Cash Sale -> Cash Book, Enter, suggestions, POS removed. */
+class DailySaleFlowTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private function setupStation(): array
+    {
+        $slug = 'flow'.uniqid();
+        $tenant = Tenant::create(['name' => 'Flow Station', 'slug' => $slug, 'owner_name' => 'Owner',
+            'email' => $slug.'@example.com', 'pump_mode' => 'single', 'station_limit' => 1, 'status' => 'active']);
+        $station = Station::create(['tenant_id' => $tenant->id, 'name' => 'Flow Station', 'code' => 'FL-01',
+            'is_active' => true, 'has_petrol' => true, 'has_diesel' => true, 'has_hobc' => true,
+            'has_cng' => false, 'has_lubricants' => true]);
+        Subscription::create(['tenant_id' => $tenant->id, 'plan_name' => 'Lifetime', 'billing_type' => 'lifetime',
+            'amount' => 0, 'starts_at' => now(), 'status' => 'active']);
+        $owner = User::create(['tenant_id' => $tenant->id, 'current_station_id' => $station->id, 'name' => 'Owner',
+            'email' => $slug.'@example.com', 'password' => Hash::make('password'), 'is_active' => true]);
+        $owner->assignRole('Business Owner');
+        $owner->stations()->attach($station->id, ['is_primary' => true]);
+
+        $diesel = Product::create(['tenant_id' => $tenant->id, 'station_id' => $station->id, 'name' => 'Diesel',
+            'category' => 'diesel', 'unit' => 'Litre', 'purchase_price' => 250, 'selling_price' => 300,
+            'current_stock' => 5000, 'is_active' => true]);
+        $lub = Product::create(['tenant_id' => $tenant->id, 'station_id' => $station->id, 'name' => 'Mobil Oil 1L',
+            'category' => 'lubricant', 'unit' => 'Piece', 'purchase_price' => 800, 'selling_price' => 1000,
+            'current_stock' => 50, 'is_active' => true]);
+        $dispenser = Dispenser::create(['tenant_id' => $tenant->id, 'station_id' => $station->id,
+            'name' => 'Dispenser 1', 'code' => 'DISP-1', 'is_active' => true]);
+        $tank = FuelTank::create(['tenant_id' => $tenant->id, 'station_id' => $station->id, 'product_id' => $diesel->id,
+            'name' => 'Diesel Tank', 'capacity' => 20000, 'current_stock' => 5000, 'is_active' => true]);
+        $nozzle = Nozzle::create(['tenant_id' => $tenant->id, 'station_id' => $station->id,
+            'dispenser_id' => $dispenser->id, 'tank_id' => $tank->id, 'product_id' => $diesel->id,
+            'name' => 'Diesel Nozzle 1', 'nozzle_number' => 1, 'current_reading' => 1000, 'is_active' => true]);
+
+        return [$tenant, $station, $owner, $diesel, $lub, $nozzle];
+    }
+
+    public function test_nozzle_page_has_no_sidebar_and_enter_navigation(): void
+    {
+        [, , $owner] = $this->setupStation();
+        $this->actingAs($owner)->get(route('nozzle-entry.index'))->assertOk()
+            ->assertSee('Step 1 — Daily Nozzle Entry')
+            ->assertSee('data-enter-next', false)
+            ->assertDontSee('Sales &amp; Billing', false)
+            ->assertDontSee('>Cash Book<', false); // sidebar link nahi, page full width
+    }
+
+    public function test_full_flow_nozzle_to_cash_sale_to_cash_book(): void
+    {
+        [$tenant, $station, $owner, $diesel, $lub, $nozzle] = $this->setupStation();
+        $date = today()->toDateString();
+
+        // Step 1 save -> Step 2 Cash Sale page
+        $this->actingAs($owner)->post(route('nozzle-entry.store'), [
+            'station_id' => $station->id, 'reading_date' => $date,
+            'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1100, 'test_quantity' => 0]],
+        ])->assertRedirect(route('cash-sale.index', ['date' => $date, 'shift' => 'Daily']));
+
+        // Step 2: fuel auto (100L x 300 = 30000), lub saaray show
+        $this->actingAs($owner)->get(route('cash-sale.index', ['date' => $date, 'shift' => 'Daily']))
+            ->assertOk()->assertSee('Cash Sale')->assertSee('Mobil Oil 1L')
+            ->assertSee('Nozzle se auto')->assertSee('data-enter-next', false)
+            ->assertDontSee('Sales &amp; Billing', false);
+
+        // Lub 2 x 1000 = 2000, total 32000, split cash 30000 + pso 2000 -> Step 3
+        $this->actingAs($owner)->post(route('cash-sale.store'), [
+            'station_id' => $station->id, 'sale_date' => $date, 'shift_label' => 'Daily',
+            'lub' => [['product_id' => $lub->id, 'quantity' => 2]],
+            'cash_amount' => 30000, 'pso_card_amount' => 2000, 'bank_amount' => 0, 'udhar_amount' => 0,
+        ])->assertRedirect(route('cash-book.index', ['date' => $date]));
+
+        $this->assertSame(1, DailySalePayment::where('tenant_id', $tenant->id)->count());
+        $this->assertEqualsWithDelta(48, (float) $lub->fresh()->current_stock, 0.01);
+        $this->assertSame(2, Sale::where('tenant_id', $tenant->id)->count()); // meter + lub, double nahi
+
+        // Step 3: auto rows + default suggestions + manual entry
+        $this->actingAs($owner)->get(route('cash-book.index', ['date' => $date]))
+            ->assertOk()->assertSee('Cash Book')->assertSee('PSO Card')
+            ->assertSee('Telenor Receiving')->assertSee('suggest-input', false)
+            ->assertSee('data-enter-next', false);
+
+        $this->actingAs($owner)->post(route('cash-book.store'), [
+            'station_id' => $station->id, 'entry_date' => $date, 'party_name' => 'Telenor Receiving',
+            'entry_type' => 'Telenor Receiving', 'debit' => 500, 'credit' => 0, 'description' => 'Easyload',
+        ])->assertRedirect(route('cash-book.index', ['date' => $date]));
+        $this->assertSame(1, CashBookEntry::where('tenant_id', $tenant->id)->count());
+    }
+
+    public function test_payment_split_mismatch_is_blocked(): void
+    {
+        [, $station, $owner, , $lub, $nozzle] = $this->setupStation();
+        $date = today()->toDateString();
+        $this->actingAs($owner)->post(route('nozzle-entry.store'), [
+            'station_id' => $station->id, 'reading_date' => $date,
+            'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1100, 'test_quantity' => 0]],
+        ]);
+        $this->actingAs($owner)->post(route('cash-sale.store'), [
+            'station_id' => $station->id, 'sale_date' => $date, 'shift_label' => 'Daily',
+            'lub' => [['product_id' => $lub->id, 'quantity' => 0]],
+            'cash_amount' => 100, 'pso_card_amount' => 0, 'bank_amount' => 0, 'udhar_amount' => 0,
+        ])->assertSessionHas('limit_modal');
+        $this->assertSame(0, DailySalePayment::count());
+    }
+
+    public function test_old_pos_route_redirects_to_daily_flow(): void
+    {
+        [, , $owner] = $this->setupStation();
+        $this->actingAs($owner)->get('/sales')->assertRedirect(route('nozzle-entry.index'));
+        $this->actingAs($owner)->get(route('dashboard'))->assertOk()
+            ->assertDontSee('Sales &amp; Billing', false)->assertSee('Cash Book');
+    }
+}
