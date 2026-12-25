@@ -81,7 +81,6 @@ class FooterTaglinePaginationTest extends TestCase
             ['tanks.index', 'dipReadings'],
             ['dispensers.index', 'dispensers'],
             ['dispensers.index', 'nozzles'],
-            ['sales.index', 'sales'],
             ['purchases.index', 'purchases'],
             ['purchases.index', 'returns'],
             ['meters.index', 'readings'],

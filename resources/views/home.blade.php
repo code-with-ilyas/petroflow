@@ -255,7 +255,7 @@
                                 <div class="px-3 py-1.5 text-slate-300">Branches</div>
                                 <div class="px-3 py-1.5 text-slate-300">Fuel Management</div>
                                 <div class="px-3 py-1.5 text-slate-300">CNG Management</div>
-                                <div class="px-3 py-1.5 text-slate-300">Sales &amp; Billing</div>
+                                <div class="px-3 py-1.5 text-slate-300">Daily Nozzle Entry</div>
                                 <div class="px-3 py-1.5 text-slate-300">Purchase</div>
                                 <div class="px-3 py-1.5 text-slate-300">Inventory</div>
                                 <div class="px-3 py-1.5 text-slate-300">Accounting</div>

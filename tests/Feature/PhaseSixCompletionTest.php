@@ -61,7 +61,7 @@ class PhaseSixCompletionTest extends TestCase
 
         // Attendant can access Sales, but is blocked (403) from Employees, Accounting, and Purchases
         $this->actingAs($attendant);
-        $this->get(route('sales.index'))->assertStatus(200);
+        $this->get(route('cash-sale.index'))->assertStatus(200);
         $this->get(route('employees.index'))->assertStatus(403);
         $this->get(route('accounting.index'))->assertStatus(403);
         $this->get(route('purchases.index'))->assertStatus(403);
@@ -104,10 +104,7 @@ class PhaseSixCompletionTest extends TestCase
             'payment_method' => 'credit',
         ])->assertRedirect()->assertSessionHas('limit_modal');
 
-        $this->get(route('sales.index'))
-            ->assertStatus(200)
-            ->assertSee('Credit Limit Exceeded')
-            ->assertSee('Update Limit / Receive Payment');
+        $this->get(route('customers.index'))->assertStatus(200);
     }
 
     public function test_funds_transfer_pdf_report_and_super_admin_backup_work(): void

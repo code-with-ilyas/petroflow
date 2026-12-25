@@ -33,7 +33,7 @@ class PhaseSevenSecurityAndAutoJournalTest extends TestCase
 
         // Allowed
         $this->get(route('dashboard'))->assertStatus(200);
-        $this->get(route('sales.index'))->assertStatus(200);
+        $this->get(route('cash-sale.index'))->assertStatus(200);
         $this->get(route('meters.index'))->assertStatus(200);
 
         // Blocked by Spatie permission middleware

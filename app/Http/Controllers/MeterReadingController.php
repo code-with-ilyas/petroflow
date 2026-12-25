@@ -327,7 +327,9 @@ class MeterReadingController extends Controller
         if ($result) {
             return back()->withInput()->with('limit_modal', $result);
         }
-        return back()->with('status', 'Nozzle entry save ho gayi — stock aur sale khud update ho gaye.');
+        return redirect()->route('cash-sale.index', [
+            'date' => $validated['reading_date'], 'shift' => $shift,
+        ])->with('status', 'Nozzle entry save ho gayi — ab Cash Sale check karke save karen.');
     }
 
     public function storeReading(Request $request): RedirectResponse
