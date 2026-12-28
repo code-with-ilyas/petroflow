@@ -167,7 +167,7 @@
                 </tr>
             </thead>
             <tbody id="customersTableBody" class="divide-y divide-slate-100">
-                @forelse ($creditSales as $cs)
+                @foreach ($creditSales as $cs)
                     <tr>
                         <td class="py-2.5">
                             <span class="font-bold text-navy-800">{{ $cs->invoice_no }}</span>
@@ -178,9 +178,22 @@
                         <td class="py-2.5">{{ number_format($cs->quantity, 2) }} {{ $cs->product->unit }}</td>
                         <td class="py-2.5 text-right font-extrabold text-amber-600">Rs. {{ number_format($cs->total_amount, 2) }}</td>
                     </tr>
-                @empty
-                    <tr><td colspan="5" class="py-4 text-slate-500">No credit (udhar) sales recorded yet. Udhar Cash Sale page se record hota hai.</td></tr>
-                @endforelse
+                @endforeach
+                @foreach (($dailyUdhar ?? collect()) as $du)
+                    <tr>
+                        <td class="py-2.5">
+                            <span class="font-bold text-navy-800">Daily Entry Udhar</span>
+                            <span class="block text-[10px] text-slate-400">{{ \Illuminate\Support\Carbon::parse($du->sale_date)->format('d M Y') }} · {{ $du->shift_label }}</span>
+                        </td>
+                        <td class="py-2.5 font-semibold text-navy-800">{{ $du->customer?->name ?? 'Credit Customer' }}</td>
+                        <td class="py-2.5">Daily Sale (Baqaya)</td>
+                        <td class="py-2.5">—</td>
+                        <td class="py-2.5 text-right font-extrabold text-amber-600">Rs. {{ number_format($du->udhar_amount, 2) }}</td>
+                    </tr>
+                @endforeach
+                @if ($creditSales->isEmpty() && ($dailyUdhar ?? collect())->isEmpty())
+                    <tr><td colspan="5" class="py-4 text-slate-500">No credit (udhar) sales recorded yet. Udhar Daily Entry page se record hota hai.</td></tr>
+                @endif
             </tbody>
         </table>
         <div class="mt-4 print:hidden">{{ $creditSales->links() }}</div>

@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\ResolvesStationScope;
 use App\Mail\CustomerUdharStatementMail;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
+use App\Models\DailySalePayment;
 use App\Models\FinancialAccount;
 use App\Models\Sale;
 use App\Services\AccountingService;
@@ -69,6 +70,14 @@ class CustomerController extends Controller
             ->paginate(100, ['*'], 'udhar_page')
             ->withQueryString();
 
+        // Daily Entry se likha gaya udhar bhi ledger history mein nazar aye.
+        $dailyUdhar = DailySalePayment::with('customer')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('udhar_amount', '>', 0)
+            ->when($filterCustomerId, fn ($q) => $q->where('customer_id', $filterCustomerId))
+            ->latest('sale_date')->limit(100)->get();
+
         $paymentsQuery = CustomerPayment::with('customer')
             ->where('tenant_id', $tenantId)
             ->whereIn('station_id', $scope['stationIds'])
@@ -87,6 +96,7 @@ class CustomerController extends Controller
             'allCustomers' => $allCustomers,
             'accounts' => $accounts,
             'creditSales' => $creditSales,
+            'dailyUdhar' => $dailyUdhar,
             'payments' => $payments,
             'stations' => $scope['stations'],
             'filterCustomerId' => $filterCustomerId,
@@ -141,9 +151,17 @@ class CustomerController extends Controller
             ->latest('paid_at')
             ->get();
 
+        $dailyUdhar = DailySalePayment::with('customer')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('station_id', $scope['stationIds'])
+            ->where('udhar_amount', '>', 0)
+            ->when($filterCustomerId, fn ($q) => $q->where('customer_id', $filterCustomerId))
+            ->latest('sale_date')->get();
+
         return view('customers.print', [
             'customers' => $customers,
             'creditSales' => $creditSales,
+            'dailyUdhar' => $dailyUdhar,
             'payments' => $payments,
             'selectedCustomer' => $selectedCustomer,
         ]);

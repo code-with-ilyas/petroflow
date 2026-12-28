@@ -442,6 +442,25 @@ class MeterReadingController extends Controller
             if ($udharAmount > 0 && empty($validated['customer_id'])) {
                 return ['title' => 'Customer Select Karen', 'message' => 'Udhar amount ke liye customer select karen.', 'details' => []];
             }
+            // Udhar customer ke ledger/balance mein add hoga — sirf Daily Record mein nahi.
+            $udharCustomer = null;
+            if ($udharAmount > 0) {
+                $udharCustomer = Customer::where('tenant_id', $tenantId)
+                    ->where('station_id', $validated['station_id'])->where('is_active', true)
+                    ->lockForUpdate()->find($validated['customer_id']);
+                if (! $udharCustomer) {
+                    return ['title' => 'Customer Nahi Mila', 'message' => 'Udhar customer is station par nahi mila ya deactive hai.', 'details' => []];
+                }
+                $newBalance = (float) $udharCustomer->balance + $udharAmount;
+                if ((float) $udharCustomer->credit_limit > 0 && $newBalance > (float) $udharCustomer->credit_limit) {
+                    return ['title' => 'Credit Limit Exceeded', 'message' => "{$udharCustomer->name} ki credit limit se udhar zyada ho jayega.", 'details' => [
+                        'Customer' => $udharCustomer->name,
+                        'Current Udhar' => 'Rs. '.number_format((float) $udharCustomer->balance, 2),
+                        'Credit Limit' => 'Rs. '.number_format((float) $udharCustomer->credit_limit, 2),
+                        'Exceeded By' => 'Rs. '.number_format($newBalance - (float) $udharCustomer->credit_limit, 2),
+                    ]];
+                }
+            }
             if (DailySalePayment::where('tenant_id', $tenantId)->where('station_id', $validated['station_id'])
                 ->whereDate('sale_date', $validated['reading_date'])->where('shift_label', $shift)->exists()) {
                 return ['title' => 'Duplicate Entry', 'message' => 'Is date/shift ki payment pehle se save hai.', 'details' => ['Date' => $validated['reading_date'], 'Shift' => $shift]];
@@ -513,6 +532,8 @@ class MeterReadingController extends Controller
                 'bank_amount' => $bankAmount, 'udhar_amount' => $udharAmount,
                 'customer_id' => $validated['customer_id'] ?? null, 'created_by' => $request->user()->id,
             ]);
+            // Baqaya customer balance/ledger mein add — payment receive par wahi balance kam hoga.
+            $udharCustomer?->increment('balance', $udharAmount);
             foreach ($expenseLines as $line) {
                 CashBookEntryName::firstOrCreate(
                     ['tenant_id' => $tenantId, 'station_id' => $validated['station_id'], 'name' => trim($line['party_name'])],
