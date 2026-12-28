@@ -150,6 +150,43 @@ class TenantManagementController extends Controller
         return back()->with('status', "{$tenant->name} is now {$tenant->status}.");
     }
 
+    /**
+     * Delete a client account so extra accounts no longer show on the
+     * Super Admin page. The tenant is soft-deleted (data stays in the
+     * database and can be restored if deleted by mistake) and all of
+     * its users are deactivated so nobody from that account can log in.
+     */
+    public function destroy(Request $request, Tenant $tenant): RedirectResponse
+    {
+        if ((int) $request->user()->tenant_id === (int) $tenant->id
+            || $tenant->users()->role('Super Admin')->exists()) {
+            return back()->withErrors([
+                'tenant' => 'Ye account delete nahi ho sakta — ye Super Admin ka apna account hai.',
+            ]);
+        }
+
+        $name = $tenant->name;
+
+        DB::transaction(function () use ($request, $tenant) {
+            $tenant->users()->update(['is_active' => false]);
+            $tenant->status = 'suspended';
+            $tenant->save();
+            $tenant->delete();
+
+            AuditLog::create([
+                'tenant_id' => $tenant->id,
+                'user_id' => $request->user()->id,
+                'action' => 'tenant.deleted',
+                'model_type' => Tenant::class,
+                'model_id' => $tenant->id,
+                'old_values' => ['name' => $tenant->name, 'email' => $tenant->email],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return back()->with('status', "Account '{$name}' delete ho gaya — ab ye page par nazar nahi ayega aur is ke users login nahi kar sakenge.");
+    }
+
     public function updateLimit(Request $request, Tenant $tenant): RedirectResponse
     {
         $validated = $request->validate([

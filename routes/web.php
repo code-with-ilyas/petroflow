@@ -170,6 +170,7 @@ Route::middleware(['auth', 'role:Super Admin'])
         Route::post('/tenants/{tenant}/renew', [TenantManagementController::class, 'renewSubscription'])->name('tenants.renew');
         Route::post('/tenants/{tenant}/types', [TenantManagementController::class, 'updateTypes'])->name('tenants.types');
         Route::post('/tenants/{tenant}/stations', [TenantManagementController::class, 'storeStation'])->name('tenants.stations.store');
+        Route::delete('/tenants/{tenant}', [TenantManagementController::class, 'destroy'])->name('tenants.destroy');
         Route::get('/backup', [SuperAdminDashboardController::class, 'downloadBackup'])->name('backup');
         Route::get('/settings', [SiteSettingController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SiteSettingController::class, 'update'])->name('settings.update');
