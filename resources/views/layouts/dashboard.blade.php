@@ -45,6 +45,9 @@
             --theme-text: {{ $tt }};
         }
         body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background-color: var(--theme-surface); color: var(--theme-text); }
+        /* Sidebar: scroll works, scroll line/mark hidden */
+        .sidebar-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .sidebar-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
         .card-shadow { box-shadow: 0 4px 20px rgba(11, 37, 69, 0.06); background-color: var(--theme-card); }
         table thead tr { background-color: var(--theme-table-header); }
         table thead th { padding-top: 0.5rem; padding-bottom: 0.5rem; }
@@ -102,7 +105,7 @@
 <body class="{{ $hideSidebar ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen lg:h-screen lg:overflow-hidden' }} flex bg-surface text-slate-800 antialiased">
     {{-- Deep Navy Fixed Sidebar (hidden only on POS sale page) --}}
     @unless ($hideSidebar)
-    <aside class="hidden lg:flex lg:flex-col w-[264px] lg:h-screen lg:overflow-y-auto bg-gradient-to-b from-navy-800 to-navy-900 text-white shrink-0 justify-between border-r border-navy-900/50">
+    <aside class="sidebar-scroll hidden lg:flex lg:flex-col w-[264px] lg:h-screen lg:overflow-y-auto bg-gradient-to-b from-navy-800 to-navy-900 text-white shrink-0 justify-between border-r border-navy-900/50">
         <div class="min-w-0">
             <div class="px-4 py-3.5 min-h-[4rem] flex items-center border-b border-white/10 bg-navy-900/40">
                 @include('partials.logo', ['light' => true])
@@ -537,7 +540,7 @@
     @unless ($hideSidebar)
     <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden">
         <div class="fixed inset-0 bg-navy-900/60 backdrop-blur-sm" onclick="document.getElementById('mobileDrawer').classList.add('hidden')"></div>
-        <div class="relative w-72 max-w-[85vw] h-full bg-navy-800 text-white p-4 overflow-y-auto shadow-2xl flex flex-col justify-between">
+        <div class="sidebar-scroll relative w-72 max-w-[85vw] h-full bg-navy-800 text-white p-4 overflow-y-auto shadow-2xl flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
                     @include('partials.logo', ['light' => true])
