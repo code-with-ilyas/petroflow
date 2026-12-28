@@ -4,7 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\GuardsOperations;
 use App\Http\Controllers\Concerns\ResolvesStationScope;
+use App\Models\CashBookEntry;
+use App\Models\CashBookEntryName;
 use App\Models\CngReading;
+use App\Models\Customer;
+use App\Models\DailySalePayment;
 use App\Models\Dispenser;
 use App\Models\FuelTank;
 use App\Models\MeterReading;
@@ -153,6 +157,13 @@ class MeterReadingController extends Controller
                 ->where('station_id', $station->id)->where('is_active', true)
                 ->whereIn('category', ['petrol', 'diesel', 'hobc'])->orderBy('name')->get()
                 ->filter(fn ($p) => $request->user()->tenant->hasFuelType($p->category))->values(),
+            // Ek hi page: nozzle ke neeche Lub + Payment + Kharchay.
+            'lubProducts' => $request->user()->tenant->hasFuelType('lubricants')
+                ? Product::where('tenant_id', $request->user()->tenant_id)->where('station_id', $station->id)
+                    ->whereIn('category', ['lubricant', 'engine_oil'])->where('is_active', true)->orderBy('name')->get()
+                : collect(),
+            'customers' => Customer::where('tenant_id', $request->user()->tenant_id)
+                ->where('station_id', $station->id)->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -319,6 +330,18 @@ class MeterReadingController extends Controller
             'entries.*.nozzle_id' => ['required', 'integer'],
             'entries.*.closing_reading' => ['nullable', 'numeric', 'min:0'],
             'entries.*.test_quantity' => ['nullable', 'numeric', 'min:0'],
+            // Ek hi Save: payment split + lub + kharchay (alag Cash Sale / Cash Book entries khatam).
+            'lub' => ['nullable', 'array'],
+            'lub.*.product_id' => ['required', 'integer'],
+            'lub.*.quantity' => ['nullable', 'numeric', 'min:0'],
+            'cash_amount' => ['nullable', 'numeric', 'min:0'],
+            'pso_card_amount' => ['nullable', 'numeric', 'min:0'],
+            'bank_amount' => ['nullable', 'numeric', 'min:0'],
+            'udhar_amount' => ['nullable', 'numeric', 'min:0'],
+            'customer_id' => ['nullable', 'integer'],
+            'expenses' => ['nullable', 'array'],
+            'expenses.*.party_name' => ['nullable', 'string', 'max:255'],
+            'expenses.*.amount' => ['nullable', 'numeric', 'min:0'],
         ]);
         $this->authorizeStationId($request, (int) $validated['station_id']);
         $tenantId = $request->user()->tenant_id;
@@ -391,6 +414,46 @@ class MeterReadingController extends Controller
                 }
             }
 
+            // --- Ek hi page payment: fuel total nozzle rows se, lub alag lines se. ---
+            $fuelTotal = round(collect($rows)->sum(fn ($r) => round($r['net'] * (float) $r['nozzle']->product->selling_price, 2)), 2);
+            $lubLines = collect($validated['lub'] ?? [])->filter(fn ($l) => (float) ($l['quantity'] ?? 0) > 0)->values();
+            $lubPrepared = []; $lubTotal = 0.0;
+            foreach ($lubLines as $line) {
+                $lubProduct = Product::where('tenant_id', $tenantId)->where('station_id', $validated['station_id'])
+                    ->whereIn('category', ['lubricant', 'engine_oil'])->lockForUpdate()->findOrFail($line['product_id']);
+                $qty = (float) $line['quantity'];
+                if ($qty > (float) $lubProduct->current_stock + 0.0005) {
+                    return ['title' => 'Insufficient Stock', 'message' => "{$lubProduct->name} mein itna stock nahi hai.", 'details' => ['Product' => $lubProduct->name, 'Available' => number_format((float) $lubProduct->current_stock, 2), 'Requested' => number_format($qty, 2)]];
+                }
+                $amount = round($qty * (float) $lubProduct->selling_price, 2);
+                $lubTotal += $amount;
+                $lubPrepared[] = ['product' => $lubProduct, 'qty' => $qty, 'amount' => $amount];
+            }
+            $totalSale = round($fuelTotal + $lubTotal, 2);
+            $cashAmount = (float) ($validated['cash_amount'] ?? 0);
+            $psoAmount = (float) ($validated['pso_card_amount'] ?? 0);
+            $bankAmount = (float) ($validated['bank_amount'] ?? 0);
+            $udharAmount = (float) ($validated['udhar_amount'] ?? 0);
+            $split = round($cashAmount + $psoAmount + $bankAmount + $udharAmount, 2);
+            if ($split <= 0 && $totalSale > 0) { $cashAmount = $totalSale; $split = $totalSale; }
+            if (abs($split - $totalSale) > 0.01) {
+                return ['title' => 'Payment Total Match Nahi', 'message' => 'Cash + PSO Card + Bank + Udhar ka total, Total Sale ke barabar hona chahiye.', 'details' => ['Total Sale' => 'Rs. '.number_format($totalSale, 2), 'Payment Total' => 'Rs. '.number_format($split, 2)]];
+            }
+            if ($udharAmount > 0 && empty($validated['customer_id'])) {
+                return ['title' => 'Customer Select Karen', 'message' => 'Udhar amount ke liye customer select karen.', 'details' => []];
+            }
+            if (DailySalePayment::where('tenant_id', $tenantId)->where('station_id', $validated['station_id'])
+                ->whereDate('sale_date', $validated['reading_date'])->where('shift_label', $shift)->exists()) {
+                return ['title' => 'Duplicate Entry', 'message' => 'Is date/shift ki payment pehle se save hai.', 'details' => ['Date' => $validated['reading_date'], 'Shift' => $shift]];
+            }
+            $expenseLines = collect($validated['expenses'] ?? [])
+                ->filter(fn ($l) => filled($l['party_name'] ?? null) || (float) ($l['amount'] ?? 0) > 0)->values();
+            foreach ($expenseLines as $line) {
+                if (blank($line['party_name'] ?? null) || (float) ($line['amount'] ?? 0) <= 0) {
+                    return ['title' => 'Kharcha Adhoora Hai', 'message' => 'Har kharchay mein naam aur amount dono likhen.', 'details' => []];
+                }
+            }
+
             foreach ($rows as $row) {
                 $nozzle = $row['nozzle'];
                 $product = Product::lockForUpdate()->findOrFail($nozzle->product_id);
@@ -425,15 +488,51 @@ class MeterReadingController extends Controller
                     $this->ledger->postCogs($product, $row['net'], $validated['reading_date'], "COGS {$sale->invoice_no} ({$product->name})", Sale::class, $sale->id, $request->user()->id);
                 }
             }
+            foreach ($lubPrepared as $line) {
+                $lubProduct = $line['product'];
+                $lubProduct->decrement('current_stock', $line['qty']);
+                $lubSale = Sale::create([
+                    'tenant_id' => $tenantId, 'station_id' => $validated['station_id'],
+                    'invoice_no' => 'LUB-'.now()->format('Ymd').'-'.strtoupper(Str::random(5)),
+                    'sale_type' => 'manual', 'product_id' => $lubProduct->id,
+                    'customer_id' => $validated['customer_id'] ?? null,
+                    'quantity' => $line['qty'], 'unit_price' => $lubProduct->selling_price,
+                    'total_amount' => $line['amount'], 'payment_method' => 'cash',
+                    'status' => 'completed', 'sold_at' => \Illuminate\Support\Carbon::parse($validated['reading_date']), 'created_by' => $request->user()->id,
+                ]);
+                $this->accounting->postByAccountCodes($tenantId, (int) $validated['station_id'], $validated['reading_date'],
+                    "Lubricant Sale {$lubSale->invoice_no} ({$lubProduct->name})", '1010', '4010', $line['amount'], Sale::class, $lubSale->id, $request->user()->id);
+                $this->ledger->recordInOut($lubProduct, null, 'daily_lub_sale', $line['qty'], false, null, Sale::class, $lubSale->id, $request->user()->id, "Daily lub sale {$lubSale->invoice_no}");
+                $this->ledger->postCogs($lubProduct, $line['qty'], $validated['reading_date'], "COGS {$lubSale->invoice_no} ({$lubProduct->name})", Sale::class, $lubSale->id, $request->user()->id);
+            }
+            DailySalePayment::create([
+                'tenant_id' => $tenantId, 'station_id' => $validated['station_id'],
+                'sale_date' => $validated['reading_date'], 'shift_label' => $shift,
+                'fuel_total' => $fuelTotal, 'lub_total' => round($lubTotal, 2), 'total_amount' => $totalSale,
+                'cash_amount' => $cashAmount, 'pso_card_amount' => $psoAmount,
+                'bank_amount' => $bankAmount, 'udhar_amount' => $udharAmount,
+                'customer_id' => $validated['customer_id'] ?? null, 'created_by' => $request->user()->id,
+            ]);
+            foreach ($expenseLines as $line) {
+                CashBookEntryName::firstOrCreate(
+                    ['tenant_id' => $tenantId, 'station_id' => $validated['station_id'], 'name' => trim($line['party_name'])],
+                    ['entry_type' => 'Expenses', 'is_active' => true, 'created_by' => $request->user()->id]
+                );
+                CashBookEntry::create([
+                    'tenant_id' => $tenantId, 'station_id' => $validated['station_id'],
+                    'entry_date' => $validated['reading_date'], 'party_name' => trim($line['party_name']),
+                    'entry_type' => 'Expenses', 'debit' => 0, 'credit' => (float) $line['amount'],
+                    'description' => 'Daily Entry kharcha', 'created_by' => $request->user()->id,
+                ]);
+            }
             return null;
         });
 
         if ($result) {
             return back()->withInput()->with('limit_modal', $result);
         }
-        return redirect()->route('cash-sale.index', [
-            'date' => $validated['reading_date'], 'shift' => $shift,
-        ])->with('status', 'Nozzle entry save ho gayi — ab Cash Sale check karke save karen.');
+        return redirect()->route('daily-entries-record.index', ['date' => $validated['reading_date']])
+            ->with('status', 'Daily Entry save ho gayi — nozzle, payment, lub aur kharchay ek hi Save mein save ho gaye.');
     }
 
     public function storeReading(Request $request): RedirectResponse

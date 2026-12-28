@@ -177,14 +177,6 @@
                             <x-icon name="meter" />
                             <span>Meters &amp; CNG</span>
                         </a>@endif
-                        <a href="{{ route('cash-sale.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('cash-sale.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
-                            <x-icon name="sales" />
-                            <span>Cash Sale</span>
-                        </a>
-                        <a href="{{ route('cash-book.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('cash-book.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
-                            <x-icon name="reports" />
-                            <span>Cash Book</span>
-                        </a>
                         <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('trips.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                             <x-icon name="truck" />
                             <span>Driver Trips</span>
@@ -570,8 +562,6 @@
                             <a href="{{ route('daily-entries-record.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Daily Entries Record</a>
                             <a href="{{ route('cash-book-entry-names.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Book Entry Names</a>
                             @if (auth()->user()->tenant?->hasFuelType('cng'))<a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>@endif
-                            <a href="{{ route('cash-sale.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Sale</a>
-                            <a href="{{ route('cash-book.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Book</a>
                             <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>
                             <a href="{{ route('drivers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Drivers</a>
                         @endcan
@@ -778,6 +768,41 @@
                 document.querySelectorAll('.pro-select-panel').forEach(p => p.classList.add('hidden'));
             });
         })();
+    </script>
+    <script>
+        // Saari tables mein S.No 1, 2, 3, 4 — pehla column khud add ho jata hai.
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('table').forEach(function (table) {
+                if (table.dataset.noSno !== undefined || table.dataset.snoDone) return;
+                var headRow = table.querySelector('thead tr');
+                var body = table.querySelector('tbody');
+                if (!headRow || !body) return;
+                if (headRow.firstElementChild && headRow.firstElementChild.textContent.trim() === 'S.No') return;
+                table.dataset.snoDone = '1';
+                var th = document.createElement('th');
+                th.textContent = 'S.No';
+                th.className = headRow.firstElementChild ? headRow.firstElementChild.className : '';
+                th.style.width = '52px'; th.style.whiteSpace = 'nowrap';
+                headRow.insertBefore(th, headRow.firstElementChild);
+                var n = 0;
+                body.querySelectorAll(':scope > tr').forEach(function (tr) {
+                    var first = tr.firstElementChild;
+                    if (!first) return;
+                    if (first.hasAttribute('colspan')) { first.colSpan = first.colSpan + 1; return; }
+                    n++;
+                    var td = document.createElement('td');
+                    td.textContent = n;
+                    td.className = first.className;
+                    td.style.fontWeight = '700'; td.style.whiteSpace = 'nowrap';
+                    tr.insertBefore(td, first);
+                });
+                table.querySelectorAll('tfoot tr').forEach(function (tr) {
+                    var first = tr.firstElementChild;
+                    if (first && first.hasAttribute('colspan')) first.colSpan = first.colSpan + 1;
+                    else if (first) tr.insertBefore(document.createElement('td'), first);
+                });
+            });
+        });
     </script>
 </body>
 </html>

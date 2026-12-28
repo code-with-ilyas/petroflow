@@ -31,30 +31,41 @@
         @endforeach
     </div>
 
-    {{-- Live controls (no Filter/Apply buttons) --}}
-    <form method="GET" action="{{ route('stock-ledger.index') }}" id="ledgerControls" class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-4 flex flex-wrap gap-3 text-xs">
-        <input type="search" name="search" value="{{ request('search') }}" placeholder="Search product, tank, type..." class="px-3 py-2 rounded-xl border border-slate-300 w-56" data-live-submit>
-        <select name="product_id" class="px-3 py-2 rounded-xl border border-slate-300" onchange="this.form.submit()">
-            <option value="">All Products</option>
-            @foreach ($products as $p)
-                <option value="{{ $p->id }}" @selected((string) request('product_id') === (string) $p->id)>{{ $p->name }}</option>
-            @endforeach
-        </select>
-        <select name="tank_id" class="px-3 py-2 rounded-xl border border-slate-300" onchange="this.form.submit()">
-            <option value="">All Tanks</option>
-            @foreach ($tanks as $t)
-                <option value="{{ $t->id }}" @selected((string) request('tank_id') === (string) $t->id)>{{ $t->name }}</option>
-            @endforeach
-        </select>
-        <label class="flex items-center gap-2 text-slate-500 font-semibold">From
-            <input type="date" name="from_date" value="{{ request('from_date') }}" class="px-3 py-2 rounded-xl border border-slate-300" onchange="this.form.submit()">
-        </label>
-        <label class="flex items-center gap-2 text-slate-500 font-semibold">To
-            <input type="date" name="to_date" value="{{ request('to_date') }}" class="px-3 py-2 rounded-xl border border-slate-300" onchange="this.form.submit()">
-        </label>
-        @if (request()->hasAny(['search', 'product_id', 'tank_id', 'from_date', 'to_date']))
-            <a href="{{ route('stock-ledger.index') }}" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold">Clear</a>
-        @endif
+    {{-- Live controls (no Filter/Apply buttons) — professional filter bar --}}
+    <form method="GET" action="{{ route('stock-ledger.index') }}" id="ledgerControls" class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
+        <div class="px-4 py-2.5 bg-navy-800 text-white text-xs font-extrabold uppercase tracking-wide">Search &amp; Filter</div>
+        <div class="p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-xs items-end">
+            <label class="font-bold text-slate-600 lg:col-span-1">Search
+                <input type="search" name="search" value="{{ request('search') }}" placeholder="Search product, tank, type..." class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400" data-live-submit>
+            </label>
+            <label class="font-bold text-slate-600">Product
+                <select name="product_id" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold bg-white" onchange="this.form.submit()">
+                    <option value="">All Products</option>
+                    @foreach ($products as $p)
+                        <option value="{{ $p->id }}" @selected((string) request('product_id') === (string) $p->id)>{{ $p->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="font-bold text-slate-600">Tank
+                <select name="tank_id" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold bg-white" onchange="this.form.submit()">
+                    <option value="">All Tanks</option>
+                    @foreach ($tanks as $t)
+                        <option value="{{ $t->id }}" @selected((string) request('tank_id') === (string) $t->id)>{{ $t->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="font-bold text-slate-600">From Date
+                <input type="date" name="from_date" value="{{ request('from_date') }}" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold" onchange="this.form.submit()">
+            </label>
+            <label class="font-bold text-slate-600">To Date
+                <span class="flex gap-2">
+                    <input type="date" name="to_date" value="{{ request('to_date') }}" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold" onchange="this.form.submit()">
+                    @if (request()->hasAny(['search', 'product_id', 'tank_id', 'from_date', 'to_date']))
+                        <a href="{{ route('stock-ledger.index') }}" class="mt-1 px-3 py-2.5 rounded-xl bg-red-50 text-red-600 font-extrabold whitespace-nowrap">Clear</a>
+                    @endif
+                </span>
+            </label>
+        </div>
     </form>
 
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
