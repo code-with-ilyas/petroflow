@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CashBookEntry;
+use App\Models\Customer;
 use App\Models\DailyClosing;
 use App\Models\DailySalePayment;
 use App\Models\Dispenser;
@@ -98,6 +99,49 @@ class DailySaleFlowTest extends TestCase
         $this->actingAs($owner)->get(route('dashboard'))->assertOk()
             ->assertDontSee('>Cash Sale<', false)->assertDontSee('>Cash Book<', false)
             ->assertSee('S.No', false);
+    }
+
+    public function test_daily_entry_udhar_adds_to_customer_balance_and_ledger(): void
+    {
+        [$tenant, $station, $owner, , , $nozzle] = $this->setupStation();
+        $date = today()->toDateString();
+        $customer = Customer::create(['tenant_id' => $tenant->id, 'station_id' => $station->id,
+            'name' => 'Udhar Customer', 'phone' => '03001234567', 'credit_limit' => 100000,
+            'balance' => 1000, 'is_active' => true]);
+
+        // 100L x 300 = 30000; cash 25000 + udhar 5000
+        $this->actingAs($owner)->post(route('nozzle-entry.store'), [
+            'station_id' => $station->id, 'reading_date' => $date,
+            'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1100, 'test_quantity' => 0]],
+            'cash_amount' => 25000, 'pso_card_amount' => 0, 'bank_amount' => 0,
+            'udhar_amount' => 5000, 'customer_id' => $customer->id,
+        ])->assertRedirect(route('daily-entries-record.index', ['date' => $date]));
+
+        // Baqaya customer balance mein add ho gaya (1000 + 5000)
+        $this->assertEqualsWithDelta(6000, (float) $customer->fresh()->balance, 0.01);
+
+        // Ledger page par Daily Entry udhar row nazar aye
+        $this->actingAs($owner)->get(route('customers.index'))->assertOk()
+            ->assertSee('Daily Entry Udhar')->assertSee('Udhar Customer')->assertSee('5,000.00');
+        $this->actingAs($owner)->get(route('customers.print'))->assertOk()
+            ->assertSee('Daily Sale Baqaya');
+    }
+
+    public function test_daily_entry_udhar_over_credit_limit_is_blocked(): void
+    {
+        [$tenant, $station, $owner, , , $nozzle] = $this->setupStation();
+        $customer = Customer::create(['tenant_id' => $tenant->id, 'station_id' => $station->id,
+            'name' => 'Limit Customer', 'phone' => '03007654321', 'credit_limit' => 4000,
+            'balance' => 0, 'is_active' => true]);
+
+        $this->actingAs($owner)->post(route('nozzle-entry.store'), [
+            'station_id' => $station->id, 'reading_date' => today()->toDateString(),
+            'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1100, 'test_quantity' => 0]],
+            'cash_amount' => 25000, 'pso_card_amount' => 0, 'bank_amount' => 0,
+            'udhar_amount' => 5000, 'customer_id' => $customer->id,
+        ])->assertSessionHas('limit_modal', fn ($m) => $m['title'] === 'Credit Limit Exceeded');
+        $this->assertSame(0, DailySalePayment::count());
+        $this->assertEqualsWithDelta(0, (float) $customer->fresh()->balance, 0.01);
     }
 
     public function test_payment_split_mismatch_is_blocked(): void

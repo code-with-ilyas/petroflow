@@ -139,8 +139,27 @@ class DailySaleController extends Controller
             if (abs($split - $total) > 0.01) {
                 return ['title' => 'Payment Total Match Nahi', 'message' => 'Cash + PSO Card + Bank + Udhar ka total, Total Sale ke barabar hona chahiye.', 'details' => ['Total Sale' => 'Rs. '.number_format($total, 2), 'Payment Total' => 'Rs. '.number_format($split, 2)]];
             }
-            if ((float) ($validated['udhar_amount'] ?? 0) > 0 && empty($validated['customer_id'])) {
+            $udharAmount = (float) ($validated['udhar_amount'] ?? 0);
+            if ($udharAmount > 0 && empty($validated['customer_id'])) {
                 return ['title' => 'Customer Select Karen', 'message' => 'Udhar amount ke liye customer select karen.', 'details' => []];
+            }
+            $udharCustomer = null;
+            if ($udharAmount > 0) {
+                $udharCustomer = Customer::where('tenant_id', $tenantId)
+                    ->where('station_id', $validated['station_id'])->where('is_active', true)
+                    ->lockForUpdate()->find($validated['customer_id']);
+                if (! $udharCustomer) {
+                    return ['title' => 'Customer Nahi Mila', 'message' => 'Udhar customer is station par nahi mila ya deactive hai.', 'details' => []];
+                }
+                $newBalance = (float) $udharCustomer->balance + $udharAmount;
+                if ((float) $udharCustomer->credit_limit > 0 && $newBalance > (float) $udharCustomer->credit_limit) {
+                    return ['title' => 'Credit Limit Exceeded', 'message' => "{$udharCustomer->name} ki credit limit se udhar zyada ho jayega.", 'details' => [
+                        'Customer' => $udharCustomer->name,
+                        'Current Udhar' => 'Rs. '.number_format((float) $udharCustomer->balance, 2),
+                        'Credit Limit' => 'Rs. '.number_format((float) $udharCustomer->credit_limit, 2),
+                        'Exceeded By' => 'Rs. '.number_format($newBalance - (float) $udharCustomer->credit_limit, 2),
+                    ]];
+                }
             }
 
             foreach ($lines as $line) {
@@ -169,6 +188,7 @@ class DailySaleController extends Controller
                 'bank_amount' => $validated['bank_amount'] ?? 0, 'udhar_amount' => $validated['udhar_amount'] ?? 0,
                 'customer_id' => $validated['customer_id'] ?? null, 'created_by' => $request->user()->id,
             ]);
+            $udharCustomer?->increment('balance', $udharAmount);
 
             return null;
         });

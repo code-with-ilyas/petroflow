@@ -23,7 +23,7 @@
         </div>
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div class="text-slate-500 font-semibold">Total Udhar Sales</div>
-            <div class="text-base font-extrabold text-[#0b2545] mt-0.5">Rs. {{ number_format($creditSales->sum('total_amount'), 2) }}</div>
+            <div class="text-base font-extrabold text-[#0b2545] mt-0.5">Rs. {{ number_format($creditSales->sum('total_amount') + ($dailyUdhar ?? collect())->sum('udhar_amount'), 2) }}</div>
         </div>
         <div class="p-3 rounded-xl border border-amber-200 bg-amber-50">
             <div class="text-amber-700 font-semibold">Outstanding Balance</div>
@@ -79,7 +79,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-200">
-                @forelse ($creditSales as $sale)
+                @foreach ($creditSales as $sale)
                     <tr>
                         <td class="p-2 text-slate-500">{{ $loop->iteration }}</td>
                         <td class="p-2">{{ $sale->sold_at->format('d M Y') }}</td>
@@ -88,9 +88,20 @@
                         <td class="p-2">{{ $sale->product->name }} ({{ number_format($sale->quantity, 2) }} {{ $sale->product->unit }})</td>
                         <td class="p-2 text-right font-bold">Rs. {{ number_format($sale->total_amount, 2) }}</td>
                     </tr>
-                @empty
+                @endforeach
+                @foreach (($dailyUdhar ?? collect()) as $du)
+                    <tr>
+                        <td class="p-2 text-slate-500">{{ $creditSales->count() + $loop->iteration }}</td>
+                        <td class="p-2">{{ \Illuminate\Support\Carbon::parse($du->sale_date)->format('d M Y') }}</td>
+                        <td class="p-2 font-semibold">Daily Entry</td>
+                        <td class="p-2 font-bold">{{ $du->customer?->name ?? 'Credit Customer' }}</td>
+                        <td class="p-2">Daily Sale Baqaya ({{ $du->shift_label }})</td>
+                        <td class="p-2 text-right font-bold">Rs. {{ number_format($du->udhar_amount, 2) }}</td>
+                    </tr>
+                @endforeach
+                @if ($creditSales->isEmpty() && ($dailyUdhar ?? collect())->isEmpty())
                     <tr><td colspan="6" class="p-3 text-center text-slate-500">No credit sales recorded.</td></tr>
-                @endforelse
+                @endif
             </tbody>
         </table>
     </div>
