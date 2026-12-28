@@ -137,12 +137,27 @@ class SiteSetting extends Model
         return $path ? url($path) : null;
     }
 
+    /**
+     * Browser-tab icon, always shown in a circle: an uploaded favicon
+     * (or the logo, when no favicon is set) is served through
+     * /favicon-circle, which center-crops it and makes the corners
+     * transparent, so a square/box upload never shows as a box.
+     * The ?v= hash busts the browser tab-icon cache when it changes.
+     */
     public static function faviconUrl(?int $tenantId = null): string
     {
         $branding = static::branding($tenantId);
+        $path = ($branding['favicon_path'] ?? null) ?: ($branding['logo_path'] ?? null);
 
-        return static::imageUrl($branding['favicon_path'] ?? null)
-            ?? static::imageUrl($branding['logo_path'] ?? null)
-            ?? url('favicon.svg');
+        if (! $path) {
+            return url('favicon.svg');
+        }
+
+        $query = ['v' => substr(md5($path), 0, 8)];
+        if ($tenantId) {
+            $query['tenant'] = $tenantId;
+        }
+
+        return url('/favicon-circle') . '?' . http_build_query($query);
     }
 }

@@ -119,7 +119,7 @@
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="text-xs font-semibold text-slate-500">Current Favicon:</span>
-                    <img src="{{ \App\Models\SiteSetting::faviconUrl($selectedTenant?->id) }}" alt="Favicon" class="w-8 h-8 rounded-lg border border-slate-200 object-cover bg-white">
+                    <img src="{{ \App\Models\SiteSetting::faviconUrl($selectedTenant?->id) }}" alt="Favicon" class="w-8 h-8 rounded-full border border-slate-200 object-cover bg-white">
                     <span class="text-[11px] text-slate-500">Software Name (Brand Name + Accent) browser tab, sidebar, login aur print headers mein nazar ayega.</span>
                 </div>
             </div>
