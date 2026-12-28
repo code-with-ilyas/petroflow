@@ -18,7 +18,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/** Daily flow: Nozzle (no sidebar) -> Cash Sale -> Cash Book, Enter, suggestions, POS removed. */
+/** Daily flow: ek hi Daily Entry page — nozzle + lub + payment + kharchay, ek Save. */
 class DailySaleFlowTest extends TestCase
 {
     use DatabaseTransactions;
@@ -65,45 +65,39 @@ class DailySaleFlowTest extends TestCase
             ->assertDontSee('>Cash Book<', false); // sidebar link nahi, page full width
     }
 
-    public function test_full_flow_nozzle_to_cash_sale_to_cash_book(): void
+    public function test_full_flow_one_page_daily_entry(): void
     {
         [$tenant, $station, $owner, $diesel, $lub, $nozzle] = $this->setupStation();
         $date = today()->toDateString();
 
-        // Step 1 save -> Step 2 Cash Sale page
+        // Daily Entry page par hi Lub + Payment + Kharchay nazar ayen
+        $this->actingAs($owner)->get(route('nozzle-entry.index'))->assertOk()
+            ->assertSee('Lubricant Sale')->assertSee('Mobil Oil 1L')
+            ->assertSee('Payment — paisa kahan gaya')->assertSee('Roz ke Kharchay')
+            ->assertSee('Save Daily Entry')->assertDontSee('Save → Cash Sale');
+
+        // Ek hi Save: nozzle 100L x 300 = 30000, lub 2 x 1000 = 2000, total 32000,
+        // split cash 30000 + pso 2000, kharcha chai 200
         $this->actingAs($owner)->post(route('nozzle-entry.store'), [
             'station_id' => $station->id, 'reading_date' => $date,
             'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1100, 'test_quantity' => 0]],
-        ])->assertRedirect(route('cash-sale.index', ['date' => $date, 'shift' => 'Daily']));
-
-        // Step 2: fuel auto (100L x 300 = 30000), lub saaray show
-        $this->actingAs($owner)->get(route('cash-sale.index', ['date' => $date, 'shift' => 'Daily']))
-            ->assertOk()->assertSee('Cash Sale')->assertSee('Mobil Oil 1L')
-            ->assertSee('Nozzle se auto')->assertSee('data-enter-next', false)
-            ->assertDontSee('Sales &amp; Billing', false);
-
-        // Lub 2 x 1000 = 2000, total 32000, split cash 30000 + pso 2000 -> Step 3
-        $this->actingAs($owner)->post(route('cash-sale.store'), [
-            'station_id' => $station->id, 'sale_date' => $date, 'shift_label' => 'Daily',
             'lub' => [['product_id' => $lub->id, 'quantity' => 2]],
             'cash_amount' => 30000, 'pso_card_amount' => 2000, 'bank_amount' => 0, 'udhar_amount' => 0,
-        ])->assertRedirect(route('cash-book.index', ['date' => $date]));
+            'expenses' => [['party_name' => 'Chai', 'amount' => 200]],
+        ])->assertRedirect(route('daily-entries-record.index', ['date' => $date]));
 
         $this->assertSame(1, DailySalePayment::where('tenant_id', $tenant->id)->count());
         $this->assertEqualsWithDelta(48, (float) $lub->fresh()->current_stock, 0.01);
         $this->assertSame(2, Sale::where('tenant_id', $tenant->id)->count()); // meter + lub, double nahi
+        $this->assertSame(1, CashBookEntry::where('tenant_id', $tenant->id)->where('party_name', 'Chai')->count());
 
-        // Step 3: auto rows + default suggestions + manual entry
-        $this->actingAs($owner)->get(route('cash-book.index', ['date' => $date]))
-            ->assertOk()->assertSee('Cash Book')->assertSee('PSO Card')
-            ->assertSee('Telenor Receiving')->assertSee('suggest-input', false)
-            ->assertSee('data-enter-next', false);
-
-        $this->actingAs($owner)->post(route('cash-book.store'), [
-            'station_id' => $station->id, 'entry_date' => $date, 'party_name' => 'Telenor Receiving',
-            'entry_type' => 'Telenor Receiving', 'debit' => 500, 'credit' => 0, 'description' => 'Easyload',
-        ])->assertRedirect(route('nozzle-entry.index'));
-        $this->assertSame(1, CashBookEntry::where('tenant_id', $tenant->id)->count());
+        // Purane alag pages ab Daily Entry par jate hain
+        $this->actingAs($owner)->get(route('cash-sale.index'))->assertRedirect(route('nozzle-entry.index'));
+        $this->actingAs($owner)->get(route('cash-book.index'))->assertRedirect(route('nozzle-entry.index'));
+        // Sidebar mein Cash Sale / Cash Book links nahi, S.No script mojood hai
+        $this->actingAs($owner)->get(route('dashboard'))->assertOk()
+            ->assertDontSee('>Cash Sale<', false)->assertDontSee('>Cash Book<', false)
+            ->assertSee('S.No', false);
     }
 
     public function test_payment_split_mismatch_is_blocked(): void
@@ -113,13 +107,11 @@ class DailySaleFlowTest extends TestCase
         $this->actingAs($owner)->post(route('nozzle-entry.store'), [
             'station_id' => $station->id, 'reading_date' => $date,
             'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1100, 'test_quantity' => 0]],
-        ]);
-        $this->actingAs($owner)->post(route('cash-sale.store'), [
-            'station_id' => $station->id, 'sale_date' => $date, 'shift_label' => 'Daily',
             'lub' => [['product_id' => $lub->id, 'quantity' => 0]],
             'cash_amount' => 100, 'pso_card_amount' => 0, 'bank_amount' => 0, 'udhar_amount' => 0,
         ])->assertSessionHas('limit_modal');
         $this->assertSame(0, DailySalePayment::count());
+        $this->assertSame(0, Sale::count()); // nozzle sale bhi save nahi hui — ek hi transaction
     }
 
     public function test_old_pos_route_redirects_to_daily_flow(): void
@@ -127,7 +119,7 @@ class DailySaleFlowTest extends TestCase
         [, , $owner] = $this->setupStation();
         $this->actingAs($owner)->get('/sales')->assertRedirect(route('nozzle-entry.index'));
         $this->actingAs($owner)->get(route('dashboard'))->assertOk()
-            ->assertDontSee('Sales &amp; Billing', false)->assertSee('Cash Book');
+            ->assertDontSee('Sales &amp; Billing', false)->assertSee('Daily Entry');
     }
 
     public function test_closing_lock_only_when_ticked_and_nozzles_unlimited(): void
@@ -142,7 +134,7 @@ class DailySaleFlowTest extends TestCase
         $this->actingAs($owner)->post(route('nozzle-entry.store'), [
             'station_id' => $station->id, 'reading_date' => $old,
             'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1010, 'test_quantity' => 0]],
-        ])->assertRedirect(route('cash-sale.index', ['date' => $old, 'shift' => 'Daily']));
+        ])->assertRedirect(route('daily-entries-record.index', ['date' => $old]));
 
         // Tick karen to lock lagta hai.
         $this->actingAs($owner)->post(route('nozzle-entry.mode'), [
@@ -168,12 +160,9 @@ class DailySaleFlowTest extends TestCase
         [$tenant, $station, $owner] = $this->setupStation();
         $date = today()->toDateString();
 
-        // Header mein Back + controls, table mein khali lines, aakhir mein Save
+        // Alag Cash Book page khatam — purana link Daily Entry par jata hai
         $this->actingAs($owner)->get(route('cash-book.index', ['date' => $date]))
-            ->assertOk()->assertSee('← Back')->assertSee('entries[0][party_name]', false)
-            ->assertDontSee('entries[1][party_name]', false)
-            ->assertDontSee('+ Add Line')->assertDontSee('+ Add Entry')
-            ->assertSee('Cash Book Records');
+            ->assertRedirect(route('nozzle-entry.index'));
 
         // 2 bhari lines + khali lines ek hi Save mein
         $this->actingAs($owner)->post(route('cash-book.store'), [
@@ -208,19 +197,13 @@ class DailySaleFlowTest extends TestCase
         [$tenant, $station, $owner, , $lub, $nozzle] = $this->setupStation();
         $date = today()->toDateString();
 
-        // Poora daily flow: nozzle 100L x 300, lub 2 x 1000, split cash/pso, cash book entry
+        // Ek hi Daily Entry Save: nozzle 100L x 300, lub 2 x 1000, split cash/pso, kharcha 500
         $this->actingAs($owner)->post(route('nozzle-entry.store'), [
             'station_id' => $station->id, 'reading_date' => $date,
             'entries' => [['nozzle_id' => $nozzle->id, 'closing_reading' => 1100, 'test_quantity' => 0]],
-        ]);
-        $this->actingAs($owner)->post(route('cash-sale.store'), [
-            'station_id' => $station->id, 'sale_date' => $date, 'shift_label' => 'Daily',
             'lub' => [['product_id' => $lub->id, 'quantity' => 2]],
             'cash_amount' => 30000, 'pso_card_amount' => 2000, 'bank_amount' => 0, 'udhar_amount' => 0,
-        ]);
-        $this->actingAs($owner)->post(route('cash-book.store'), [
-            'station_id' => $station->id, 'entry_date' => $date, 'party_name' => 'Telenor Receiving',
-            'entry_type' => 'Telenor Receiving', 'debit' => 500, 'credit' => 0, 'description' => 'Easyload',
+            'expenses' => [['party_name' => 'Telenor Receiving', 'amount' => 500]],
         ]);
 
         // Manual Generate kiye baghair Daily Closing page par din ka total nazar aye
@@ -231,15 +214,15 @@ class DailySaleFlowTest extends TestCase
             ->assertSee('500.00');
 
         // Generate karen to split DailySalePayment se aye (PSO cash mein na ginay)
-        // aur cash book net expected cash mein shamil ho: 1000 + 30000 + 500 = 31500
+        // aur kharcha expected cash se minus ho: 1000 + 30000 - 500 = 30500
         $this->actingAs($owner)->post(route('closings.store'), [
             'station_id' => $station->id, 'closing_date' => $date,
-            'opening_cash' => 1000, 'actual_cash' => 31500,
+            'opening_cash' => 1000, 'actual_cash' => 30500,
         ])->assertRedirect();
         $closing = DailyClosing::where('tenant_id', $tenant->id)->firstOrFail();
         $this->assertEqualsWithDelta(30000, (float) $closing->cash_sales, 0.01);
         $this->assertEqualsWithDelta(2000, (float) $closing->card_sales, 0.01);
-        $this->assertEqualsWithDelta(31500, (float) $closing->expected_cash, 0.01);
+        $this->assertEqualsWithDelta(30500, (float) $closing->expected_cash, 0.01);
         $this->assertEqualsWithDelta(0, (float) $closing->cash_difference, 0.01);
     }
 }

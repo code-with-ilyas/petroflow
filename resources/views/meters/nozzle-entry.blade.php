@@ -110,9 +110,51 @@
             </table>
         </div>
 
+        {{-- Ek hi page: Lub + Payment + Kharchay — alag Cash Sale / Cash Book entries khatam --}}
+        <div class="grid lg:grid-cols-3 gap-3 px-3 py-3 border-t border-slate-100 bg-slate-50/60 overflow-y-auto">
+            <div class="bg-white rounded-2xl border border-slate-200 p-3">
+                <h3 class="text-xs font-extrabold text-navy-800 uppercase tracking-wide mb-2">Lubricant Sale</h3>
+                @forelse ($lubProducts as $i => $lub)
+                    <div class="flex items-center gap-2 py-1 text-xs lub-row" data-price="{{ (float) $lub->selling_price }}">
+                        <span class="flex-1 font-bold text-slate-700">{{ $lub->name }} <span class="text-slate-400 font-semibold">Rs. {{ number_format((float) $lub->selling_price, 0) }} · Stock {{ number_format((float) $lub->current_stock, 0) }}</span></span>
+                        <input type="hidden" name="lub[{{ $i }}][product_id]" value="{{ $lub->id }}">
+                        <input type="number" step="0.01" min="0" name="lub[{{ $i }}][quantity]" value="{{ old("lub.$i.quantity", 0) }}" class="lub-qty w-20 px-2 py-1.5 rounded-lg border border-slate-300 text-right font-bold" title="Quantity">
+                        <span class="lub-amount w-24 text-right font-extrabold text-navy-800">Rs. 0</span>
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-400">Lubricants select nahi hain.</p>
+                @endforelse
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3">
+                <h3 class="text-xs font-extrabold text-navy-800 uppercase tracking-wide mb-2">Payment — paisa kahan gaya</h3>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <label class="font-bold text-slate-600">PSO Card<input type="number" step="0.01" min="0" name="pso_card_amount" id="psoAmount" value="{{ old('pso_card_amount', 0) }}" class="pay-input mt-1 w-full px-2 py-1.5 rounded-lg border border-slate-300 text-right font-bold"></label>
+                    <label class="font-bold text-slate-600">Bank / Online<input type="number" step="0.01" min="0" name="bank_amount" id="bankAmount" value="{{ old('bank_amount', 0) }}" class="pay-input mt-1 w-full px-2 py-1.5 rounded-lg border border-slate-300 text-right font-bold"></label>
+                    <label class="font-bold text-slate-600">Udhar (Baqaya)<input type="number" step="0.01" min="0" name="udhar_amount" id="udharAmount" value="{{ old('udhar_amount', 0) }}" class="pay-input mt-1 w-full px-2 py-1.5 rounded-lg border border-slate-300 text-right font-bold"></label>
+                    <label class="font-bold text-slate-600">Udhar Customer
+                        <select name="customer_id" class="mt-1 w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold">
+                            <option value="">Customer select karen</option>
+                            @foreach ($customers as $customer)<option value="{{ $customer->id }}" @selected((string) old('customer_id') === (string) $customer->id)>{{ $customer->name }}</option>@endforeach
+                        </select>
+                    </label>
+                    <label class="font-extrabold text-emerald-700">Cash (auto)<input type="number" step="0.01" min="0" name="cash_amount" id="cashAmount" value="{{ old('cash_amount', 0) }}" readonly class="mt-1 w-full px-2 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-right font-extrabold"></label>
+                    <div class="font-extrabold text-navy-800">Total Sale<div id="totalSale" class="mt-1 px-2 py-1.5 rounded-lg bg-navy-800 text-white text-right">Rs. 0</div></div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3">
+                <h3 class="text-xs font-extrabold text-navy-800 uppercase tracking-wide mb-2">Roz ke Kharchay</h3>
+                @for ($i = 0; $i < 3; $i++)
+                    <div class="flex items-center gap-2 py-1 text-xs">
+                        <input name="expenses[{{ $i }}][party_name]" value="{{ old("expenses.$i.party_name") }}" placeholder="Kharcha naam (chai, bijli...)" class="flex-1 px-2 py-1.5 rounded-lg border border-slate-300 font-bold">
+                        <input type="number" step="0.01" min="0" name="expenses[{{ $i }}][amount]" value="{{ old("expenses.$i.amount") }}" placeholder="Amount" class="w-28 px-2 py-1.5 rounded-lg border border-slate-300 text-right font-bold">
+                    </div>
+                @endfor
+            </div>
+        </div>
+
         <div class="flex items-center justify-between gap-3 px-3 py-2 border-t border-slate-100">
             <span></span>
-            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save → Cash Sale</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save Daily Entry</button>
         </div>
     </form>
     @endif
@@ -176,6 +218,21 @@
                     row.querySelector('.amount-cell').textContent = 'Rs. ' + fmt(amount, 0);
                     totalNet += net; totalAmount += amount;
                 });
+                let lubTotal = 0;
+                document.querySelectorAll('.lub-row').forEach(function (row) {
+                    const qty = parseFloat(row.querySelector('.lub-qty').value) || 0;
+                    const amt = qty * (parseFloat(row.dataset.price) || 0);
+                    lubTotal += amt;
+                    row.querySelector('.lub-amount').textContent = 'Rs. ' + fmt(amt, 0);
+                });
+                const totalSale = totalAmount + lubTotal;
+                const other = ['psoAmount','bankAmount','udharAmount'].reduce(function (sum, id) {
+                    const el = document.getElementById(id); return sum + (el ? (parseFloat(el.value) || 0) : 0);
+                }, 0);
+                const cashEl = document.getElementById('cashAmount');
+                if (cashEl) cashEl.value = Math.max(totalSale - other, 0).toFixed(2);
+                const ts = document.getElementById('totalSale');
+                if (ts) ts.textContent = 'Rs. ' + fmt(totalSale, 0);
                 const tn = document.getElementById('totalNet');
                 const ta = document.getElementById('totalAmount');
                 if (tn) tn.textContent = fmt(totalNet, 2) + ' Litre';
@@ -184,6 +241,7 @@
             rows.forEach(function (row) {
                 row.querySelectorAll('input').forEach(function (input) { input.addEventListener('input', recalc); });
             });
+            document.querySelectorAll('.lub-qty, .pay-input').forEach(function (input) { input.addEventListener('input', recalc); });
             recalc();
         })();
     </script>

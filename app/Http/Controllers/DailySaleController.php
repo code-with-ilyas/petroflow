@@ -42,7 +42,13 @@ class DailySaleController extends Controller
     }
 
     /** Step 2: nozzle quantity auto, saaray Lub items show, payment divide. */
-    public function cashSale(Request $request): View
+    public function cashSale(Request $request): RedirectResponse
+    {
+        // Ek hi page: Cash Sale ab Daily Entry ke neeche hai, alag entry khatam.
+        return redirect()->route('nozzle-entry.index');
+    }
+
+    private function cashSaleLegacy(Request $request): View
     {
         $station = $this->station($request);
         $date = $request->query('date', today()->toDateString());
@@ -99,8 +105,8 @@ class DailySaleController extends Controller
 
         if (DailySalePayment::where('tenant_id', $tenantId)->where('station_id', $validated['station_id'])
             ->whereDate('sale_date', $validated['sale_date'])->where('shift_label', $validated['shift_label'])->exists()) {
-            return redirect()->route('cash-book.index', ['date' => $validated['sale_date']])
-                ->with('status', 'Is date/shift ki Cash Sale pehle se save hai — Cash Book khul gaya hai.');
+            return redirect()->route('daily-entries-record.index', ['date' => $validated['sale_date']])
+                ->with('status', 'Is date/shift ki sale pehle se save hai — Daily Record khul gaya hai.');
         }
         if ($modal = $this->closingLockModal($tenantId, (int) $validated['station_id'], $validated['sale_date'], 'cash sale')) {
             return back()->withInput()->with('limit_modal', $modal);
@@ -171,12 +177,18 @@ class DailySaleController extends Controller
             return back()->withInput()->with('limit_modal', $result);
         }
 
-        return redirect()->route('cash-book.index', ['date' => $validated['sale_date']])
-            ->with('status', 'Cash Sale save ho gayi — ab Cash Book mein entries karen.');
+        return redirect()->route('daily-entries-record.index', ['date' => $validated['sale_date']])
+            ->with('status', 'Sale save ho gayi — Daily Record mein poora hisaab hai.');
     }
 
     /** Step 3: ek hi sheet — sale payment, expenses auto + manual entries. */
-    public function cashBook(Request $request): View
+    public function cashBook(Request $request): RedirectResponse
+    {
+        // Ek hi page: kharchay ab Daily Entry ke neeche hain, alag Cash Book entry khatam.
+        return redirect()->route('nozzle-entry.index');
+    }
+
+    private function cashBookLegacy(Request $request): View
     {
         $station = $this->station($request);
         $date = $request->query('date', today()->toDateString());
