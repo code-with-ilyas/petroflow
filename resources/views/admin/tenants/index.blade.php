@@ -158,6 +158,12 @@
                                     {{ $t->isActive() ? 'Suspend' : 'Activate' }}
                                 </button>
                             </form>
+                            <form method="POST" action="{{ route('admin.tenants.destroy', $t) }}" class="mt-1.5"
+                                  onsubmit="return confirm({{ \Illuminate\Support\Js::from("Account '{$t->name}' delete kar dein? Ye account page se gayab ho jayega aur is ke users login nahi kar sakenge.") }})">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn-action btn-suspend">Delete Account</button>
+                            </form>
                         </td>
                     </tr>
                 @endforeach
