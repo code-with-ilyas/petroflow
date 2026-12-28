@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DailySaleController;
 use App\Http\Controllers\DriverTripController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\MeterReadingController;
@@ -48,8 +49,8 @@ use Spatie\Permission\Models\Role;
  *   php artisan demo:client --tenant=ghaffar-filling-station
  *
  * Teen din ki asal entries banti hain (aaj, kal, parson) — Daily Entry
- * ek hi page wale flow se (nozzle Closing + Lub + Cash/PSO/Bank/Udhar
- * split + kharcha, ek hi Save), aur baaki entries bhi software ke apne
+ * 3-page flow se (Page 1 nozzle Closing, Page 2 Cash Sale Lub +
+ * Cash/PSO/Bank/Udhar split, Page 3 Cash Book kharcha), aur baaki entries bhi software ke apne
  * controllers se, taake stock, udhar, supplier balance, cash hisaab aur
  * reports sab match karen. Sirf client ke selected types ki entries
  * banti hain (CNG select na ho to CNG kahin nazar nahi ayega).
@@ -590,7 +591,7 @@ class DemoClientCommand extends Command
             $day = $today->copy()->subDays(2 - $i);
             $customer = $this->customers[$i];
 
-            // --- Daily Entry ek hi page: nozzle + lub + split + kharcha ---
+            // --- Daily Entry 3 pages: nozzle, phir Cash Sale, phir Cash Book ---
             $this->at($day, 22, function () use ($day, $i, $customer, $dailyLitres, $lubQty, $udhar, $kharchay, $accounting) {
                 $entries = [];
                 $fuelTotal = 0.0;
@@ -619,17 +620,30 @@ class DemoClientCommand extends Command
                 $udharAmt = (float) $udhar[$i];
                 $cash = round($total - $pso - $bank - $udharAmt, 2);
 
+                // Page 1: sirf nozzle Closing.
                 $this->invoke(MeterReadingController::class, 'storeNozzleEntry', [
                     'station_id' => $this->station->id,
                     'reading_date' => $day->toDateString(),
                     'entries' => $entries,
+                ]);
+                // Page 2: Cash Sale — Lub + payment split (udhar ledger mein khud add hota hai).
+                $this->invoke(DailySaleController::class, 'storeCashSale', [
+                    'station_id' => $this->station->id,
+                    'sale_date' => $day->toDateString(),
+                    'shift_label' => 'Daily',
                     'lub' => $lub,
                     'cash_amount' => $cash,
                     'pso_card_amount' => $pso,
                     'bank_amount' => $bank,
                     'udhar_amount' => $udharAmt,
                     'customer_id' => $customer->id,
-                    'expenses' => [['party_name' => $kharchay[$i][0], 'amount' => $kharchay[$i][1]]],
+                ]);
+                // Page 3: Cash Book — roz ka kharcha.
+                $this->invoke(DailySaleController::class, 'storeCashBookEntry', [
+                    'station_id' => $this->station->id,
+                    'entry_date' => $day->toDateString(),
+                    'entries' => [['party_name' => $kharchay[$i][0], 'entry_type' => 'Expenses',
+                        'debit' => 0, 'credit' => $kharchay[$i][1], 'description' => 'Daily Entry kharcha']],
                 ]);
 
                 // Sale journal poora cash mein post hota hai; split ke hisab
@@ -646,7 +660,6 @@ class DemoClientCommand extends Command
                     $accounting->postByAccountCodes($this->tenant->id, $this->station->id, $day->toDateString(),
                         "Daily Entry udhar — {$customer->name}", '1100', '1010', $udharAmt,
                         DailySalePayment::class, $payment->id, $this->owner->id);
-                    $customer->increment('balance', $udharAmt);
 
                     // Roz ka kharcha bhi P&L mein aye.
                     $kharcha = CashBookEntry::where('tenant_id', $this->tenant->id)
