@@ -25,7 +25,7 @@ class TankController extends Controller
     ) {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index', $editRecord = null): View
     {
         $scope = $this->resolveStationScope($request);
 
@@ -55,12 +55,31 @@ class TankController extends Controller
             ->paginate(100, ['*'], 'dip_page')->withQueryString();
 
         return view('tanks.index', [
+            'simpleMode' => $simpleMode,
+            'editRecord' => $editRecord,
             'tanks' => $tanks,
             'allTanks' => $allTanks,
             'stations' => $scope['stations'],
             'products' => $products,
             'dipReadings' => $dipReadings,
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'create');
+    }
+
+    public function createDip(Request $request): View
+    {
+        return $this->index($request, 'dip');
+    }
+
+    public function edit(Request $request, FuelTank $tank): View
+    {
+        $this->authorizeTank($request, $tank);
+
+        return $this->index($request, 'edit', $tank);
     }
 
     public function store(Request $request): RedirectResponse
@@ -102,7 +121,7 @@ class TankController extends Controller
             $this->ledger->record($product, $tank, 'opening', 0, 0, (float) $tank->current_stock, 0, null, FuelTank::class, $tank->id, $request->user()->id, "Tank opening stock ({$tank->name})");
         }
 
-        return back()->with('status', 'Fuel tank created successfully.');
+        return redirect()->route('tanks.index')->with('status', 'Fuel tank created successfully.');
     }
 
     public function recordDip(Request $request): RedirectResponse
@@ -187,7 +206,7 @@ class TankController extends Controller
             }
         });
 
-        return back()->with('status', 'Physical dip reading recorded.');
+        return redirect()->route('tanks.index')->with('status', 'Physical dip reading recorded.');
     }
 
     /**
@@ -220,7 +239,7 @@ class TankController extends Controller
 
         $tank->update($validated);
 
-        return back()->with('status', "Tank {$tank->name} updated.");
+        return redirect()->route('tanks.index')->with('status', "Tank {$tank->name} updated.");
     }
 
     /**

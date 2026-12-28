@@ -8,12 +8,21 @@
             <h2 class="text-2xl font-extrabold text-navy-800">Cash &amp; Bank Accounts</h2>
             <p class="text-xs sm:text-sm text-slate-500">Manage cash drawers, bank accounts, and cash-to-bank deposits or transfers.</p>
         </div>
-        <a href="{{ route('expenses.index') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">
-            Go to Expenses →
-        </a>
+        @if (($simpleMode ?? 'index') === 'index')
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('finance.accounts.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Account</a>
+                <a href="{{ route('finance.transfer.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">Transfer Funds</a>
+                <a href="{{ route('expenses.index') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">
+                    Go to Expenses →
+                </a>
+            </div>
+        @else
+            <a href="{{ route('finance.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">← Back to Accounts</a>
+        @endif
     </div>
 
     {{-- Account Balances --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach ($accounts as $acc)
             <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
@@ -23,10 +32,13 @@
             </div>
         @endforeach
     </div>
+    @endif
 
+    @if (in_array(($simpleMode ?? 'index'), ['account', 'transfer']))
     <div class="grid lg:grid-cols-2 gap-5">
         {{-- Cash / Bank Funds Transfer --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+        @if (($simpleMode ?? 'index') === 'transfer')
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Cash Deposit / Bank Transfer</h3>
             <form method="POST" action="{{ route('finance.transfer') }}" class="space-y-3 text-xs">
                 @csrf
@@ -48,9 +60,11 @@
                 </div>
             </form>
         </div>
+        @endif
 
         {{-- Add Cash / Bank Account --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+        @if (($simpleMode ?? 'index') === 'account')
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Cash / Bank Account</h3>
             <form method="POST" action="{{ route('finance.accounts.store') }}" class="space-y-3 text-xs">
                 @csrf
@@ -72,5 +86,7 @@
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Create Account</button>
             </form>
         </div>
+        @endif
     </div>
+    @endif
 @endsection

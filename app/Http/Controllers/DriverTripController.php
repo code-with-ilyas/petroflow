@@ -28,7 +28,7 @@ class DriverTripController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index'): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -73,7 +73,13 @@ class DriverTripController extends Controller
             'ongoingTripsCount' => (clone $allTripsQuery)->where('status', 'ongoing')->count(),
             'totalLitresIssued' => (float) (clone $allTripsQuery)->sum('litres_issued'),
             'totalTripSales' => (float) (clone $allTripsQuery)->sum('fuel_amount'),
+            'simpleMode' => $simpleMode,
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'create');
     }
 
     public function store(Request $request): RedirectResponse
@@ -259,7 +265,7 @@ class DriverTripController extends Controller
             ? "Trip {$trip->trip_no} created and fuel sale {$trip->sale->invoice_no} recorded automatically."
             : "Trip {$trip->trip_no} created.";
 
-        return back()->with('status', $msg);
+        return redirect()->route('trips.index')->with('status', $msg);
     }
 
     public function updateStatus(Request $request, DriverTrip $trip): RedirectResponse

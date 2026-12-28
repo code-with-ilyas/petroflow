@@ -32,7 +32,7 @@ class PurchaseController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index'): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -82,7 +82,28 @@ class PurchaseController extends Controller
                 ->whereIn('station_id', $scope['stationIds'])
                 ->latest('purchased_at')->get(),
             'stations' => $scope['stations'],
+            'simpleMode' => $simpleMode,
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'create');
+    }
+
+    public function createSupplier(Request $request): View
+    {
+        return $this->index($request, 'supplier');
+    }
+
+    public function createSupplierPayment(Request $request): View
+    {
+        return $this->index($request, 'pay');
+    }
+
+    public function createPurchaseReturn(Request $request): View
+    {
+        return $this->index($request, 'return');
     }
 
     public function storeSupplier(Request $request): RedirectResponse
@@ -104,7 +125,7 @@ class PurchaseController extends Controller
             'phone' => $validated['phone'] ?? null,
         ]);
 
-        return back()->with('status', 'Supplier registered successfully.');
+        return redirect()->route('purchases.index')->with('status', 'Supplier registered successfully.');
     }
 
     public function storePurchase(Request $request): RedirectResponse
@@ -205,7 +226,7 @@ class PurchaseController extends Controller
             $this->audit->log($request, 'purchase.created', $purchase, null, ['invoice_no' => $purchase->invoice_no, 'product' => $product->name, 'quantity' => $qty, 'total_amount' => $total]);
         });
 
-        return back()->with('status', 'Fuel purchase recorded, stock & accounting updated.');
+        return redirect()->route('purchases.index')->with('status', 'Fuel purchase recorded, stock & accounting updated.');
     }
 
     public function paySupplier(Request $request): RedirectResponse
@@ -258,7 +279,7 @@ class PurchaseController extends Controller
             $this->audit->log($request, 'supplier.payment', $payment, null, ['supplier' => $supplier->name, 'amount' => $amount]);
         });
 
-        return back()->with('status', 'Supplier payment recorded.');
+        return redirect()->route('purchases.index')->with('status', 'Supplier payment recorded.');
     }
 
     /**
@@ -376,7 +397,7 @@ class PurchaseController extends Controller
             return back()->withInput()->with('limit_modal', $blockModal);
         }
 
-        return back()->with('status', 'Purchase return recorded, stock & supplier balance updated.');
+        return redirect()->route('purchases.index')->with('status', 'Purchase return recorded, stock & supplier balance updated.');
     }
 
     public function printReturn(Request $request, PurchaseReturn $return): View

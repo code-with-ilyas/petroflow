@@ -3,10 +3,21 @@
 @section('title', 'Double-Entry Accounting — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">Double-Entry Accounting</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Chart of Accounts, Balanced Journal Entries, Trial Balance, Profit &amp; Loss, and Balance Sheet.</p>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+            <h2 class="text-2xl font-extrabold text-navy-800">Double-Entry Accounting</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Chart of Accounts, Balanced Journal Entries, Trial Balance, Profit &amp; Loss, and Balance Sheet.</p>
+        </div>
+        @if (($simpleMode ?? 'index') !== 'index')
+            <a href="{{ route('accounting.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">&larr; Back</a>
+        @else
+            @can('accounting.manage')
+                <a href="{{ route('accounting.entries.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold self-start sm:self-auto">+ Post Journal Entry</a>
+            @endcan
+        @endif
     </div>
+
+    @if (($simpleMode ?? 'index') === 'index')
 
     {{-- Financial Statements Summary --}}
     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -30,6 +41,9 @@
         </div>
     </div>
 
+    @endif
+
+    @if (($simpleMode ?? 'index') === 'journal-create')
     {{-- Post Balanced Journal Entry --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Post Double-Entry Journal</h3>
@@ -41,7 +55,7 @@
                     <option value="{{ $st->id }}">{{ $st->name }}</option>
                 @endforeach
             </select>
-            <input type="date" name="entry_date" value="{{ date('Y-m-d') }}" required class="px-3 py-2 rounded-xl border border-slate-300">
+            <input type="date" name="entry_date" value="{{ old('entry_date', date('Y-m-d')) }}" required class="px-3 py-2 rounded-xl border border-slate-300">
             <select name="debit_account_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                 @foreach ($accounts as $acc)
                     <option value="{{ $acc->id }}">Dr: {{ $acc->code }} — {{ $acc->name }}</option>
@@ -52,12 +66,14 @@
                     <option value="{{ $acc->id }}">Cr: {{ $acc->code }} — {{ $acc->name }}</option>
                 @endforeach
             </select>
-            <input type="number" step="0.01" name="amount" required placeholder="Amount (Rs.)" class="px-3 py-2 rounded-xl border border-slate-300">
-            <input type="text" name="description" required placeholder="Description" class="lg:col-span-5 px-3 py-2 rounded-xl border border-slate-300">
+            <input type="number" step="0.01" name="amount" value="{{ old('amount') }}" required placeholder="Amount (Rs.)" class="px-3 py-2 rounded-xl border border-slate-300">
+            <input type="text" name="description" value="{{ old('description') }}" required placeholder="Description" class="lg:col-span-5 px-3 py-2 rounded-xl border border-slate-300">
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">Post Entry</button>
         </form>
     </div>
+    @endif
 
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="grid lg:grid-cols-12 gap-5">
         {{-- Trial Balance --}}
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
@@ -148,4 +164,5 @@
         <div class="mt-4">{{ $entries->links() }}</div>
         </div>
     </div>
+    @endif
 @endsection

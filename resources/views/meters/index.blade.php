@@ -3,12 +3,17 @@
 @section('title', ((auth()->user()?->tenant?->hasFuelType('cng') ?? true) ? 'Meter Readings & CNG' : 'Meter Readings') . ' — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">Meter-Based Sales{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? ' & CNG Readings' : '' }}</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Record nozzle meter readings with automatic litre/amount calculation, rollover support, and duplicate protection.</p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h2 class="text-2xl font-extrabold text-navy-800">Meter-Based Sales{{ (auth()->user()->tenant?->hasFuelType('cng') ?? true) ? ' & CNG Readings' : '' }}</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Record nozzle meter readings with automatic litre/amount calculation, rollover support, and duplicate protection.</p>
+        </div>
+        @if ($simpleMode !== 'index')
+            <a href="{{ route('meters.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">← Back to Meter Readings</a>
+        @endif
     </div>
 
-    <div class="grid lg:grid-cols-2 gap-5">
+    @if ($simpleMode === 'reading')
         {{-- Petrol/Diesel Nozzle Meter Reading --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Nozzle Meter Reading</h3>
@@ -44,8 +49,9 @@
                 </button>
             </form>
         </div>
+    @endif
 
-        @if (auth()->user()->tenant?->hasFuelType('cng'))
+    @if ($simpleMode === 'cng' && auth()->user()->tenant?->hasFuelType('cng'))
         {{-- CNG Compressor & Meter Reading --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record CNG Meter &amp; Compressor Reading</h3>
@@ -80,108 +86,116 @@
                 <p class="text-xs text-slate-500">No CNG products configured for the selected station(s).</p>
             @endif
         </div>
-        @endif
-    </div>
 
-    {{-- Meter History Table --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
-        <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Nozzle Readings</h3>
-        <table class="w-full text-left text-xs sm:text-sm">
-            <thead>
-                <tr class="border-b border-slate-200 text-slate-500 text-xs">
-                    <th class="pb-2.5 font-bold w-10">S.No</th>
-                    <th class="pb-2.5 font-bold">Date / Shift</th>
-                    <th class="pb-2.5 font-bold">Nozzle</th>
-                    <th class="pb-2.5 font-bold">Prev → Curr</th>
-                    <th class="pb-2.5 font-bold">Litres Sold</th>
-                    <th class="pb-2.5 font-bold text-right">Amount</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @forelse ($readings as $r)
-                    <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $readings->firstItem() + $loop->index }}</td>
-                        <td class="py-2.5">{{ $r->reading_date->format('d M Y') }} <span class="text-xs text-slate-500">({{ $r->shift_label }})</span></td>
-                        <td class="py-2.5 font-bold text-navy-800">{{ $r->nozzle->name }} • {{ $r->station->code }}</td>
-                        <td class="py-2.5 text-slate-600">{{ $r->previous_reading }} → {{ $r->current_reading }}</td>
-                        <td class="py-2.5 font-semibold text-emerald-600">{{ number_format($r->quantity_sold, 2) }} L</td>
-                        <td class="py-2.5 text-right font-extrabold text-navy-800">Rs. {{ number_format($r->total_amount, 2) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="py-4 text-slate-500 text-xs">No meter readings recorded yet.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-        <div class="mt-4">{{ $readings->links() }}</div>
-    </div>
-    @if (auth()->user()->tenant?->hasFuelType('cng'))
-    {{-- CNG History Table --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
-        <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent CNG Readings</h3>
-        <table class="w-full text-left text-xs sm:text-sm">
-            <thead>
-                <tr class="border-b border-slate-200 text-slate-500 text-xs">
-                    <th class="pb-2.5 font-bold w-10">S.No</th>
-                    <th class="pb-2.5 font-bold">Date</th>
-                    <th class="pb-2.5 font-bold">Compressor</th>
-                    <th class="pb-2.5 font-bold">Prev → Curr (Kg)</th>
-                    <th class="pb-2.5 font-bold">Kg Sold</th>
-                    <th class="pb-2.5 font-bold text-right">Amount</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @forelse ($cngReadings as $r)
-                    <tr>
-                        <td class="py-2.5 text-slate-400 font-semibold">{{ $cngReadings->firstItem() + $loop->index }}</td>
-                        <td class="py-2.5">{{ $r->reading_date->format('d M Y') }}</td>
-                        <td class="py-2.5 font-bold text-navy-800">{{ $r->compressor_name }} • {{ $r->station->code }}</td>
-                        <td class="py-2.5 text-slate-600">{{ number_format($r->previous_meter, 2) }} → {{ number_format($r->current_meter, 2) }}</td>
-                        <td class="py-2.5 font-semibold text-emerald-600">{{ number_format($r->kg_sold, 2) }} Kg</td>
-                        <td class="py-2.5 text-right font-extrabold text-navy-800">Rs. {{ number_format($r->total_amount, 2) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="py-4 text-slate-500 text-xs">No CNG readings recorded yet.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-        <div class="mt-4">{{ $cngReadings->links() }}</div>
-    </div>
+        <script>
+            // CNG chain prefill: previous meter = last current meter for
+            // the selected product + compressor (locked when a chain exists).
+            (function () {
+                var lastReadings = @json($lastCngReadings);
+                var product = document.getElementById('cngProduct');
+                var compressor = document.getElementById('cngCompressor');
+                var previous = document.getElementById('cngPrevious');
+                var hint = document.getElementById('cngChainHint');
+                if (!product || !compressor || !previous) return;
+
+                function refresh() {
+                    var match = lastReadings.find(function (r) {
+                        return String(r.product_id) === String(product.value)
+                            && r.compressor_name === compressor.value.trim();
+                    });
+                    if (match) {
+                        previous.value = match.current_meter;
+                        previous.readOnly = true;
+                        previous.classList.add('bg-slate-100');
+                        hint.textContent = 'Chain: previous meter locked to last reading (' + match.current_meter + ' Kg on ' + match.reading_date + '). Enter only the current meter.';
+                    } else {
+                        previous.readOnly = false;
+                        previous.classList.remove('bg-slate-100');
+                        hint.textContent = 'New compressor chain: enter its opening meter as previous. Next readings will continue from here automatically.';
+                    }
+                }
+
+                product.addEventListener('change', refresh);
+                compressor.addEventListener('input', refresh);
+                compressor.addEventListener('change', refresh);
+                refresh();
+            })();
+        </script>
     @endif
 
-    @if (auth()->user()->tenant?->hasFuelType('cng'))
-    <script>
-        // CNG chain prefill: previous meter = last current meter for
-        // the selected product + compressor (locked when a chain exists).
-        (function () {
-            var lastReadings = @json($lastCngReadings);
-            var product = document.getElementById('cngProduct');
-            var compressor = document.getElementById('cngCompressor');
-            var previous = document.getElementById('cngPrevious');
-            var hint = document.getElementById('cngChainHint');
-            if (!product || !compressor || !previous) return;
+    @if ($simpleMode === 'index')
+        @can('sales.create')
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('meters.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">+ Record Meter Reading</a>
+                @if (auth()->user()->tenant?->hasFuelType('cng'))
+                    <a href="{{ route('meters.cng.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">+ Record CNG Reading</a>
+                @endif
+            </div>
+        @endcan
 
-            function refresh() {
-                var match = lastReadings.find(function (r) {
-                    return String(r.product_id) === String(product.value)
-                        && r.compressor_name === compressor.value.trim();
-                });
-                if (match) {
-                    previous.value = match.current_meter;
-                    previous.readOnly = true;
-                    previous.classList.add('bg-slate-100');
-                    hint.textContent = 'Chain: previous meter locked to last reading (' + match.current_meter + ' Kg on ' + match.reading_date + '). Enter only the current meter.';
-                } else {
-                    previous.readOnly = false;
-                    previous.classList.remove('bg-slate-100');
-                    hint.textContent = 'New compressor chain: enter its opening meter as previous. Next readings will continue from here automatically.';
-                }
-            }
-
-            product.addEventListener('change', refresh);
-            compressor.addEventListener('input', refresh);
-            compressor.addEventListener('change', refresh);
-            refresh();
-        })();
-    </script>
+        {{-- Meter History Table --}}
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Nozzle Readings</h3>
+            <table class="w-full text-left text-xs sm:text-sm">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                        <th class="pb-2.5 font-bold w-10">S.No</th>
+                        <th class="pb-2.5 font-bold">Date / Shift</th>
+                        <th class="pb-2.5 font-bold">Nozzle</th>
+                        <th class="pb-2.5 font-bold">Prev → Curr</th>
+                        <th class="pb-2.5 font-bold">Litres Sold</th>
+                        <th class="pb-2.5 font-bold text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($readings as $r)
+                        <tr>
+                            <td class="py-2.5 text-slate-400 font-semibold">{{ $readings->firstItem() + $loop->index }}</td>
+                            <td class="py-2.5">{{ $r->reading_date->format('d M Y') }} <span class="text-xs text-slate-500">({{ $r->shift_label }})</span></td>
+                            <td class="py-2.5 font-bold text-navy-800">{{ $r->nozzle->name }} • {{ $r->station->code }}</td>
+                            <td class="py-2.5 text-slate-600">{{ $r->previous_reading }} → {{ $r->current_reading }}</td>
+                            <td class="py-2.5 font-semibold text-emerald-600">{{ number_format($r->quantity_sold, 2) }} L</td>
+                            <td class="py-2.5 text-right font-extrabold text-navy-800">Rs. {{ number_format($r->total_amount, 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="py-4 text-slate-500 text-xs">No meter readings recorded yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+            <div class="mt-4">{{ $readings->links() }}</div>
+        </div>
+        @if (auth()->user()->tenant?->hasFuelType('cng'))
+        {{-- CNG History Table --}}
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent CNG Readings</h3>
+            <table class="w-full text-left text-xs sm:text-sm">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                        <th class="pb-2.5 font-bold w-10">S.No</th>
+                        <th class="pb-2.5 font-bold">Date</th>
+                        <th class="pb-2.5 font-bold">Compressor</th>
+                        <th class="pb-2.5 font-bold">Prev → Curr (Kg)</th>
+                        <th class="pb-2.5 font-bold">Kg Sold</th>
+                        <th class="pb-2.5 font-bold text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($cngReadings as $r)
+                        <tr>
+                            <td class="py-2.5 text-slate-400 font-semibold">{{ $cngReadings->firstItem() + $loop->index }}</td>
+                            <td class="py-2.5">{{ $r->reading_date->format('d M Y') }}</td>
+                            <td class="py-2.5 font-bold text-navy-800">{{ $r->compressor_name }} • {{ $r->station->code }}</td>
+                            <td class="py-2.5 text-slate-600">{{ number_format($r->previous_meter, 2) }} → {{ number_format($r->current_meter, 2) }}</td>
+                            <td class="py-2.5 font-semibold text-emerald-600">{{ number_format($r->kg_sold, 2) }} Kg</td>
+                            <td class="py-2.5 text-right font-extrabold text-navy-800">Rs. {{ number_format($r->total_amount, 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="py-4 text-slate-500 text-xs">No CNG readings recorded yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+            <div class="mt-4">{{ $cngReadings->links() }}</div>
+        </div>
+        @endif
     @endif
 @endsection

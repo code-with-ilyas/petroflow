@@ -164,6 +164,7 @@ Route::middleware(['auth', 'role:Super Admin'])
     ->group(function () {
         Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/tenants', [TenantManagementController::class, 'index'])->name('tenants.index');
+        Route::get('/tenants/create', [TenantManagementController::class, 'create'])->name('tenants.create');
         Route::post('/tenants', [TenantManagementController::class, 'store'])->name('tenants.store');
         Route::post('/tenants/{tenant}/toggle', [TenantManagementController::class, 'toggleStatus'])->name('tenants.toggle');
         Route::post('/tenants/{tenant}/limit', [TenantManagementController::class, 'updateLimit'])->name('tenants.limit');
@@ -185,12 +186,17 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
 
     // Products & Tanks
     Route::get('/products', [ProductController::class, 'index'])->middleware('permission:stock.view')->name('products.index');
+    Route::get('/products/create', [ProductController::class, 'create'])->middleware('permission:stock.manage')->name('products.create');
+    Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->middleware('permission:stock.manage')->name('products.edit');
     Route::post('/products', [ProductController::class, 'store'])->middleware('permission:stock.manage')->name('products.store');
     Route::post('/products/{product}/price', [ProductController::class, 'updatePrice'])->middleware('permission:stock.manage')->name('products.price');
     Route::post('/products/{product}/update', [ProductController::class, 'update'])->middleware('permission:stock.manage')->name('products.update');
     Route::post('/products/{product}/toggle', [ProductController::class, 'toggleStatus'])->middleware('permission:stock.manage')->name('products.toggle');
 
     Route::get('/tanks', [TankController::class, 'index'])->middleware('permission:stock.view')->name('tanks.index');
+    Route::get('/tanks/create', [TankController::class, 'create'])->middleware('permission:stock.manage')->name('tanks.create');
+    Route::get('/tanks/dip/create', [TankController::class, 'createDip'])->middleware('permission:stock.manage')->name('tanks.dip.create');
+    Route::get('/tanks/{tank}/edit', [TankController::class, 'edit'])->middleware('permission:stock.manage')->name('tanks.edit');
     Route::post('/tanks', [TankController::class, 'store'])->middleware('permission:stock.manage')->name('tanks.store');
     Route::post('/tanks/dip', [TankController::class, 'recordDip'])->middleware('permission:stock.manage')->name('tanks.dip');
     Route::post('/tanks/{tank}/update', [TankController::class, 'update'])->middleware('permission:stock.manage')->name('tanks.update');
@@ -198,6 +204,10 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
 
     // Dispensers & Nozzles (Phase 2)
     Route::get('/dispensers', [DispenserController::class, 'index'])->middleware('permission:stock.view')->name('dispensers.index');
+    Route::get('/dispensers/create', [DispenserController::class, 'create'])->middleware('permission:stock.manage')->name('dispensers.create');
+    Route::get('/dispensers/{dispenser}/edit', [DispenserController::class, 'edit'])->middleware('permission:stock.manage')->name('dispensers.edit');
+    Route::get('/nozzles/create', [DispenserController::class, 'createNozzle'])->middleware('permission:stock.manage')->name('nozzles.create');
+    Route::get('/nozzles/{nozzle}/edit', [DispenserController::class, 'editNozzle'])->middleware('permission:stock.manage')->name('nozzles.edit');
     Route::post('/dispensers', [DispenserController::class, 'storeDispenser'])->middleware('permission:stock.manage')->name('dispensers.store');
     Route::post('/dispensers/{dispenser}/update', [DispenserController::class, 'updateDispenser'])->middleware('permission:stock.manage')->name('dispensers.update');
     Route::post('/dispensers/{dispenser}/toggle', [DispenserController::class, 'toggleDispenser'])->middleware('permission:stock.manage')->name('dispensers.toggle');
@@ -209,6 +219,8 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
 
     // Meters, CNG & Sales
     Route::get('/meters', [MeterReadingController::class, 'index'])->middleware('permission:sales.view')->name('meters.index');
+    Route::get('/meters/create', [MeterReadingController::class, 'create'])->middleware('permission:sales.create')->name('meters.create');
+    Route::get('/meters/cng/create', [MeterReadingController::class, 'createCng'])->middleware('permission:sales.create')->name('meters.cng.create');
     Route::post('/meters/reading', [MeterReadingController::class, 'storeReading'])->middleware('permission:sales.create')->name('meters.reading');
     Route::get('/nozzle-entry', [MeterReadingController::class, 'nozzleEntry'])->middleware('permission:sales.view')->name('nozzle-entry.index');
     Route::post('/nozzle-entry', [MeterReadingController::class, 'storeNozzleEntry'])->middleware('permission:sales.create')->name('nozzle-entry.store');
@@ -228,6 +240,8 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/cash-book-records', fn () => redirect()->route('daily-entries-record.index'))->middleware('permission:sales.view')->name('cash-book.records');
     Route::delete('/cash-book/{entry}', [DailySaleController::class, 'destroyCashBookEntry'])->middleware('permission:sales.create')->name('cash-book.destroy');
     Route::get('/cash-book-entry-names', [DailySaleController::class, 'entryNames'])->middleware('permission:sales.view')->name('cash-book-entry-names.index');
+    Route::get('/cash-book-entry-names/create', [DailySaleController::class, 'createEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.create');
+    Route::get('/cash-book-entry-names/{entryName}/edit', [DailySaleController::class, 'editEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.edit');
     Route::post('/cash-book-entry-names', [DailySaleController::class, 'storeEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.store');
     Route::post('/cash-book-entry-names/{entryName}/update', [DailySaleController::class, 'updateEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.update');
     Route::post('/cash-book-entry-names/{entryName}/toggle', [DailySaleController::class, 'toggleEntryName'])->middleware('permission:sales.create')->name('cash-book-entry-names.toggle');
@@ -240,18 +254,24 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
 
     // Drivers & Driver Trips
     Route::get('/drivers', [DriverController::class, 'index'])->middleware('permission:sales.view')->name('drivers.index');
+    Route::get('/drivers/create', [DriverController::class, 'create'])->middleware('permission:sales.create')->name('drivers.create');
     Route::post('/drivers', [DriverController::class, 'store'])->middleware('permission:sales.create')->name('drivers.store');
     Route::get('/drivers/{driver}/edit', [DriverController::class, 'edit'])->middleware('permission:sales.create')->name('drivers.edit');
     Route::post('/drivers/{driver}/update', [DriverController::class, 'update'])->middleware('permission:sales.create')->name('drivers.update');
     Route::post('/drivers/{driver}/toggle', [DriverController::class, 'toggleStatus'])->middleware('permission:sales.create')->name('drivers.toggle');
 
     Route::get('/trips', [DriverTripController::class, 'index'])->middleware('permission:sales.view')->name('trips.index');
+    Route::get('/trips/create', [DriverTripController::class, 'create'])->middleware('permission:sales.create')->name('trips.create');
     Route::post('/trips', [DriverTripController::class, 'store'])->middleware('permission:sales.create')->name('trips.store');
     Route::post('/trips/{trip}/status', [DriverTripController::class, 'updateStatus'])->middleware('permission:sales.create')->name('trips.status');
     Route::get('/trips/{trip}/print', [DriverTripController::class, 'printSlip'])->middleware('permission:sales.view')->name('trips.print');
 
     // Purchases & Customers
     Route::get('/purchases', [PurchaseController::class, 'index'])->middleware('permission:purchases.view')->name('purchases.index');
+    Route::get('/purchases/create', [PurchaseController::class, 'create'])->middleware('permission:purchases.create')->name('purchases.create');
+    Route::get('/purchases/suppliers/create', [PurchaseController::class, 'createSupplier'])->middleware('permission:purchases.create')->name('purchases.suppliers.create');
+    Route::get('/purchases/pay/create', [PurchaseController::class, 'createSupplierPayment'])->middleware('permission:purchases.create')->name('purchases.pay.create');
+    Route::get('/purchases/returns/create', [PurchaseController::class, 'createPurchaseReturn'])->middleware('permission:purchases.create')->name('purchases.returns.create');
     Route::post('/purchases/suppliers', [PurchaseController::class, 'storeSupplier'])->middleware('permission:purchases.create')->name('purchases.suppliers.store');
     Route::post('/purchases', [PurchaseController::class, 'storePurchase'])->middleware('permission:purchases.create')->name('purchases.store');
     Route::post('/purchases/pay', [PurchaseController::class, 'paySupplier'])->middleware('permission:purchases.create')->name('purchases.pay');
@@ -259,6 +279,8 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::get('/purchases/returns/{return}/print', [PurchaseController::class, 'printReturn'])->middleware('permission:purchases.view')->name('purchases.returns.print');
 
     Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:sales.view')->name('customers.index');
+    Route::get('/customers/create', [CustomerController::class, 'create'])->middleware('permission:sales.create')->name('customers.create');
+    Route::get('/customers/pay/create', [CustomerController::class, 'createCustomerPayment'])->middleware('permission:sales.create')->name('customers.pay.create');
     Route::get('/customers/print', [CustomerController::class, 'printLedger'])->middleware('permission:sales.view')->name('customers.print');
     Route::get('/customers/export-xlsx', [CustomerController::class, 'exportExcel'])->middleware('permission:sales.view')->name('customers.export-xlsx');
     Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:sales.create')->name('customers.store');
@@ -271,13 +293,20 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
 
     // Finance & Expenses
     Route::get('/finance', [FinanceController::class, 'index'])->middleware('permission:expenses.view')->name('finance.index');
+    Route::get('/finance/accounts/create', [FinanceController::class, 'createAccount'])->middleware('permission:expenses.manage')->name('finance.accounts.create');
+    Route::get('/finance/transfer/create', [FinanceController::class, 'createTransfer'])->middleware('permission:expenses.manage')->name('finance.transfer.create');
     Route::get('/expenses', [FinanceController::class, 'expensesIndex'])->middleware('permission:expenses.view')->name('expenses.index');
+    Route::get('/expenses/create', [FinanceController::class, 'createExpense'])->middleware('permission:expenses.manage')->name('expenses.create');
     Route::post('/finance/accounts', [FinanceController::class, 'storeAccount'])->middleware('permission:expenses.manage')->name('finance.accounts.store');
     Route::post('/finance/expenses', [FinanceController::class, 'storeExpense'])->middleware('permission:expenses.manage')->name('finance.expenses.store');
     Route::post('/finance/transfer', [FinanceController::class, 'transferFunds'])->middleware('permission:expenses.manage')->name('finance.transfer');
 
     // Employees, Roles & Closings
     Route::get('/employees', [EmployeeController::class, 'index'])->middleware('permission:employees.view')->name('employees.index');
+    Route::get('/employees/create', [EmployeeController::class, 'create'])->middleware('permission:employees.manage')->name('employees.create');
+    Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->middleware('permission:employees.manage')->name('employees.edit');
+    Route::get('/employees/roles/create', [EmployeeController::class, 'createRole'])->middleware('permission:employees.manage')->name('employees.roles.create');
+    Route::get('/employees/roles/{role}/edit', [EmployeeController::class, 'editRole'])->middleware('permission:employees.manage')->name('employees.roles.edit');
     Route::post('/employees', [EmployeeController::class, 'store'])->middleware('permission:employees.manage')->name('employees.store');
     Route::post('/employees/{employee}/update', [EmployeeController::class, 'updateEmployee'])->middleware('permission:employees.manage')->name('employees.update');
     Route::post('/employees/{employee}/toggle', [EmployeeController::class, 'toggleStatus'])->middleware('permission:employees.manage')->name('employees.toggle');
@@ -286,6 +315,8 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
     Route::delete('/employees/roles/{role}', [EmployeeController::class, 'destroyRole'])->middleware('permission:employees.manage')->name('employees.roles.destroy');
 
     Route::get('/closings', [ShiftClosingController::class, 'index'])->middleware('permission:daily_closing.view')->name('closings.index');
+    Route::get('/closings/shifts/create', [ShiftClosingController::class, 'createShift'])->middleware('permission:daily_closing.view')->name('closings.shifts.create');
+    Route::get('/closings/create', [ShiftClosingController::class, 'createClosing'])->middleware('permission:daily_closing.view')->name('closings.create');
     Route::post('/closings/shifts', [ShiftClosingController::class, 'openShift'])->middleware('permission:daily_closing.view')->name('closings.shifts.open');
     Route::post('/closings/shifts/{shift}/close', [ShiftClosingController::class, 'closeShift'])->middleware('permission:daily_closing.view')->name('closings.shifts.close');
     Route::post('/closings', [ShiftClosingController::class, 'storeClosing'])->middleware('permission:daily_closing.view')->name('closings.store');
@@ -293,6 +324,7 @@ Route::middleware(['auth', 'tenant.active', 'station.access'])->group(function (
 
     // Accounting & Reports
     Route::get('/accounting', [AccountingController::class, 'index'])->middleware('permission:accounting.view')->name('accounting.index');
+    Route::get('/accounting/entries/create', [AccountingController::class, 'createEntry'])->middleware('permission:accounting.manage')->name('accounting.entries.create');
     Route::post('/accounting/entries', [AccountingController::class, 'storeEntry'])->middleware('permission:accounting.manage')->name('accounting.entries.store');
     Route::post('/accounting/entries/{entry}/reverse', [AccountingController::class, 'reverseEntry'])->middleware('permission:accounting.manage')->name('accounting.entries.reverse');
     Route::get('/accounting/profit-loss', [AccountingController::class, 'profitAndLoss'])->middleware('permission:accounting.view')->name('accounting.profit-loss');

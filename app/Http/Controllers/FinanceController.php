@@ -25,7 +25,7 @@ class FinanceController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index'): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -38,10 +38,21 @@ class FinanceController extends Controller
         return view('finance.index', [
             'accounts' => $accounts,
             'stations' => $scope['stations'],
+            'simpleMode' => $simpleMode,
         ]);
     }
 
-    public function expensesIndex(Request $request): View
+    public function createAccount(Request $request): View
+    {
+        return $this->index($request, 'account');
+    }
+
+    public function createTransfer(Request $request): View
+    {
+        return $this->index($request, 'transfer');
+    }
+
+    public function expensesIndex(Request $request, string $simpleMode = 'index'): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -71,7 +82,13 @@ class FinanceController extends Controller
             'expenses' => $expenses,
             'totalExpenses' => $totalExpenses,
             'selectedCategory' => $category,
+            'simpleMode' => $simpleMode,
         ]);
+    }
+
+    public function createExpense(Request $request): View
+    {
+        return $this->expensesIndex($request, 'expense');
     }
 
     public function storeAccount(Request $request): RedirectResponse
@@ -97,7 +114,7 @@ class FinanceController extends Controller
             'balance' => $validated['balance'],
         ]);
 
-        return back()->with('status', 'Cash/Bank account created.');
+        return redirect()->route('finance.index')->with('status', 'Cash/Bank account created.');
     }
 
     public function storeExpense(Request $request): RedirectResponse
@@ -161,7 +178,7 @@ class FinanceController extends Controller
             return back()->withInput()->with('limit_modal', $blockModal);
         }
 
-        return back()->with('status', 'Expense recorded and accounting updated.');
+        return redirect()->route('expenses.index')->with('status', 'Expense recorded and accounting updated.');
     }
 
     public function transferFunds(Request $request): RedirectResponse
@@ -218,6 +235,6 @@ class FinanceController extends Controller
             }
         });
 
-        return back()->with('status', 'Funds transferred successfully.');
+        return redirect()->route('finance.index')->with('status', 'Funds transferred successfully.');
     }
 }

@@ -3,10 +3,19 @@
 @section('title', 'Clients & Subscriptions — Super Admin')
 
 @section('content')
-    <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">Clients &amp; Subscriptions</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Create Single Pump or Multiple Pump clients, set station limits, and manage subscriptions.</p>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+            <h2 class="text-2xl font-extrabold text-navy-800">Clients &amp; Subscriptions</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Create Single Pump or Multiple Pump clients, set station limits, and manage subscriptions.</p>
+        </div>
+        @if (($simpleMode ?? 'index') !== 'index')
+            <a href="{{ route('admin.tenants.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">&larr; Back</a>
+        @else
+            <a href="{{ route('admin.tenants.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold self-start sm:self-auto">+ Create New Client</a>
+        @endif
     </div>
+
+    @if (($simpleMode ?? 'index') === 'create')
 
     {{-- Create New Client Form --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 sm:p-6">
@@ -15,15 +24,15 @@
             @csrf
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Company Name</label>
-                <input type="text" name="name" required placeholder="XYZ Petroleum" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <input type="text" name="name" value="{{ old('name') }}" required placeholder="XYZ Petroleum" class="w-full px-3 py-2 rounded-xl border border-slate-300">
             </div>
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Owner Name</label>
-                <input type="text" name="owner_name" required placeholder="Ahmed Khan" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <input type="text" name="owner_name" value="{{ old('owner_name') }}" required placeholder="Ahmed Khan" class="w-full px-3 py-2 rounded-xl border border-slate-300">
             </div>
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Owner Email</label>
-                <input type="email" name="email" required placeholder="owner@xyz.com" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <input type="email" name="email" value="{{ old('email') }}" required placeholder="owner@xyz.com" class="w-full px-3 py-2 rounded-xl border border-slate-300">
             </div>
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Password</label>
@@ -42,11 +51,11 @@
             </div>
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Initial Station Name</label>
-                <input type="text" name="station_name" required placeholder="Main Station" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <input type="text" name="station_name" value="{{ old('station_name') }}" required placeholder="Main Station" class="w-full px-3 py-2 rounded-xl border border-slate-300">
             </div>
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Station Code</label>
-                <input type="text" name="station_code" required placeholder="XYZ-01" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <input type="text" name="station_code" value="{{ old('station_code') }}" required placeholder="XYZ-01" class="w-full px-3 py-2 rounded-xl border border-slate-300">
             </div>
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Subscription Type</label>
@@ -86,7 +95,9 @@
             </div>
         </form>
     </div>
+    @endif
 
+    @if (($simpleMode ?? 'index') === 'index')
     {{-- Client List --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <table class="w-full text-left text-xs sm:text-sm">
@@ -165,4 +176,5 @@
         </table>
         <div class="mt-4">{{ $tenants->links() }}</div>
     </div>
+    @endif
 @endsection

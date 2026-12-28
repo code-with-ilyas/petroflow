@@ -8,8 +8,10 @@
             <h2 class="text-2xl font-extrabold text-navy-800">Customer Credit (Udhar) &amp; Recovery</h2>
             <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, {{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'hobc' => 'HOBC', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode('/') }} credit ledger, balances, and payment receipts.</p>
         </div>
+        @if (($simpleMode ?? 'index') === 'index')
         <div class="flex flex-wrap gap-2 print:hidden">
-            <a href="#add-customer" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Customer</a>
+            <a href="{{ route('customers.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Customer</a>
+            <a href="{{ route('customers.pay.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">Receive Payment</a>
             <a href="{{ route('customers.export-xlsx', ['customer_id' => $filterCustomerId ?: null]) }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
                 Export Excel
             </a>
@@ -17,11 +19,16 @@
                 Print Udhar Ledger
             </a>
         </div>
+        @else
+            <a href="{{ route('customers.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm print:hidden">← Back to Customers</a>
+        @endif
     </div>
 
     {{-- One-Time Customer Entry & Receive Payment --}}
+    @if (in_array(($simpleMode ?? 'index'), ['create', 'pay']))
     <div class="grid lg:grid-cols-2 gap-5 print:hidden">
-        <div id="add-customer" class="bg-white rounded-2xl border-2 border-emerald-200 card-shadow p-5 scroll-mt-24">
+        @if (($simpleMode ?? 'index') === 'create')
+        <div id="add-customer" class="bg-white rounded-2xl border-2 border-emerald-200 card-shadow p-5 scroll-mt-24 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-1">+ Add Customer Manually</h3>
             <p class="text-[11px] text-slate-500 mb-3">Walk-in ke ilawa regular/udhar customer yahan register karen — phir woh sale screen ke customer dropdown mein foran nazar ayega.</p>
             <form method="POST" action="{{ route('customers.store') }}" class="grid grid-cols-2 gap-3 text-xs">
@@ -43,8 +50,10 @@
                 <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Add Customer</button>
             </form>
         </div>
+        @endif
 
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+        @if (($simpleMode ?? 'index') === 'pay')
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Receive Udhar Payment</h3>
             <form method="POST" action="{{ route('customers.pay') }}" class="space-y-3 text-xs">
                 @csrf
@@ -67,9 +76,12 @@
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold">Record Payment</button>
             </form>
         </div>
+        @endif
     </div>
+    @endif
 
     {{-- Registered Customers & Balances (Paginated) --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 class="text-base font-extrabold text-navy-800">Registered Customers &amp; Outstanding Udhar</h3>
@@ -138,8 +150,10 @@
         </table>
         <div class="mt-4 print:hidden">{{ $customers->links() }}</div>
     </div>
+    @endif
 
     {{-- Udhar Fuel Sales History (Paginated) --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Udhar (Credit) Sales History</h3>
         <table class="w-full text-left text-xs">
@@ -171,8 +185,10 @@
         </table>
         <div class="mt-4 print:hidden">{{ $creditSales->links() }}</div>
     </div>
+    @endif
 
     {{-- Customer Payments History (Paginated) --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Customer Payments Received</h3>
         <table class="w-full text-left text-xs">
@@ -199,7 +215,9 @@
         </table>
         <div class="mt-4 print:hidden">{{ $payments->links() }}</div>
     </div>
+    @endif
 
+    @if (($simpleMode ?? 'index') === 'index')
     <script>
         function filterCustomerTable(query) {
             const q = query.toLowerCase();
@@ -208,4 +226,5 @@
             });
         }
     </script>
+    @endif
 @endsection

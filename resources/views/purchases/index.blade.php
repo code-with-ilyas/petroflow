@@ -3,14 +3,28 @@
 @section('title', 'Purchases & Suppliers — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">Purchases &amp; Supplier Ledgers</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Record fuel purchases (auto-updates tank stock), register suppliers, and track payable balances.</p>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h2 class="text-2xl font-extrabold text-navy-800">Purchases &amp; Supplier Ledgers</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Record fuel purchases (auto-updates tank stock), register suppliers, and track payable balances.</p>
+        </div>
+        @if (($simpleMode ?? 'index') === 'index')
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('purchases.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Purchase</a>
+                <a href="{{ route('purchases.suppliers.create') }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">+ Add Supplier</a>
+                <a href="{{ route('purchases.pay.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">Pay Supplier</a>
+                <a href="{{ route('purchases.returns.create') }}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm">Purchase Return</a>
+            </div>
+        @else
+            <a href="{{ route('purchases.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">← Back to Purchases</a>
+        @endif
     </div>
 
+    @if (in_array(($simpleMode ?? 'index'), ['create', 'pay', 'supplier']))
     <div class="grid lg:grid-cols-2 gap-5">
         {{-- Record Purchase --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+        @if (($simpleMode ?? 'index') === 'create')
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Fuel / Product Purchase</h3>
             <form method="POST" action="{{ route('purchases.store') }}" class="space-y-3 text-xs">
                 @csrf
@@ -35,9 +49,12 @@
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Record Purchase</button>
             </form>
         </div>
+        @endif
 
         {{-- Pay Supplier & Register Supplier --}}
-        <div class="space-y-5">
+        @if (in_array(($simpleMode ?? 'index'), ['pay', 'supplier']))
+        <div class="space-y-5 lg:col-span-2">
+            @if (($simpleMode ?? 'index') === 'pay')
             <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
                 <h3 class="text-base font-extrabold text-navy-800 mb-3">Pay Supplier</h3>
                 <form method="POST" action="{{ route('purchases.pay') }}" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -56,7 +73,9 @@
                     <button type="submit" class="px-3 py-2 rounded-xl bg-navy-800 text-white font-bold">Pay</button>
                 </form>
             </div>
+            @endif
 
+            @if (($simpleMode ?? 'index') === 'supplier')
             <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
                 <h3 class="text-base font-extrabold text-navy-800 mb-3">Register New Supplier</h3>
                 <form method="POST" action="{{ route('purchases.suppliers.store') }}" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -71,10 +90,14 @@
                     <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-500 text-white font-bold">+ Add</button>
                 </form>
             </div>
+            @endif
         </div>
+        @endif
     </div>
+    @endif
 
     {{-- Purchases Table --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Purchases</h3>
         <table class="w-full text-left text-xs sm:text-sm">
@@ -105,9 +128,12 @@
         </table>
         <div class="mt-4">{{ $purchases->links() }}</div>
     </div>
+    @endif
 {{-- Phase 4 (4.1): Purchase Returns --}}
+    @if (in_array(($simpleMode ?? 'index'), ['index', 'return']))
     <div class="grid lg:grid-cols-2 gap-5">
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+        @if (($simpleMode ?? 'index') === 'return')
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Purchase Return</h3>
             <form method="POST" action="{{ route('purchases.returns.store') }}" class="space-y-3 text-xs">
                 @csrf
@@ -127,8 +153,10 @@
             </form>
             <p class="text-[11px] text-slate-400 mt-2">Stock, supplier balance and accounting update automatically. Return cannot exceed the purchased quantity or current stock.</p>
         </div>
+        @endif
 
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        @if (($simpleMode ?? 'index') === 'index')
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto lg:col-span-2">
             <div class="flex items-center justify-between gap-3 mb-3">
                 <h3 class="text-base font-extrabold text-navy-800">Recent Purchase Returns</h3>
                 <input type="text" id="returnSearch" placeholder="Search returns..."
@@ -164,7 +192,10 @@
             </table>
         <div class="mt-4">{{ $returns->links() }}</div>
         </div>
+        @endif
     </div>
+    @endif
+    @if (($simpleMode ?? 'index') === 'index')
     <script>
         document.getElementById('returnSearch')?.addEventListener('input', function () {
             const term = this.value.toLowerCase();
@@ -173,4 +204,5 @@
             });
         });
     </script>
+    @endif
 @endsection

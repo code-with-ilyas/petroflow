@@ -30,7 +30,7 @@ class DispenserController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index', $editRecord = null): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -72,6 +72,8 @@ class DispenserController extends Controller
             ->get();
 
         return view('dispensers.index', [
+            'simpleMode' => $simpleMode,
+            'editRecord' => $editRecord,
             'dispensers' => $dispensers,
             'allDispensers' => $allDispensers,
             'nozzles' => $nozzles,
@@ -79,6 +81,30 @@ class DispenserController extends Controller
             'tanks' => $tanks,
             'stations' => $scope['stations'],
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'create');
+    }
+
+    public function edit(Request $request, Dispenser $dispenser): View
+    {
+        $this->authorizeDispenser($request, $dispenser);
+
+        return $this->index($request, 'edit-dispenser', $dispenser);
+    }
+
+    public function createNozzle(Request $request): View
+    {
+        return $this->index($request, 'nozzle-create');
+    }
+
+    public function editNozzle(Request $request, Nozzle $nozzle): View
+    {
+        $this->authorizeNozzle($request, $nozzle);
+
+        return $this->index($request, 'edit-nozzle', $nozzle);
     }
 
     // Dispensers -----------------------------------------------------
@@ -104,7 +130,7 @@ class DispenserController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('status', 'Dispenser added successfully.');
+        return redirect()->route('dispensers.index')->with('status', 'Dispenser added successfully.');
     }
 
     public function updateDispenser(Request $request, Dispenser $dispenser): RedirectResponse
@@ -123,7 +149,7 @@ class DispenserController extends Controller
 
         $dispenser->update($validated);
 
-        return back()->with('status', "Dispenser {$dispenser->name} updated.");
+        return redirect()->route('dispensers.index')->with('status', "Dispenser {$dispenser->name} updated.");
     }
 
     public function toggleDispenser(Request $request, Dispenser $dispenser): RedirectResponse
@@ -185,7 +211,7 @@ class DispenserController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('status', 'Nozzle added successfully.');
+        return redirect()->route('dispensers.index')->with('status', 'Nozzle added successfully.');
     }
 
     public function updateNozzle(Request $request, Nozzle $nozzle): RedirectResponse
@@ -207,7 +233,7 @@ class DispenserController extends Controller
             'current_reading' => $validated['current_reading'] ?? $nozzle->current_reading,
         ]);
 
-        return back()->with('status', "Nozzle {$nozzle->name} updated.");
+        return redirect()->route('dispensers.index')->with('status', "Nozzle {$nozzle->name} updated.");
     }
 
     public function toggleNozzle(Request $request, Nozzle $nozzle): RedirectResponse

@@ -372,13 +372,26 @@ class DailySaleController extends Controller
         return ['Cash', 'PSO Card', 'Online Deposit', 'Telenor Receiving', 'Expenses', 'Baqaya (Udhar)', 'Supplier Payment', 'Customer Payment', 'Other'];
     }
 
-    public function entryNames(Request $request): View
+    public function entryNames(Request $request, string $simpleMode = 'index', ?CashBookEntryName $record = null): View
     {
         $station = $this->station($request);
         $names = CashBookEntryName::where('tenant_id', $request->user()->tenant_id)
             ->where('station_id', $station->id)->orderBy('name')->paginate(100)->withQueryString();
 
-        return view('daily.entry-names', ['station' => $station, 'names' => $names, 'types' => $this->entryNameTypes()]);
+        return view('daily.entry-names', ['station' => $station, 'names' => $names, 'types' => $this->entryNameTypes(), 'simpleMode' => $simpleMode, 'record' => $record]);
+    }
+
+    public function createEntryName(Request $request): View
+    {
+        return $this->entryNames($request, 'create');
+    }
+
+    public function editEntryName(Request $request, CashBookEntryName $entryName): View
+    {
+        abort_unless($entryName->tenant_id === $request->user()->tenant_id, 404);
+        $this->authorizeStationId($request, $entryName->station_id);
+
+        return $this->entryNames($request, 'edit', $entryName);
     }
 
     public function storeEntryName(Request $request): RedirectResponse
@@ -402,9 +415,9 @@ class DailySaleController extends Controller
         $this->authorizeStationId($request, $entryName->station_id);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'], 'entry_type' => ['nullable', 'string', 'max:50'],
-            'description' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:255'], 'is_active' => ['nullable', 'boolean'],
         ]);
-        $entryName->update(['name' => trim($validated['name']), 'entry_type' => $validated['entry_type'] ?? 'Cash', 'description' => $validated['description'] ?? null]);
+        $entryName->update(['name' => trim($validated['name']), 'entry_type' => $validated['entry_type'] ?? 'Cash', 'description' => $validated['description'] ?? null, 'is_active' => $request->boolean('is_active', $entryName->is_active)]);
 
         return redirect()->route('cash-book-entry-names.index')->with('status', 'Entry name update ho gaya.');
     }

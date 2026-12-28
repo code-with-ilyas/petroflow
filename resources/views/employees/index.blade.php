@@ -8,13 +8,24 @@
             <h2 class="text-2xl font-extrabold text-navy-800">Employees, Roles &amp; Station Assignments</h2>
             <p class="text-xs sm:text-sm text-slate-500">Create custom roles, assign exact module permissions, and bind employees to authorized stations.</p>
         </div>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold self-start sm:self-auto">
-            <x-icon name="shield" class="w-4 h-4" />
-            Business Owner has full access
-        </span>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+            @if (($simpleMode ?? 'index') !== 'index')
+                <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">&larr; Back</a>
+            @else
+                @can('employees.manage')
+                    <a href="{{ route('employees.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">+ Add Employee</a>
+                    <a href="{{ route('employees.roles.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs font-bold">+ Create New Role</a>
+                @endcan
+            @endif
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                <x-icon name="shield" class="w-4 h-4" />
+                Business Owner has full access
+            </span>
+        </div>
     </div>
 
     {{-- Register Employee --}}
+    @if (($simpleMode ?? 'index') === 'create')
     @can('employees.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Register Employee</h3>
@@ -22,11 +33,11 @@
                 @csrf
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 mb-1">Full Name</label>
-                    <input type="text" name="name" required placeholder="Full Name" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    <input type="text" name="name" value="{{ old('name') }}" required placeholder="Full Name" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 mb-1">Email Address</label>
-                    <input type="email" name="email" required placeholder="Email Address" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    <input type="email" name="email" value="{{ old('email') }}" required placeholder="Email Address" class="w-full px-3 py-2 rounded-xl border border-slate-300">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 mb-1">Password</label>
@@ -36,7 +47,7 @@
                     <label class="block text-[11px] font-bold text-slate-500 mb-1">Role (Permission Profile)</label>
                     <select name="role" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         @foreach ($assignableRoles as $roleName)
-                            <option value="{{ $roleName }}">{{ $roleName }}</option>
+                            <option value="{{ $roleName }}" @selected(old('role') === $roleName)>{{ $roleName }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -56,7 +67,9 @@
             </form>
         </div>
     @endcan
+    @endif
 
+    @if (($simpleMode ?? 'index') === 'index')
     {{-- Roles & Permissions Management --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -65,9 +78,9 @@
                 <p class="text-xs text-slate-500">Employees only get the permissions checked for their role — never full owner access unless granted.</p>
             </div>
             @can('employees.manage')
-                <button type="button" onclick="openCreateRoleModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs font-bold self-start sm:self-auto">
+                <a href="{{ route('employees.roles.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs font-bold self-start sm:self-auto">
                     + Create New Role
-                </button>
+                </a>
             @endcan
         </div>
 
@@ -104,11 +117,10 @@
 
                     @can('employees.manage')
                         <div class="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
-                            <button type="button"
-                                onclick='openEditRoleModal(@json($role->id), @json($role->name), @json($rolePerms))'
-                                class="flex-1 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-navy-800">
+                            <a href="{{ route('employees.roles.edit', $role) }}"
+                                class="flex-1 text-center px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-navy-800">
                                 Manage Permissions
-                            </button>
+                            </a>
                             @if (! $isBuiltIn)
                                 <form method="POST" action="{{ route('employees.roles.destroy', $role) }}" onsubmit="return confirm('Delete custom role {{ $role->name }}?')">
                                     @csrf
@@ -168,11 +180,9 @@
                             @if ($emp->id !== auth()->id())
                                 <div class="action-row">
                                     @if (! $isProtectedUser)
-                                        <button type="button"
-                                            onclick='openEditEmployeeModal(@json($emp->id), @json($emp->name), @json($empRole), @json($empStationIds))'
-                                            class="btn-action btn-edit">
+                                        <a href="{{ route('employees.edit', $emp) }}" class="btn-action btn-edit">
                                             Edit Role / Stations
-                                        </button>
+                                        </a>
                                     @endif
                                     <form method="POST" action="{{ route('employees.toggle', $emp) }}">
                                         @csrf
@@ -189,24 +199,70 @@
         <div class="mt-4">{{ $employees->links() }}</div>
     </div>
 
-    {{-- Create / Edit Role Permissions Modal --}}
-    <div id="rolePermissionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-900/60 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                    <h3 id="roleModalTitle" class="text-base font-extrabold text-navy-800">Create New Role</h3>
-                    <p id="roleModalSubtitle" class="text-xs text-slate-500">Select only the permissions this role should have.</p>
-                </div>
-                <button type="button" onclick="closeRoleModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">✕</button>
-            </div>
+    @endif
 
-            <form id="roleModalForm" method="POST" action="{{ route('employees.roles.store') }}" class="flex-1 overflow-y-auto p-5 space-y-4">
+    {{-- Edit Employee (separate page; modal form fields) --}}
+    @if (($simpleMode ?? 'index') === 'edit' && $editRecord)
+        @php
+            $editRole = old('role', $editRecord->getRoleNames()->first());
+            $editStationIds = array_map('intval', old('station_ids', $editRecord->stations->pluck('id')->all()));
+        @endphp
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 max-w-2xl">
+            <h3 class="text-base font-extrabold text-navy-800 mb-1">Update: {{ $editRecord->name }}</h3>
+            <p class="text-xs text-slate-500 mb-4">Update Employee Assignment — role aur authorized station(s) change karen.</p>
+            <form method="POST" action="{{ route('employees.update', $editRecord) }}" class="space-y-3 text-xs">
                 @csrf
-                <div id="roleNameWrapper">
-                    <label class="block text-xs font-bold text-navy-800 mb-1">Role Name</label>
-                    <input id="roleNameInput" type="text" name="name" required placeholder="e.g. Shift Supervisor, Night Cashier, Fuel Attendant" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Full Name</label>
+                        <input type="text" value="{{ $editRecord->name }}" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Email Address</label>
+                        <input type="email" value="{{ $editRecord->email }}" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500">
+                    </div>
                 </div>
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Assigned Role</label>
+                    <select name="role" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        @foreach ($assignableRoles as $roleName)
+                            <option value="{{ $roleName }}" @selected($editRole === $roleName)>{{ $roleName }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Authorized Station(s)</label>
+                    <select name="station_ids[]" multiple required class="w-full px-3 py-2 rounded-xl border border-slate-300 min-h-[100px]">
+                        @foreach ($stations as $st)
+                            <option value="{{ $st->id }}" @selected(in_array((int) $st->id, $editStationIds, true))>{{ $st->name }} ({{ $st->code }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Cancel</a>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 font-bold text-white">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    @endif
 
+    {{-- Create Role / Edit Role Permissions (separate page; modal form fields) --}}
+    @if (in_array($simpleMode ?? 'index', ['role-create', 'role-edit'], true))
+        @php
+            $isRoleEdit = ($simpleMode ?? 'index') === 'role-edit' && $editRecord;
+            $selectedPerms = old('permissions', $isRoleEdit ? $editRecord->permissions->pluck('name')->all() : []);
+        @endphp
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+            <h3 class="text-base font-extrabold text-navy-800">{{ $isRoleEdit ? 'Permissions: ' . $editRecord->name : 'Create New Role' }}</h3>
+            <p class="text-xs text-slate-500 mb-4">{{ $isRoleEdit ? 'Check or uncheck permissions for this role. Changes apply immediately.' : 'Define a new role and pick only the permissions it needs.' }}</p>
+            <form method="POST" action="{{ $isRoleEdit ? route('employees.roles.permissions', $editRecord) : route('employees.roles.store') }}" class="space-y-4">
+                @csrf
+                @if (! $isRoleEdit)
+                    <div>
+                        <label class="block text-xs font-bold text-navy-800 mb-1">Role Name</label>
+                        <input type="text" name="name" value="{{ old('name') }}" required placeholder="e.g. Shift Supervisor, Night Cashier, Fuel Attendant" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                @endif
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-navy-800">Module Permissions</span>
                     <div class="flex items-center gap-2">
@@ -214,7 +270,6 @@
                         <button type="button" onclick="toggleAllRolePerms(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">Clear All</button>
                     </div>
                 </div>
-
                 <div class="grid sm:grid-cols-2 gap-3">
                     @foreach ($permissionGroups as $groupName => $perms)
                         <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/70">
@@ -222,7 +277,7 @@
                             <div class="space-y-1.5">
                                 @foreach ($perms as $permKey => $permLabel)
                                     <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
-                                        <input type="checkbox" name="permissions[]" value="{{ $permKey }}" class="role-perm-checkbox mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                        <input type="checkbox" name="permissions[]" value="{{ $permKey }}" @checked(in_array($permKey, $selectedPerms, true)) class="role-perm-checkbox mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                                         <span>
                                             <span class="font-semibold">{{ $permLabel }}</span>
                                             <span class="block text-[10px] text-slate-400">{{ $permKey }}</span>
@@ -233,110 +288,16 @@
                         </div>
                     @endforeach
                 </div>
-
                 <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeRoleModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Cancel</button>
-                    <button id="roleModalSubmitBtn" type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white">Save Role &amp; Permissions</button>
+                    <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Cancel</a>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white">{{ $isRoleEdit ? 'Update Permissions' : 'Create Role' }}</button>
                 </div>
             </form>
         </div>
-    </div>
-
-    {{-- Edit Employee Role & Station Modal --}}
-    <div id="editEmployeeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-900/60 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <h3 id="empModalTitle" class="text-base font-extrabold text-navy-800">Update Employee Assignment</h3>
-                <button type="button" onclick="closeEditEmployeeModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">✕</button>
-            </div>
-            <form id="editEmployeeForm" method="POST" action="" class="p-5 space-y-3 text-xs">
-                @csrf
-                <div>
-                    <label class="block font-bold text-slate-600 mb-1">Assigned Role</label>
-                    <select id="empModalRole" name="role" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                        @foreach ($assignableRoles as $roleName)
-                            <option value="{{ $roleName }}">{{ $roleName }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-600 mb-1">Authorized Station(s)</label>
-                    <select id="empModalStations" name="station_ids[]" multiple required class="w-full px-3 py-2 rounded-xl border border-slate-300 min-h-[100px]">
-                        @foreach ($stations as $st)
-                            <option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="pt-2 flex justify-end gap-2">
-                    <button type="button" onclick="closeEditEmployeeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 font-bold text-white">Save Changes</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <script>
-        const roleStoreUrl = @json(route('employees.roles.store'));
-        const rolePermsUrlTemplate = @json(route('employees.roles.permissions', ['role' => '__ROLE__']));
-        const employeeUpdateUrlTemplate = @json(route('employees.update', ['employee' => '__EMP__']));
-
-        function openCreateRoleModal() {
-            document.getElementById('roleModalTitle').textContent = 'Create New Role';
-            document.getElementById('roleModalSubtitle').textContent = 'Define a new role and pick only the permissions it needs.';
-            document.getElementById('roleModalForm').action = roleStoreUrl;
-            document.getElementById('roleNameWrapper').classList.remove('hidden');
-            const nameInput = document.getElementById('roleNameInput');
-            nameInput.disabled = false;
-            nameInput.required = true;
-            nameInput.value = '';
-            toggleAllRolePerms(false);
-            document.getElementById('roleModalSubmitBtn').textContent = 'Create Role';
-            document.getElementById('rolePermissionModal').classList.remove('hidden');
-        }
-
-        function openEditRoleModal(roleId, roleName, activePermissions) {
-            document.getElementById('roleModalTitle').textContent = 'Permissions: ' + roleName;
-            document.getElementById('roleModalSubtitle').textContent = 'Check or uncheck permissions for this role. Changes apply immediately.';
-            document.getElementById('roleModalForm').action = rolePermsUrlTemplate.replace('__ROLE__', roleId);
-            document.getElementById('roleNameWrapper').classList.add('hidden');
-            const nameInput = document.getElementById('roleNameInput');
-            nameInput.disabled = true;
-            nameInput.required = false;
-
-            const activeSet = new Set(activePermissions || []);
-            document.querySelectorAll('.role-perm-checkbox').forEach(cb => {
-                cb.checked = activeSet.has(cb.value);
-            });
-
-            document.getElementById('roleModalSubmitBtn').textContent = 'Update Permissions';
-            document.getElementById('rolePermissionModal').classList.remove('hidden');
-        }
-
-        function closeRoleModal() {
-            document.getElementById('rolePermissionModal').classList.add('hidden');
-        }
-
-        function toggleAllRolePerms(checked) {
-            document.querySelectorAll('.role-perm-checkbox').forEach(cb => {
-                cb.checked = checked;
-            });
-        }
-
-        function openEditEmployeeModal(empId, empName, currentRole, stationIds) {
-            document.getElementById('empModalTitle').textContent = 'Update: ' + empName;
-            document.getElementById('editEmployeeForm').action = employeeUpdateUrlTemplate.replace('__EMP__', empId);
-            document.getElementById('empModalRole').value = currentRole;
-
-            const stationSet = new Set((stationIds || []).map(Number));
-            Array.from(document.getElementById('empModalStations').options).forEach(opt => {
-                opt.selected = stationSet.has(Number(opt.value));
-            });
-
-            document.getElementById('editEmployeeModal').classList.remove('hidden');
-        }
-
-        function closeEditEmployeeModal() {
-            document.getElementById('editEmployeeModal').classList.add('hidden');
-        }
-    </script>
+        <script>
+            function toggleAllRolePerms(checked) {
+                document.querySelectorAll('.role-perm-checkbox').forEach(cb => { cb.checked = checked; });
+            }
+        </script>
+    @endif
 @endsection

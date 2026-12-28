@@ -25,7 +25,7 @@ class ShiftClosingController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index', $editRecord = null): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -47,6 +47,8 @@ class ShiftClosingController extends Controller
             'closings' => $closings,
             'stations' => $scope['stations'],
             'dailyEntries' => $this->dailyEntries($tenantId, $scope['stationIds'], $scope['stations']),
+            'simpleMode' => $simpleMode,
+            'editRecord' => $editRecord,
         ]);
     }
 
@@ -114,6 +116,16 @@ class ShiftClosingController extends Controller
         })->sortByDesc('date')->values()->take(31);
     }
 
+    public function createShift(Request $request): View
+    {
+        return $this->index($request, 'shift-open');
+    }
+
+    public function createClosing(Request $request): View
+    {
+        return $this->index($request, 'closing-create');
+    }
+
     public function openShift(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -134,7 +146,7 @@ class ShiftClosingController extends Controller
             'opened_at' => now(),
         ]);
 
-        return back()->with('status', 'Shift opened.');
+        return redirect()->route('closings.index')->with('status', 'Shift opened.');
     }
 
     public function closeShift(Request $request, Shift $shift): RedirectResponse
@@ -249,7 +261,7 @@ class ShiftClosingController extends Controller
             ]);
         });
 
-        return back()->with('status', 'Daily closing generated and pending approval.');
+        return redirect()->route('closings.index')->with('status', 'Daily closing generated and pending approval.');
     }
 
     public function approveClosing(Request $request, DailyClosing $closing): RedirectResponse
