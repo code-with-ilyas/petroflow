@@ -3,10 +3,22 @@
 @section('title', 'Shifts & Daily Closing — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">Employee Shifts &amp; Daily Closing</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Manage shift handovers, expected vs. actual cash reconciliation, and manager approvals.</p>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+            <h2 class="text-2xl font-extrabold text-navy-800">Employee Shifts &amp; Daily Closing</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Manage shift handovers, expected vs. actual cash reconciliation, and manager approvals.</p>
+        </div>
+        @if (($simpleMode ?? 'index') !== 'index')
+            <a href="{{ route('closings.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">&larr; Back</a>
+        @else
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+                <a href="{{ route('closings.shifts.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">+ Open Shift</a>
+                <a href="{{ route('closings.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">+ Generate Daily Closing</a>
+            </div>
+        @endif
     </div>
+
+    @if (($simpleMode ?? 'index') === 'index')
 
     {{-- Daily Entries: nozzle + cash sale + cash book ka din ka total khud ata hai --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
@@ -46,7 +58,9 @@
         </table>
     </div>
 
-    <div class="grid lg:grid-cols-2 gap-5">
+    @endif
+
+    @if (($simpleMode ?? 'index') === 'shift-open')
         {{-- Open Shift --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Open Employee Shift</h3>
@@ -62,11 +76,13 @@
                     <option value="Evening">Evening</option>
                     <option value="Night">Night</option>
                 </select>
-                <input type="number" step="0.01" name="opening_cash" required placeholder="Opening Cash" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="number" step="0.01" name="opening_cash" value="{{ old('opening_cash') }}" required placeholder="Opening Cash" class="px-3 py-2 rounded-xl border border-slate-300">
                 <button type="submit" class="col-span-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold">Open Shift</button>
             </form>
         </div>
+    @endif
 
+    @if (($simpleMode ?? 'index') === 'closing-create')
         {{-- Daily Closing Reconciliation --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Generate Daily Closing</h3>
@@ -77,14 +93,15 @@
                         <option value="{{ $st->id }}">{{ $st->name }}</option>
                     @endforeach
                 </select>
-                <input type="date" name="closing_date" value="{{ date('Y-m-d') }}" required class="px-3 py-2 rounded-xl border border-slate-300">
-                <input type="number" step="0.01" name="opening_cash" required placeholder="Opening Cash" class="px-3 py-2 rounded-xl border border-slate-300">
-                <input type="number" step="0.01" name="actual_cash" required placeholder="Actual Cash Counted" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="date" name="closing_date" value="{{ old('closing_date', date('Y-m-d')) }}" required class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="number" step="0.01" name="opening_cash" value="{{ old('opening_cash') }}" required placeholder="Opening Cash" class="px-3 py-2 rounded-xl border border-slate-300">
+                <input type="number" step="0.01" name="actual_cash" value="{{ old('actual_cash') }}" required placeholder="Actual Cash Counted" class="px-3 py-2 rounded-xl border border-slate-300">
                 <button type="submit" class="col-span-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">Calculate &amp; Submit Closing</button>
             </form>
         </div>
-    </div>
+    @endif
 
+    @if (($simpleMode ?? 'index') === 'index')
     {{-- Daily Closings Table --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Daily Closing Reports</h3>
@@ -135,4 +152,5 @@
         </table>
         <div class="mt-4">{{ $closings->links() }}</div>
     </div>
+    @endif
 @endsection

@@ -31,7 +31,7 @@ class MeterReadingController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index', $editRecord = null): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -94,6 +94,8 @@ class MeterReadingController extends Controller
         $cngCompressors = $lastCngReadings->pluck('compressor_name')->unique()->values();
 
         return view('meters.index', [
+            'simpleMode' => $simpleMode,
+            'editRecord' => $editRecord,
             'dispensers' => $dispensers,
             'nozzles' => $nozzles,
             'readings' => $readings,
@@ -103,6 +105,16 @@ class MeterReadingController extends Controller
             'cngCompressors' => $cngCompressors,
             'stations' => $scope['stations'],
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'reading');
+    }
+
+    public function createCng(Request $request): View
+    {
+        return $this->index($request, 'cng');
     }
 
     /** Phase 1 (Daily Sale Flow): saaray active nozzle ek hi sheet par. */
@@ -605,7 +617,7 @@ class MeterReadingController extends Controller
             return back()->withInput()->with('limit_modal', $blockModal);
         }
 
-        return back()->with('status', 'Meter reading recorded and tank stock updated.');
+        return redirect()->route('meters.index')->with('status', 'Meter reading recorded and tank stock updated.');
     }
 
     public function storeCngReading(Request $request): RedirectResponse
@@ -777,6 +789,6 @@ class MeterReadingController extends Controller
             return back()->withInput()->with('limit_modal', $blockModal);
         }
 
-        return back()->with('status', 'CNG meter & compressor reading recorded.');
+        return redirect()->route('meters.index')->with('status', 'CNG meter & compressor reading recorded.');
     }
 }

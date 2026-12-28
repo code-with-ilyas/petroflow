@@ -8,12 +8,20 @@
             <h2 class="text-2xl font-extrabold text-navy-800">Driver Trips &amp; Fleet Fuel Sales</h2>
             <p class="text-xs sm:text-sm text-slate-500">Dispatch driver trips, issue fuel directly with automatic POS sale &amp; stock deduction, and print trip slips.</p>
         </div>
-        <a href="{{ route('drivers.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm self-start sm:self-auto">
-            Manage Saved Drivers →
-        </a>
+        @if (($simpleMode ?? 'index') === 'index')
+            <div class="flex flex-wrap gap-2 self-start sm:self-auto">
+                <a href="{{ route('trips.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Trip</a>
+                <a href="{{ route('drivers.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">
+                    Manage Saved Drivers →
+                </a>
+            </div>
+        @else
+            <a href="{{ route('trips.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">← Back to Trips</a>
+        @endif
     </div>
 
     {{-- KPI Strip --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-4">
             <div class="text-xs font-bold text-slate-400 uppercase">Total Trips</div>
@@ -32,8 +40,10 @@
             <div class="text-2xl font-extrabold text-navy-800 mt-1">Rs. {{ number_format($totalTripSales, 2) }}</div>
         </div>
     </div>
+    @endif
 
     {{-- Create Driver Trip + Auto Fuel Sale --}}
+    @if (($simpleMode ?? 'index') === 'create')
     @can('sales.create')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Dispatch New Driver Trip (Auto-Records Fuel Sale)</h3>
@@ -141,8 +151,10 @@
             </form>
         </div>
     @endcan
+    @endif
 
     {{-- Trips Table --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Driver Trips Ledger</h3>
         <table class="w-full text-left text-xs sm:text-sm">
@@ -217,7 +229,9 @@
         </table>
         <div class="mt-4">{{ $trips->links() }}</div>
     </div>
+    @endif
 
+    @if (($simpleMode ?? 'index') === 'create')
     <script>
         function fillTripDriver(sel) {
             const opt = sel.options[sel.selectedIndex];
@@ -254,4 +268,5 @@
             document.getElementById('tripTotalBadge').textContent = total > 0 ? '(Total: Rs. ' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')' : '';
         }
     </script>
+    @endif
 @endsection

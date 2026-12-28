@@ -8,12 +8,20 @@
             <h2 class="text-2xl font-extrabold text-navy-800">Drivers Management</h2>
             <p class="text-xs sm:text-sm text-slate-500">Save drivers once with phone, CNIC, license &amp; vehicle number for quick auto-fill on Driver Trips.</p>
         </div>
-        <a href="{{ route('trips.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm self-start sm:self-auto">
-            Go to Driver Trips →
-        </a>
+        @if (($simpleMode ?? 'index') === 'index')
+            <div class="flex flex-wrap gap-2 self-start sm:self-auto">
+                <a href="{{ route('drivers.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Driver</a>
+                <a href="{{ route('trips.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">
+                    Go to Driver Trips →
+                </a>
+            </div>
+        @else
+            <a href="{{ route('drivers.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">← Back to Drivers</a>
+        @endif
     </div>
 
     {{-- Register Driver --}}
+    @if (($simpleMode ?? 'index') === 'create')
     @can('sales.create')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Register Driver</h3>
@@ -63,8 +71,10 @@
             </form>
         </div>
     @endcan
+    @endif
 
     {{-- Drivers Table --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Saved Drivers Directory</h3>
         <table class="w-full text-left text-xs sm:text-sm">
@@ -131,4 +141,5 @@
         </table>
         <div class="mt-4">{{ $drivers->links() }}</div>
     </div>
+    @endif
 @endsection

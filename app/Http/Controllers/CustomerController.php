@@ -32,7 +32,7 @@ class CustomerController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index'): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -90,7 +90,18 @@ class CustomerController extends Controller
             'payments' => $payments,
             'stations' => $scope['stations'],
             'filterCustomerId' => $filterCustomerId,
+            'simpleMode' => $simpleMode,
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'create');
+    }
+
+    public function createCustomerPayment(Request $request): View
+    {
+        return $this->index($request, 'pay');
     }
 
     public function printLedger(Request $request): View
@@ -199,7 +210,7 @@ class CustomerController extends Controller
             return $customer;
         });
 
-        return back()->with('status', "Customer '{$customer->name}' added successfully.");
+        return redirect()->route('customers.index')->with('status', "Customer '{$customer->name}' added successfully.");
     }
 
     public function receivePayment(Request $request): RedirectResponse
@@ -264,7 +275,7 @@ class CustomerController extends Controller
             return back()->withInput()->with('limit_modal', $blockModal);
         }
 
-        return back()->with('status', 'Customer payment received and balance updated.');
+        return redirect()->route('customers.index')->with('status', 'Customer payment received and balance updated.');
     }
 
     public function sendUdharEmail(Request $request, Customer $customer): RedirectResponse

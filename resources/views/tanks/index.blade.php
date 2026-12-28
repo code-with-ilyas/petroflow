@@ -3,73 +3,50 @@
 @section('title', 'Fuel Tanks & Dip Readings — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div>
-        <h2 class="text-2xl font-extrabold text-navy-800">Fuel Tanks &amp; Physical Dip Stock</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Monitor tank capacities, minimum stock alerts, dip readings, and stock reconciliation.</p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h2 class="text-2xl font-extrabold text-navy-800">Fuel Tanks &amp; Physical Dip Stock</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Monitor tank capacities, minimum stock alerts, dip readings, and stock reconciliation.</p>
+        </div>
+        @if ($simpleMode !== 'index')
+            <a href="{{ route('tanks.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">← Back to Tanks</a>
+        @endif
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <h3 class="text-base font-extrabold text-navy-800">Station Tanks</h3>
-        <input type="search" id="tankSearch" placeholder="Search tank..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs w-56 bg-white">
-    </div>
+    @if ($simpleMode === 'create')
+        {{-- Add Fuel Tank --}}
+        @can('stock.manage')
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Fuel Tank</h3>
+            <form method="POST" action="{{ route('tanks.store') }}" class="space-y-3 text-xs">
+                @csrf
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
+                        @foreach ($stations as $st)
+                            <option value="{{ $st->id }}">{{ $st->name }}</option>
+                        @endforeach
+                    </select>
+                    <select name="product_id" required class="px-3 py-2 rounded-xl border border-slate-300">
+                        @foreach ($products as $p)
+                            <option value="{{ $p->id }}">{{ $p->name }} ({{ $p->station->code }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <input type="text" name="name" required placeholder="Tank Name (e.g. Tank 3 Petrol)" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <div class="grid sm:grid-cols-3 gap-2">
+                    <input type="number" step="0.01" name="capacity" required placeholder="Capacity (L)" class="px-3 py-2 rounded-xl border border-slate-300">
+                    <input type="number" step="0.01" name="current_stock" required placeholder="Opening (L)" class="px-3 py-2 rounded-xl border border-slate-300">
+                    <input type="number" step="0.01" name="minimum_stock_alert" required placeholder="Min Alert" class="px-3 py-2 rounded-xl border border-slate-300">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Add Fuel Tank</button>
+            </form>
+        </div>
+        @endcan
+    @endif
 
-    {{-- Tank Visual Cards --}}
-    <div id="tankCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        @foreach ($tanks as $tank)
-            @php $pct = $tank->fillPercentage(); @endphp
-            <div data-search-card class="bg-white rounded-2xl border {{ $tank->isLowStock() ? 'border-red-300' : 'border-slate-200/80' }} card-shadow p-5 space-y-3 {{ $tank->is_active ? '' : 'opacity-60' }}">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <div class="font-extrabold text-navy-800">{{ $tank->name }}</div>
-                        <div class="text-xs text-slate-500">{{ $tank->station->name }} • {{ $tank->product->name }}</div>
-                    </div>
-                    <span class="flex items-center gap-1.5">
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $tank->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-100 text-red-700' }}">
-                            {{ $tank->is_active ? 'Active' : 'Inactive' }}
-                        </span>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $tank->isLowStock() ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
-                            {{ $pct }}%
-                        </span>
-                    </span>
-                </div>
-                <div class="h-3 rounded-full bg-slate-100 overflow-hidden">
-                    <div class="h-full rounded-full {{ $tank->isLowStock() ? 'bg-red-500' : 'bg-emerald-500' }}" style="width: {{ $pct }}%"></div>
-                </div>
-                <div class="flex justify-between text-xs text-slate-600 font-semibold">
-                    <span>Stock: {{ number_format($tank->current_stock, 2) }} L</span>
-                    <span>Capacity: {{ number_format($tank->capacity, 2) }} L</span>
-                </div>
-                @can('stock.manage')
-                    <div class="action-row pt-1">
-                        <details>
-                            <summary class="btn-action btn-edit cursor-pointer list-none">Edit Tank</summary>
-                            <form method="POST" action="{{ route('tanks.update', $tank) }}" class="space-y-1.5 mt-2">
-                                @csrf
-                                <input type="text" name="name" value="{{ $tank->name }}" required class="w-full px-2 py-1 rounded-lg border border-slate-200" title="Tank Name">
-                                <div class="grid grid-cols-2 gap-1.5">
-                                    <input type="number" step="0.01" min="1" name="capacity" value="{{ $tank->capacity }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Capacity (L)" placeholder="Capacity (L)">
-                                    <input type="number" step="0.01" min="0" name="minimum_stock_alert" value="{{ $tank->minimum_stock_alert }}" required class="px-2 py-1 rounded-lg border border-slate-200" title="Minimum Stock Alert" placeholder="Min Alert">
-                                </div>
-                                <p class="text-[11px] text-slate-500">Capacity cannot be less than current stock ({{ number_format($tank->current_stock, 2) }} L).</p>
-                                <button type="submit" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white font-bold">Save Tank</button>
-                            </form>
-                        </details>
-                        <form method="POST" action="{{ route('tanks.toggle', $tank) }}">
-                            @csrf
-                            <button type="submit" class="btn-action {{ $tank->is_active ? 'btn-deactivate' : 'btn-reactivate' }}">
-                                {{ $tank->is_active ? 'Deactivate' : 'Reactivate' }}
-                            </button>
-                        </form>
-                    </div>
-                @endcan
-            </div>
-        @endforeach
-    </div>
-    <div class="mt-1">{{ $tanks->links() }}</div>
-
-    {{-- Record Dip Reading & Add Tank --}}
-    @can('stock.manage')
-    <div class="grid lg:grid-cols-2 gap-5">
+    @if ($simpleMode === 'dip')
+        {{-- Record Dip Reading --}}
+        @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Physical Dip Reading</h3>
             <form method="POST" action="{{ route('tanks.dip') }}" class="space-y-3 text-xs">
@@ -91,74 +68,122 @@
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold">Save Dip Reading</button>
             </form>
         </div>
+        @endcan
+    @endif
 
+    @if ($simpleMode === 'edit' && $editRecord)
+        {{-- Edit Fuel Tank --}}
+        @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
-            <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Fuel Tank</h3>
-            <form method="POST" action="{{ route('tanks.store') }}" class="space-y-3 text-xs">
+            <h3 class="text-base font-extrabold text-navy-800 mb-3">Edit Tank — {{ $editRecord->name }}</h3>
+            <form method="POST" action="{{ route('tanks.update', $editRecord) }}" class="space-y-3 text-xs">
                 @csrf
-                <div class="grid grid-cols-2 gap-3">
-                    <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
-                        @foreach ($stations as $st)
-                            <option value="{{ $st->id }}">{{ $st->name }}</option>
-                        @endforeach
-                    </select>
-                    <select name="product_id" required class="px-3 py-2 rounded-xl border border-slate-300">
-                        @foreach ($products as $p)
-                            <option value="{{ $p->id }}">{{ $p->name }} ({{ $p->station->code }})</option>
-                        @endforeach
-                    </select>
+                <input type="text" name="name" value="{{ $editRecord->name }}" required placeholder="Tank Name" class="w-full px-3 py-2 rounded-xl border border-slate-300" title="Tank Name">
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <input type="number" step="0.01" min="1" name="capacity" value="{{ $editRecord->capacity }}" required class="px-3 py-2 rounded-xl border border-slate-300" title="Capacity (L)" placeholder="Capacity (L)">
+                    <input type="number" step="0.01" min="0" name="minimum_stock_alert" value="{{ $editRecord->minimum_stock_alert }}" required class="px-3 py-2 rounded-xl border border-slate-300" title="Minimum Stock Alert" placeholder="Min Alert">
                 </div>
-                <input type="text" name="name" required placeholder="Tank Name (e.g. Tank 3 Petrol)" class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                <div class="grid grid-cols-3 gap-2">
-                    <input type="number" step="0.01" name="capacity" required placeholder="Capacity (L)" class="px-3 py-2 rounded-xl border border-slate-300">
-                    <input type="number" step="0.01" name="current_stock" required placeholder="Opening (L)" class="px-3 py-2 rounded-xl border border-slate-300">
-                    <input type="number" step="0.01" name="minimum_stock_alert" required placeholder="Min Alert" class="px-3 py-2 rounded-xl border border-slate-300">
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">+ Add Fuel Tank</button>
+                <p class="text-[11px] text-slate-500">Capacity cannot be less than current stock ({{ number_format($editRecord->current_stock, 2) }} L).</p>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">Save Tank</button>
             </form>
         </div>
-    </div>
-    @endcan
-
-    {{-- Dip History --}}
-    @if ($dipReadings->isNotEmpty())
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
-            <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Dip Readings &amp; Variances</h3>
-            <table class="w-full text-left text-xs">
-                <thead>
-                    <tr class="border-b border-slate-200 text-slate-500">
-                        <th class="pb-2 font-bold w-10">S.No</th>
-                        <th class="pb-2 font-bold">Tank</th>
-                        <th class="pb-2 font-bold">Book Stock</th>
-                        <th class="pb-2 font-bold">Measured</th>
-                        <th class="pb-2 font-bold">Variance</th>
-                        <th class="pb-2 font-bold">Recorded At</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @foreach ($dipReadings as $dip)
-                        <tr>
-                            <td class="py-2 text-slate-400 font-semibold">{{ $dipReadings->firstItem() + $loop->index }}</td>
-                            <td class="py-2 font-bold text-navy-800">{{ $dip->tank->name }}</td>
-                            <td class="py-2">{{ number_format($dip->book_stock, 2) }} L</td>
-                            <td class="py-2">{{ number_format($dip->measured_stock, 2) }} L</td>
-                            <td class="py-2 font-bold {{ $dip->variance < 0 ? 'text-red-600' : 'text-emerald-600' }}">
-                                {{ $dip->variance >= 0 ? '+' : '' }}{{ number_format($dip->variance, 2) }} L
-                            </td>
-                            <td class="py-2 text-slate-500">{{ $dip->reading_at->format('d M Y H:i') }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        <div class="mt-4">{{ $dipReadings->links() }}</div>
-        </div>
+        @endcan
     @endif
-    <script>
-        document.getElementById('tankSearch').addEventListener('input', function () {
-            var term = this.value.trim().toLowerCase();
-            document.querySelectorAll('#tankCards [data-search-card]').forEach(function (card) {
-                card.style.display = !term || card.textContent.toLowerCase().indexOf(term) !== -1 ? '' : 'none';
+
+    @if ($simpleMode === 'index')
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-base font-extrabold text-navy-800">Station Tanks</h3>
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="search" id="tankSearch" placeholder="Search tank..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs w-56 bg-white">
+                @can('stock.manage')
+                    <a href="{{ route('tanks.dip.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">Record Dip Reading</a>
+                    <a href="{{ route('tanks.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">+ Add Fuel Tank</a>
+                @endcan
+            </div>
+        </div>
+
+        {{-- Tank Visual Cards --}}
+        <div id="tankCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            @foreach ($tanks as $tank)
+                @php $pct = $tank->fillPercentage(); @endphp
+                <div data-search-card class="bg-white rounded-2xl border {{ $tank->isLowStock() ? 'border-red-300' : 'border-slate-200/80' }} card-shadow p-5 space-y-3 {{ $tank->is_active ? '' : 'opacity-60' }}">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <div class="font-extrabold text-navy-800">{{ $tank->name }}</div>
+                            <div class="text-xs text-slate-500">{{ $tank->station->name }} • {{ $tank->product->name }}</div>
+                        </div>
+                        <span class="flex items-center gap-1.5">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $tank->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-100 text-red-700' }}">
+                                {{ $tank->is_active ? 'Active' : 'Inactive' }}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $tank->isLowStock() ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                                {{ $pct }}%
+                            </span>
+                        </span>
+                    </div>
+                    <div class="h-3 rounded-full bg-slate-100 overflow-hidden">
+                        <div class="h-full rounded-full {{ $tank->isLowStock() ? 'bg-red-500' : 'bg-emerald-500' }}" style="width: {{ $pct }}%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-600 font-semibold">
+                        <span>Stock: {{ number_format($tank->current_stock, 2) }} L</span>
+                        <span>Capacity: {{ number_format($tank->capacity, 2) }} L</span>
+                    </div>
+                    @can('stock.manage')
+                        <div class="action-row pt-1">
+                            <a href="{{ route('tanks.edit', $tank) }}" class="btn-action btn-edit">Edit Tank</a>
+                            <form method="POST" action="{{ route('tanks.toggle', $tank) }}">
+                                @csrf
+                                <button type="submit" class="btn-action {{ $tank->is_active ? 'btn-deactivate' : 'btn-reactivate' }}">
+                                    {{ $tank->is_active ? 'Deactivate' : 'Reactivate' }}
+                                </button>
+                            </form>
+                        </div>
+                    @endcan
+                </div>
+            @endforeach
+        </div>
+        <div class="mt-1">{{ $tanks->links() }}</div>
+
+        {{-- Dip History --}}
+        @if ($dipReadings->isNotEmpty())
+            <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+                <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Dip Readings &amp; Variances</h3>
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-500">
+                            <th class="pb-2 font-bold w-10">S.No</th>
+                            <th class="pb-2 font-bold">Tank</th>
+                            <th class="pb-2 font-bold">Book Stock</th>
+                            <th class="pb-2 font-bold">Measured</th>
+                            <th class="pb-2 font-bold">Variance</th>
+                            <th class="pb-2 font-bold">Recorded At</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach ($dipReadings as $dip)
+                            <tr>
+                                <td class="py-2 text-slate-400 font-semibold">{{ $dipReadings->firstItem() + $loop->index }}</td>
+                                <td class="py-2 font-bold text-navy-800">{{ $dip->tank->name }}</td>
+                                <td class="py-2">{{ number_format($dip->book_stock, 2) }} L</td>
+                                <td class="py-2">{{ number_format($dip->measured_stock, 2) }} L</td>
+                                <td class="py-2 font-bold {{ $dip->variance < 0 ? 'text-red-600' : 'text-emerald-600' }}">
+                                    {{ $dip->variance >= 0 ? '+' : '' }}{{ number_format($dip->variance, 2) }} L
+                                </td>
+                                <td class="py-2 text-slate-500">{{ $dip->reading_at->format('d M Y H:i') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            <div class="mt-4">{{ $dipReadings->links() }}</div>
+            </div>
+        @endif
+        <script>
+            document.getElementById('tankSearch').addEventListener('input', function () {
+                var term = this.value.trim().toLowerCase();
+                document.querySelectorAll('#tankCards [data-search-card]').forEach(function (card) {
+                    card.style.display = !term || card.textContent.toLowerCase().indexOf(term) !== -1 ? '' : 'none';
+                });
             });
-        });
-    </script>
+        </script>
+    @endif
 @endsection

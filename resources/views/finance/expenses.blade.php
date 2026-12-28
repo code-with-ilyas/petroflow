@@ -12,14 +12,19 @@
             <span class="px-3.5 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold">
                 Total: Rs. {{ number_format($totalExpenses, 2) }}
             </span>
-            <button type="button" onclick="document.getElementById('expenseFormBox').classList.toggle('hidden')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">
-                + Record Expense
-            </button>
+            @if (($simpleMode ?? 'index') === 'index')
+                <a href="{{ route('expenses.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">
+                    + Record Expense
+                </a>
+            @else
+                <a href="{{ route('expenses.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm">← Back to Expenses</a>
+            @endif
         </div>
     </div>
 
-    {{-- Toggleable Record Expense Form --}}
-    <div id="expenseFormBox" class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+    {{-- Record Expense Form --}}
+    @if (($simpleMode ?? 'index') === 'expense')
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Station Expense</h3>
         <form method="POST" action="{{ route('finance.expenses.store') }}" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
             @csrf
@@ -42,8 +47,10 @@
             </div>
         </form>
     </div>
+    @endif
 
     {{-- Expenses Table with Category Filter --}}
+    @if (($simpleMode ?? 'index') === 'index')
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h3 class="text-base font-extrabold text-navy-800">Expenses History</h3>
@@ -87,4 +94,5 @@
         </table>
         <div class="mt-4">{{ $expenses->links() }}</div>
     </div>
+    @endif
 @endsection

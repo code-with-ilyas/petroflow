@@ -21,7 +21,7 @@ class DriverController extends Controller
         $this->authorizeStationId($request, $driver->station_id);
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index'): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -37,7 +37,13 @@ class DriverController extends Controller
             'drivers' => $drivers,
             'stations' => $scope['stations'],
             'activeStation' => $scope['activeStation'],
+            'simpleMode' => $simpleMode,
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'create');
     }
 
     public function store(Request $request): RedirectResponse
@@ -70,7 +76,7 @@ class DriverController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('status', "Driver '{$validated['name']}' saved successfully.");
+        return redirect()->route('drivers.index')->with('status', "Driver '{$validated['name']}' saved successfully.");
     }
 
     public function edit(Request $request, Driver $driver): View

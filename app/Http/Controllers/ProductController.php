@@ -24,7 +24,7 @@ class ProductController extends Controller
     ) {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index', $editRecord = null): View
     {
         $scope = $this->resolveStationScope($request);
 
@@ -42,10 +42,27 @@ class ProductController extends Controller
             ->paginate(100, ['*'], 'price_page')->withQueryString();
 
         return view('products.index', [
+            'simpleMode' => $simpleMode,
+            'editRecord' => $editRecord,
             'products' => $products,
             'stations' => $scope['stations'],
             'priceHistories' => $priceHistories,
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'create');
+    }
+
+    public function edit(Request $request, Product $product): View
+    {
+        if ((int) $product->tenant_id !== (int) $request->user()->tenant_id) {
+            abort(403);
+        }
+        $this->authorizeStationId($request, $product->station_id);
+
+        return $this->index($request, 'edit', $product);
     }
 
     public function store(Request $request): RedirectResponse
@@ -83,7 +100,7 @@ class ProductController extends Controller
             $this->ledger->recordInOut($product, null, 'opening', (float) $product->current_stock, true, (float) $product->purchase_price, Product::class, $product->id, $request->user()->id, 'Product opening stock');
         }
 
-        return back()->with('status', 'Product added successfully.');
+        return redirect()->route('products.index')->with('status', 'Product added successfully.');
     }
 
     public function updatePrice(Request $request, Product $product): RedirectResponse
@@ -191,7 +208,7 @@ class ProductController extends Controller
             }
         });
 
-        return back()->with('status', "Product {$validated['name']} updated.");
+        return redirect()->route('products.index')->with('status', "Product {$validated['name']} updated.");
     }
 
     private function storeProductImage($file, int $tenantId): string

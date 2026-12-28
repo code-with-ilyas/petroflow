@@ -18,13 +18,18 @@ use Illuminate\View\View;
 
 class TenantManagementController extends Controller
 {
-    public function index(): View
+    public function index(string $simpleMode = 'index', $editRecord = null): View
     {
         $tenants = Tenant::with(['latestSubscription', 'stations'])
             ->latest()
             ->paginate(100);
 
-        return view('admin.tenants.index', compact('tenants'));
+        return view('admin.tenants.index', compact('tenants', 'simpleMode', 'editRecord'));
+    }
+
+    public function create(): View
+    {
+        return $this->index('create');
     }
 
     public function store(Request $request): RedirectResponse
@@ -127,7 +132,7 @@ class TenantManagementController extends Controller
             ]);
         });
 
-        return back()->with('status', 'Client tenant, initial station, and owner account created successfully.');
+        return redirect()->route('admin.tenants.index')->with('status', 'Client tenant, initial station, and owner account created successfully.');
     }
 
     public function toggleStatus(Request $request, Tenant $tenant): RedirectResponse

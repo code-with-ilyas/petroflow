@@ -104,7 +104,7 @@ class EmployeeController extends Controller
         }
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index', $editRecord = null): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -128,7 +128,41 @@ class EmployeeController extends Controller
             'assignableRoles' => $roles->pluck('name')->all(),
             'builtInRoles' => self::BUILT_IN_STAFF_ROLES,
             'permissionGroups' => $this->permissionGroups(),
+            'simpleMode' => $simpleMode,
+            'editRecord' => $editRecord,
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->index($request, 'create');
+    }
+
+    public function edit(Request $request, User $employee): View
+    {
+        if ((int) $employee->tenant_id !== (int) $request->user()->tenant_id || $employee->hasAnyRole(self::PROTECTED_SYSTEM_ROLES)) {
+            abort(403);
+        }
+
+        $employee->load(['roles', 'stations']);
+
+        return $this->index($request, 'edit', $employee);
+    }
+
+    public function createRole(Request $request): View
+    {
+        return $this->index($request, 'role-create');
+    }
+
+    public function editRole(Request $request, Role $role): View
+    {
+        if (in_array($role->name, self::PROTECTED_SYSTEM_ROLES, true)) {
+            abort(403, 'System owner and super admin roles cannot be modified.');
+        }
+
+        $role->load('permissions');
+
+        return $this->index($request, 'role-edit', $role);
     }
 
     public function store(Request $request): RedirectResponse
@@ -181,7 +215,7 @@ class EmployeeController extends Controller
             $employee->stations()->sync($syncData);
         });
 
-        return back()->with('status', 'Employee account created and assigned to selected station(s).');
+        return redirect()->route('employees.index')->with('status', 'Employee account created and assigned to selected station(s).');
     }
 
     public function updateEmployee(Request $request, User $employee): RedirectResponse
@@ -217,7 +251,7 @@ class EmployeeController extends Controller
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return back()->with('status', "Updated role and station assignment for {$employee->name}.");
+        return redirect()->route('employees.index')->with('status', "Updated role and station assignment for {$employee->name}.");
     }
 
     public function toggleStatus(Request $request, User $employee): RedirectResponse
@@ -255,7 +289,7 @@ class EmployeeController extends Controller
         $role->syncPermissions($selectedPermissions);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return back()->with('status', "Custom role '{$roleName}' created with " . count($selectedPermissions) . ' permission(s).');
+        return redirect()->route('employees.index')->with('status', "Custom role '{$roleName}' created with " . count($selectedPermissions) . ' permission(s).');
     }
 
     public function updateRolePermissions(Request $request, Role $role): RedirectResponse
@@ -277,7 +311,7 @@ class EmployeeController extends Controller
         $role->syncPermissions($selectedPermissions);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return back()->with('status', "Permissions updated for '{$role->name}' (" . count($selectedPermissions) . ' active).');
+        return redirect()->route('employees.index')->with('status', "Permissions updated for '{$role->name}' (" . count($selectedPermissions) . ' active).');
     }
 
     public function destroyRole(Role $role): RedirectResponse

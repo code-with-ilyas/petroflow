@@ -27,7 +27,7 @@ class AccountingController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, string $simpleMode = 'index', $editRecord = null): View
     {
         $scope = $this->resolveStationScope($request);
         $tenantId = $request->user()->tenant_id;
@@ -105,7 +105,14 @@ class AccountingController extends Controller
             'assetTotal' => $assetTotal,
             'liabilityTotal' => $liabilityTotal,
             'equityTotal' => $equityTotal,
+            'simpleMode' => $simpleMode,
+            'editRecord' => $editRecord,
         ]);
+    }
+
+    public function createEntry(Request $request): View
+    {
+        return $this->index($request, 'journal-create');
     }
 
     public function storeEntry(Request $request): RedirectResponse
@@ -149,7 +156,7 @@ class AccountingController extends Controller
             return back()->withErrors(['amount' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Double-entry journal posted successfully.');
+        return redirect()->route('accounting.index')->with('status', 'Double-entry journal posted successfully.');
     }
 
     public function reverseEntry(Request $request, JournalEntry $entry): RedirectResponse
