@@ -101,7 +101,7 @@
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="text-xs font-semibold text-slate-500">Current Favicon:</span>
-                    <img src="{{ \App\Models\SiteSetting::faviconUrl($tenant->id) }}" alt="Favicon" class="w-8 h-8 rounded-lg border border-slate-200 object-cover bg-white">
+                    <img src="{{ \App\Models\SiteSetting::faviconUrl($tenant->id) }}" alt="Favicon" class="w-8 h-8 rounded-full border border-slate-200 object-cover bg-white">
                     <span class="text-[11px] text-slate-500">Appears in the browser tab on all your account pages.</span>
                 </div>
             </div>

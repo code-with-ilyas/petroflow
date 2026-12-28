@@ -92,13 +92,13 @@ class TenantSiteSettingsTest extends TestCase
 
         // Sidebar + browser tab branding resolve from the tenant settings.
         $this->assertSame('Ghaffar Fuels', SiteSetting::softwareName($tenantId));
-        $this->assertStringContainsString($settings['favicon_path'], SiteSetting::faviconUrl($tenantId));
+        $this->assertStringContainsString('favicon-circle', SiteSetting::faviconUrl($tenantId));
 
         $this->get(route('dashboard'))
             ->assertStatus(200)
             ->assertSee('Ghaffar')
             ->assertSee($settings['logo_path'], false)
-            ->assertSee($settings['favicon_path'], false);
+            ->assertSee('favicon-circle', false);
     }
 
     public function test_replacing_logo_removes_old_file_and_reset_restores_fallback(): void
@@ -203,7 +203,7 @@ class TenantSiteSettingsTest extends TestCase
 
         // Tenant has no own branding: platform default applies.
         $this->assertSame('Platform Default', SiteSetting::softwareName($owner->tenant_id));
-        $this->assertStringContainsString('uploads/platform-favicon.png', SiteSetting::faviconUrl($owner->tenant_id));
+        $this->assertStringContainsString('favicon-circle', SiteSetting::faviconUrl($owner->tenant_id));
 
         // Tenant sets its own name: it wins over the platform default.
         SiteSetting::setMany(['brand_name' => 'TenantOwn', 'brand_accent' => ''], $owner->tenant_id);

@@ -57,7 +57,7 @@ class BrandingSettingsTest extends TestCase
 
         // Software name + favicon helpers resolve from global settings.
         $this->assertSame('Ghaffar Fuels', SiteSetting::softwareName());
-        $this->assertStringContainsString($settings['favicon_path'], SiteSetting::faviconUrl());
+        $this->assertStringContainsString('favicon-circle', SiteSetting::faviconUrl());
     }
 
     public function test_replacing_logo_and_favicon_removes_old_files(): void
@@ -115,6 +115,6 @@ class BrandingSettingsTest extends TestCase
         $this->get(route('login'))
             ->assertStatus(200)
             ->assertSee('Ghaffar Fuels')
-            ->assertSee('uploads/test-favicon.png', false);
+            ->assertSee('favicon-circle', false);
     }
 }

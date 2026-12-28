@@ -17,6 +17,7 @@ use App\Http\Controllers\DispenserController;
 use App\Http\Controllers\DriverController;
 use App\Http\Controllers\DriverTripController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\FaviconController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\MeterReadingController;
 use App\Http\Controllers\ProductController;
@@ -38,6 +39,8 @@ use App\Models\Station;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/favicon-circle', FaviconController::class)->name('favicon.circle');
 
 Route::get('/', function (Request $request) {
     $clientSlug = $request->query('client');

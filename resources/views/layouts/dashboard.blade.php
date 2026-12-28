@@ -287,7 +287,7 @@
                 <div class="absolute -left-8 -bottom-10 w-24 h-24 rounded-full bg-emerald-500/10 blur-xl"></div>
                 <div class="relative">
                     @if ($sidebarImg)
-                        <img src="{{ asset($sidebarImg) }}" alt="Brand" class="w-10 h-10 rounded-xl object-cover mb-2.5 border border-white/20 shadow-md">
+                        <img src="{{ asset($sidebarImg) }}" alt="Brand" class="w-10 h-10 rounded-full object-cover mb-2.5 border border-white/20 shadow-md">
                     @endif
                     <div class="text-sm font-extrabold leading-snug text-white">{{ \App\Models\SiteSetting::footerTagline(auth()->user()->tenant_id) }}</div>
                     <div class="mt-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300/90">
@@ -472,7 +472,7 @@
             <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500">
                 <div class="flex items-center gap-3 min-w-0">
                     @if (! empty($dashSite['logo_path']))
-                        <img src="{{ asset($dashSite['logo_path']) }}" alt="Logo" class="w-8 h-8 rounded-lg object-cover border border-slate-200 shadow-sm shrink-0">
+                        <img src="{{ asset($dashSite['logo_path']) }}" alt="Logo" class="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-sm shrink-0">
                     @endif
                     <div class="min-w-0 text-center sm:text-left">
                         <div class="font-extrabold text-navy-800 truncate">{{ \App\Models\SiteSetting::softwareName(auth()->user()->tenant_id) }}</div>
