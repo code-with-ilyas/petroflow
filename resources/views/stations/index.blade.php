@@ -31,7 +31,23 @@
         </div>
     @endif
 
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Branches & Stations', 'subtitle' => 'Station code aur city', 'chips' => [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($stations as $st)
+                <x-mobile-card :title="$st->name" :subtitle="$st->city ?? '—'" :amount="$st->code" :pill="$st->is_active ? 'Active' : 'Inactive'" :pill-type="$st->is_active ? 'green' : 'red'" :status="$st->is_active ? 'active' : 'inactive'" :today="false">
+                    <form class="pf-act-form" method="POST" action="{{ route('stations.toggle', $st) }}">
+                        @csrf
+                        <button type="submit" class="pf-act {{ $st->is_active ? 'pf-act-orange' : 'pf-act-green' }}">{{ $st->is_active ? 'Deactivate' : 'Activate' }}</button>
+                    </form>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No stations yet.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $stations->links() }}</div>
+    </section>
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>
                 <tr class="border-b border-slate-200 text-slate-500 text-xs">

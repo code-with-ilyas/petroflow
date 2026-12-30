@@ -9,7 +9,7 @@
             <p class="text-xs sm:text-sm text-slate-500">Create Single Pump or Multiple Pump clients, set station limits, and manage subscriptions.</p>
         </div>
         @if (($simpleMode ?? 'index') !== 'index')
-            <a href="{{ route('admin.tenants.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">&larr; Back</a>
+            <a href="{{ route('admin.tenants.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">Back</a>
         @else
             <a href="{{ route('admin.tenants.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold self-start sm:self-auto">+ Create New Client</a>
         @endif
@@ -99,7 +99,61 @@
 
     @if (($simpleMode ?? 'index') === 'index')
     {{-- Client List --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Clients', 'subtitle' => 'Clients, station limits and subscriptions', 'chips' => [['all', 'All'], ['active', 'Active'], ['suspended', 'Suspended']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($tenants as $t)
+                <x-mobile-card :title="$t->name" :subtitle="$t->owner_name . ' • ' . $t->email . ' • ' . ($t->latestSubscription?->plan_name ?? 'No Subscription')" :amount="$t->stations->count() . ' Stations'" :pill="ucfirst($t->status)" :pill-type="$t->isActive() ? 'green' : 'red'" :status="$t->isActive() ? 'active' : 'suspended'" :today="false">
+                    <form method="POST" action="{{ route('admin.tenants.limit', $t) }}" class="pf-card-form">
+                        @csrf
+                        <select name="pump_mode">
+                            <option value="single" {{ $t->pump_mode === 'single' ? 'selected' : '' }}>Single</option>
+                            <option value="multiple" {{ $t->pump_mode === 'multiple' ? 'selected' : '' }}>Multiple</option>
+                        </select>
+                        <input type="number" name="station_limit" value="{{ $t->station_limit }}" placeholder="Station Limit">
+                        <span>Used: {{ $t->stations->count() }}</span>
+                        <button type="submit" class="pf-act pf-act-green">Save</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.tenants.types', $t) }}" class="pf-card-form">
+                        @csrf
+                        <span>Selected Types (only these show)</span>
+                        <label><input type="checkbox" name="has_petrol" value="1" @checked($t->hasFuelType('petrol'))> Petrol</label>
+                        <label><input type="checkbox" name="has_diesel" value="1" @checked($t->hasFuelType('diesel'))> Diesel</label>
+                        <label><input type="checkbox" name="has_hobc" value="1" @checked($t->hasFuelType('hobc'))> HOBC</label>
+                        <label><input type="checkbox" name="has_cng" value="1" @checked($t->hasFuelType('cng'))> CNG</label>
+                        <label><input type="checkbox" name="has_lubricants" value="1" @checked($t->hasFuelType('lubricants'))> Lubricants</label>
+                        <button type="submit" class="pf-act pf-act-green">Save Types</button>
+                    </form>
+                    @if ($t->canAddStation())
+                        <form method="POST" action="{{ route('admin.tenants.stations.store', $t) }}" class="pf-card-form">
+                            @csrf
+                            <input type="text" name="name" required placeholder="Branch Name">
+                            <input type="text" name="code" required placeholder="Code">
+                            <button type="submit" class="pf-act pf-act-blue">+ Station</button>
+                        </form>
+                    @endif
+                    <form method="POST" action="{{ route('admin.tenants.renew', $t) }}" class="pf-act-form">
+                        @csrf
+                        <input type="hidden" name="billing_type" value="lifetime">
+                        <button type="submit" class="pf-act pf-act-green">Set Lifetime</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.tenants.toggle', $t) }}" class="pf-act-form">
+                        @csrf
+                        <button type="submit" class="pf-act {{ $t->isActive() ? 'pf-act-orange' : 'pf-act-green' }}">{{ $t->isActive() ? 'Suspend' : 'Activate' }}</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.tenants.destroy', $t) }}" class="pf-act-form"
+                          onsubmit="return confirm({{ \Illuminate\Support\Js::from("Account '{$t->name}' delete kar dein? Ye account page se gayab ho jayega aur is ke users login nahi kar sakenge.") }})">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="pf-act pf-act-red">Delete Account</button>
+                    </form>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No clients yet.</div>
+            @endforelse
+        </div>
+    </section>
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto pf-desktop-only">
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>
                 <tr class="border-b border-slate-200 text-slate-500 text-xs">

@@ -13,17 +13,27 @@
                 <a href="{{ route('finance.accounts.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm">+ Add Account</a>
                 <a href="{{ route('finance.transfer.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">Transfer Funds</a>
                 <a href="{{ route('expenses.index') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">
-                    Go to Expenses →
+                    Go to Expenses
                 </a>
             </div>
         @else
-            <a href="{{ route('finance.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">← Back to Accounts</a>
+            <a href="{{ route('finance.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">Back to Accounts</a>
         @endif
     </div>
 
     {{-- Account Balances --}}
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Cash & Bank Accounts', 'subtitle' => 'Cash drawers and bank account balances', 'chips' => [['all', 'All'], ['cash', 'Cash'], ['bank', 'Bank']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($accounts as $acc)
+                <x-mobile-card :title="$acc->name" :subtitle="ucfirst($acc->type) . ' • ' . $acc->station->code" :amount="'Rs ' . number_format($acc->balance, 2)" :pill="ucfirst($acc->type)" :pill-type="strtolower($acc->type) === 'bank' ? 'blue' : 'green'" :status="strtolower($acc->type)" :today="false" />
+            @empty
+                <div class="pf-empty">No cash or bank accounts yet.</div>
+            @endforelse
+        </div>
+    </section>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pf-desktop-only">
         @foreach ($accounts as $acc)
             <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
                 <div class="text-xs font-bold uppercase text-emerald-600">{{ $acc->type }} • {{ $acc->station->code }}</div>

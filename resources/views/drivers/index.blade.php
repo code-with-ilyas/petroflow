@@ -16,7 +16,7 @@
                 </a>
             </div>
         @else
-            <a href="{{ route('drivers.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">← Back to Drivers</a>
+            <a href="{{ route('drivers.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">Back to Drivers</a>
         @endif
     </div>
 
@@ -75,7 +75,35 @@
 
     {{-- Drivers Table --}}
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Saved Drivers', 'subtitle' => 'Phone, CNIC, license aur vehicle', 'chips' => [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($drivers as $d)
+                @php
+                    $pfSubtitle = collect([
+                        $d->phone ?? '—',
+                        $d->cnic ?? '—',
+                        $d->license_no ? 'Lic: ' . $d->license_no : null,
+                        $d->vehicle_no ?? '—',
+                        ($d->default_route_from || $d->default_route_to) ? ($d->default_route_from ?: '—') . ' → ' . ($d->default_route_to ?: '—') : '—',
+                        $d->default_allowance > 0 ? 'Bhatta: Rs. ' . number_format($d->default_allowance, 2) : null,
+                        $d->station->name,
+                    ])->filter()->implode(' • ');
+                @endphp
+                <x-mobile-card :title="$d->name" :subtitle="$pfSubtitle" :amount="$d->trips_count . ' Trips'" :pill="$d->is_active ? 'Active' : 'Inactive'" :pill-type="$d->is_active ? 'green' : 'red'" :status="$d->is_active ? 'active' : 'inactive'" :today="false">
+                    <a href="{{ route('drivers.edit', $d) }}" class="pf-act pf-act-blue">Edit</a>
+                    <form class="pf-act-form" method="POST" action="{{ route('drivers.toggle', $d) }}">
+                        @csrf
+                        <button type="submit" class="pf-act {{ $d->is_active ? 'pf-act-orange' : 'pf-act-green' }}">{{ $d->is_active ? 'Deactivate' : 'Activate' }}</button>
+                    </form>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No drivers saved yet.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $drivers->links() }}</div>
+    </section>
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Saved Drivers Directory</h3>
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>

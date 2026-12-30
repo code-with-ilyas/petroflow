@@ -16,7 +16,7 @@
                 </a>
             </div>
         @else
-            <a href="{{ route('trips.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">← Back to Trips</a>
+            <a href="{{ route('trips.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">Back to Trips</a>
         @endif
     </div>
 
@@ -155,7 +155,38 @@
 
     {{-- Trips Table --}}
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Driver Trips Ledger', 'subtitle' => 'Route, fuel aur allowance', 'chips' => [['all', 'All'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($trips as $trip)
+                @php
+                    $pfSubtitle = collect([
+                        $trip->trip_no,
+                        $trip->trip_date->format('d M Y') . ' • ' . $trip->station->code,
+                        $trip->vehicle_no . ($trip->driver_phone ? ' • ' . $trip->driver_phone : ''),
+                        $trip->route_from . ' → ' . $trip->route_to,
+                        $trip->customer ? 'Client: ' . $trip->customer->name : null,
+                        $trip->litres_issued > 0 ? number_format($trip->litres_issued, 2) . ' L • ' . ($trip->sale?->invoice_no ?? 'Linked') . ' (' . strtoupper($trip->payment_method) . ')' : 'No fuel issued',
+                        'Allowance Rs. ' . number_format($trip->trip_allowance, 2),
+                    ])->filter()->implode(' • ');
+                @endphp
+                <x-mobile-card :title="$trip->driver_name" :subtitle="$pfSubtitle" :amount="$trip->litres_issued > 0 ? 'Rs. ' . number_format($trip->fuel_amount, 2) : null" :pill="ucfirst($trip->status)" :pill-type="$trip->status === 'completed' ? 'green' : ($trip->status === 'cancelled' ? 'red' : 'orange')" :status="$trip->status" :today="$trip->trip_date->isToday()">
+                    @if ($trip->status === 'ongoing')
+                        <form class="pf-act-form" method="POST" action="{{ route('trips.status', $trip) }}">
+                            @csrf
+                            <input type="hidden" name="status" value="completed">
+                            <button type="submit" class="pf-act pf-act-green">Complete</button>
+                        </form>
+                    @endif
+                    <a href="{{ route('trips.print', ['trip' => $trip, 'auto' => 1]) }}" target="_blank" class="pf-act pf-act-blue">Print Slip</a>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No driver trips recorded yet.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $trips->links() }}</div>
+    </section>
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Driver Trips Ledger</h3>
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>

@@ -3,7 +3,7 @@
 @section('title', 'Purchases & Suppliers — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="pf-page-head flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Purchases &amp; Supplier Ledgers</h2>
             <p class="text-xs sm:text-sm text-slate-500">Record fuel purchases (auto-updates tank stock), register suppliers, and track payable balances.</p>
@@ -16,7 +16,7 @@
                 <a href="{{ route('purchases.returns.create') }}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm">Purchase Return</a>
             </div>
         @else
-            <a href="{{ route('purchases.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">← Back to Purchases</a>
+            <a href="{{ route('purchases.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm self-start sm:self-auto">Back to Purchases</a>
         @endif
     </div>
 
@@ -96,9 +96,28 @@
     </div>
     @endif
 
+    {{-- Mobile: Design 1 Purchases cards picture same-to-same --}}
+    @if (($simpleMode ?? 'index') === 'index')
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Purchases', 'subtitle' => 'Suppliers ka hisaab', 'chips' => [['all', 'All'], ['pending', 'Pending'], ['paid', 'Paid'], ['today', 'Today']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($purchases as $pur)
+                <x-mobile-card :title="$pur->supplier->name" :subtitle="$pur->product->name . ' ' . number_format($pur->quantity) . ' ' . $pur->product->unit . ' • ' . $pur->invoice_no" :amount="'Rs ' . number_format($pur->total_amount)" pill="Purchase" pill-type="orange" status="pending" :today="$pur->created_at?->isToday() ?? false">
+                    <a class="pf-act pf-act-green" href="{{ route('purchases.index') }}">View</a>
+                    <a class="pf-act pf-act-blue" href="{{ route('purchases.pay.create') }}">Payment</a>
+                    <a class="pf-act pf-act-orange" href="{{ route('purchases.returns.create') }}">Return</a>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No purchases recorded yet.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $purchases->links() }}</div>
+    </section>
+    @endif
+
     {{-- Purchases Table --}}
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Purchases</h3>
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>
@@ -156,7 +175,22 @@
         @endif
 
         @if (($simpleMode ?? 'index') === 'index')
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto lg:col-span-2">
+        @if (($simpleMode ?? 'index') === 'index')
+        <section class="pf-mobile" data-pf-list>
+            <div class="pf-section-label">Purchase Returns</div>
+            @include('partials.mobile-list-head', ['title' => '', 'subtitle' => '', 'chips' => [['all', 'All'], ['today', 'Today']]])
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($returns as $ret)
+                    <x-mobile-card :title="$ret->supplier->name" :subtitle="$ret->product->name . ' • -' . number_format($ret->quantity) . ' ' . $ret->product->unit . ' • ' . $ret->return_no" :amount="'Rs ' . number_format($ret->total_amount)" pill="Return" pill-type="orange" status="return" :today="$ret->created_at?->isToday() ?? false">
+                        <a class="pf-act pf-act-orange" target="_blank" href="{{ route('purchases.returns.print', $ret) }}">Print</a>
+                    </x-mobile-card>
+                @empty
+                    <div class="pf-empty">No purchase returns recorded yet.</div>
+                @endforelse
+            </div>
+        </section>
+        @endif
+        <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto lg:col-span-2">
             <div class="flex items-center justify-between gap-3 mb-3">
                 <h3 class="text-base font-extrabold text-navy-800">Recent Purchase Returns</h3>
                 <input type="text" id="returnSearch" placeholder="Search returns..."

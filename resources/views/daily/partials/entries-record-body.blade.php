@@ -8,8 +8,32 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-3"><div class="text-[11px] font-bold text-slate-400">Cash Book Net</div><div class="text-base font-extrabold {{ $totals['cashbook_net'] >= 0 ? 'text-emerald-700' : 'text-red-600' }}">Rs. {{ $fmt($totals['cashbook_net']) }}</div></div>
 </div>
 
+{{-- Mobile: Design 1 Daily Record cards picture same-to-same --}}
+<section class="pf-mobile" data-pf-list>
+    @include('partials.mobile-list-head', ['title' => 'Daily Record', 'subtitle' => 'Har din ki entry • ' . \Illuminate\Support\Carbon::parse($date)->format('d M Y'), 'chips' => [['all', 'All'], ['nozzle', 'Nozzle'], ['cashsale', 'Cash Sale'], ['lub', 'Lub'], ['cashbook', 'Cash Book'], ['expenses', 'Expenses']]])
+    <div class="pf-cards" data-pf-cards>
+        @forelse ($readings as $r)
+            <x-mobile-card :title="$r->nozzle?->name ?? 'Nozzle #'.$r->nozzle_id" :subtitle="($r->product?->name ?? '') . ' • ' . $r->shift_label . ' • Opening ' . $fmt($r->previous_reading) . ' • Closing ' . $fmt($r->current_reading) . ' • Net ' . $fmt($r->quantity_sold) . ' L'" :amount="'Rs ' . number_format($r->total_amount)" pill="Closed" pill-type="green" status="nozzle" />
+        @empty
+            <div class="pf-empty">Is date ki nozzle entry nahi hai.</div>
+        @endforelse
+        @foreach ($payments as $pay)
+            <x-mobile-card :title="$pay->shift_label . ' Cash Sale'" :subtitle="'Cash Rs ' . number_format($pay->cash_amount) . ' • PSO Card Rs ' . number_format($pay->pso_card_amount) . ' • Bank Rs ' . number_format($pay->bank_amount) . ' • Baqaya Rs ' . number_format($pay->udhar_amount) . ($pay->customer ? ' • ' . $pay->customer->name : '')" :amount="'Rs ' . number_format($pay->total_amount)" pill="Cash Sale" pill-type="blue" status="cashsale" />
+        @endforeach
+        @foreach ($lubSales as $sale)
+            <x-mobile-card :title="$sale->product?->name ?? 'Lub Item'" :subtitle="$sale->invoice_no . ' • Qty ' . $fmt($sale->quantity) . ' • Rate Rs ' . $fmt($sale->unit_price)" :amount="'Rs ' . number_format($sale->total_amount)" pill="Lub" pill-type="orange" status="lub" />
+        @endforeach
+        @foreach ($cashEntries as $entry)
+            <x-mobile-card :title="$entry->party_name" :subtitle="$entry->entry_type . ($entry->description ? ' • ' . $entry->description : '')" :amount="'Rs ' . number_format($entry->debit ?: $entry->credit)" :pill="$entry->debit ? 'Cash In' : 'Cash Out'" pill-type="green" status="cashbook" />
+        @endforeach
+        @foreach ($expenses as $expense)
+            <x-mobile-card :title="$expense->title" :subtitle="ucfirst($expense->category)" :amount="'Rs ' . number_format($expense->amount)" pill="Paid" pill-type="green" status="expenses" />
+        @endforeach
+    </div>
+</section>
+
 {{-- Nozzle readings --}}
-<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+<div class="pf-desktop-only bg-white rounded-2xl border border-slate-200 overflow-hidden">
     <div class="px-3 py-2 bg-navy-800 text-white text-xs font-extrabold">Nozzle Readings — {{ \Illuminate\Support\Carbon::parse($date)->format('d-m-Y') }}</div>
     <div class="overflow-auto"><table class="w-full text-xs min-w-[860px]">
         <thead><tr class="bg-slate-50 text-left text-slate-500">
@@ -50,7 +74,7 @@
 </div>
 
 {{-- Cash Sale / payment split + Lub --}}
-<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+<div class="pf-desktop-only bg-white rounded-2xl border border-slate-200 overflow-hidden">
     <div class="px-3 py-2 bg-navy-800 text-white text-xs font-extrabold">Cash Sale — Payment Split</div>
     <div class="overflow-auto"><table class="w-full text-xs min-w-[860px]">
         <thead><tr class="bg-slate-50 text-left text-slate-500">
@@ -93,7 +117,7 @@
 </div>
 
 {{-- Lub items — mukammal data table --}}
-<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+<div class="pf-desktop-only bg-white rounded-2xl border border-slate-200 overflow-hidden">
     <div class="px-3 py-2 bg-navy-800 text-white text-xs font-extrabold">Lub Items — {{ \Illuminate\Support\Carbon::parse($date)->format('d-m-Y') }}</div>
     <div class="overflow-auto"><table class="w-full text-xs min-w-[640px]">
         <thead><tr class="bg-slate-50 text-left text-slate-500">
@@ -127,7 +151,7 @@
 </div>
 
 {{-- Cash Book entries --}}
-<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+<div class="pf-desktop-only bg-white rounded-2xl border border-slate-200 overflow-hidden">
     <div class="px-3 py-2 bg-navy-800 text-white text-xs font-extrabold">Cash Book Entries</div>
     <div class="overflow-auto"><table class="w-full text-xs min-w-[760px]">
         <thead><tr class="bg-slate-50 text-left text-slate-500">
@@ -161,7 +185,7 @@
 </div>
 
 @if ($expenses->isNotEmpty())
-<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+<div class="pf-desktop-only bg-white rounded-2xl border border-slate-200 overflow-hidden">
     <div class="px-3 py-2 bg-navy-800 text-white text-xs font-extrabold">Expenses — Rs. {{ $fmt($totals['expenses']) }}</div>
     <div class="overflow-auto"><table class="w-full text-xs min-w-[640px]">
         <thead><tr class="bg-slate-50 text-left text-slate-500">

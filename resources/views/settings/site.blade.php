@@ -3,7 +3,7 @@
 @section('title', 'Site Settings — ' . \App\Models\SiteSetting::softwareName(auth()->user()->tenant_id))
 
 @section('content')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="pf-page-head flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Site Settings</h2>
             <p class="text-xs sm:text-sm text-slate-500">
@@ -16,6 +16,28 @@
             Save Settings
         </button>
     </div>
+
+    {{-- Mobile: Design 1 Users & Settings cards picture same-to-same --}}
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Users & Settings', 'subtitle' => 'Software settings', 'chips' => [['all', 'All'], ['ready', 'Ready']]])
+        <div class="pf-cards" data-pf-cards>
+            <x-mobile-card :title="auth()->user()->name" subtitle="Petrol pump admin" amount="Active" pill="Client" pill-type="green" status="ready">
+                <a class="pf-act pf-act-green" href="{{ route('employees.index') }}">View</a>
+                <a class="pf-act pf-act-blue" href="{{ route('employees.index') }}">Edit</a>
+                <a class="pf-act pf-act-orange" href="{{ route('employees.index') }}">Open</a>
+            </x-mobile-card>
+            <x-mobile-card title="Site Settings" subtitle="Logo / naam / number" amount="Set" pill="Ready" pill-type="green" status="ready">
+                <a class="pf-act pf-act-green" href="#tenantSiteSettingsForm">View</a>
+                <a class="pf-act pf-act-blue" href="#tenantSiteSettingsForm">Edit</a>
+                <a class="pf-act pf-act-orange" href="#tenantSiteSettingsForm">Open</a>
+            </x-mobile-card>
+            <x-mobile-card title="Backup" subtitle="Data backup" amount="Daily" pill="Ready" pill-type="green" status="ready">
+                <a class="pf-act pf-act-green" href="{{ route('backup.index') }}">View</a>
+                <a class="pf-act pf-act-blue" href="{{ route('backup.index') }}">Edit</a>
+                <a class="pf-act pf-act-orange" href="{{ route('backup.index') }}">Open</a>
+            </x-mobile-card>
+        </div>
+    </section>
 
     <form id="tenantSiteSettingsForm" method="POST" action="{{ route('site-settings.update') }}" enctype="multipart/form-data" class="space-y-6 text-xs sm:text-sm">
         @csrf

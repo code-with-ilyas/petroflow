@@ -68,7 +68,18 @@
         </div>
     </form>
 
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Stock Ledger', 'subtitle' => 'Every litre in and out, with running balance', 'chips' => [['all', 'All'], ['in', 'Stock In'], ['out', 'Stock Out']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($movements as $m)
+                <x-mobile-card :title="$m->product->name" :subtitle="$m->created_at->format('d M Y h:i A') . ' • ' . ($m->tank?->name ?? 'No Tank') . ((float) $m->qty_in > 0 ? ' • +' . number_format((float) $m->qty_in, 2) . ' In' : '') . ((float) $m->qty_out > 0 ? ' • -' . number_format((float) $m->qty_out, 2) . ' Out' : '') . ' • Tank Bal ' . ($m->tank_balance_after !== null ? number_format((float) $m->tank_balance_after, 2) : '-') . ' • Rs ' . number_format((float) $m->unit_cost, 2) . ($m->notes ? ' • ' . $m->notes : '') . ($m->creator?->name ? ' • ' . $m->creator->name : '')" :amount="number_format((float) $m->balance_after, 2) . ' ' . $m->product->unit" :pill="$m->typeLabel()" :pill-type="(float) $m->qty_in > 0 ? 'green' : 'red'" :status="(float) $m->qty_in > 0 ? 'in' : 'out'" :today="$m->created_at->isToday()" />
+            @empty
+                <div class="pf-empty">No stock movements yet for this selection.</div>
+            @endforelse
+        </div>
+    </section>
+
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden pf-desktop-only">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500">

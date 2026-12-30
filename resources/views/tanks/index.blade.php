@@ -9,7 +9,7 @@
             <p class="text-xs sm:text-sm text-slate-500">Monitor tank capacities, minimum stock alerts, dip readings, and stock reconciliation.</p>
         </div>
         @if ($simpleMode !== 'index')
-            <a href="{{ route('tanks.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">← Back to Tanks</a>
+            <a href="{{ route('tanks.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">Back to Tanks</a>
         @endif
     </div>
 
@@ -102,8 +102,32 @@
             </div>
         </div>
 
+        {{-- Mobile: Design 1 Stock cards picture same-to-same --}}
+        <section class="pf-mobile" data-pf-list>
+            @include('partials.mobile-list-head', ['title' => 'Stock', 'subtitle' => 'Tank aur product stock', 'chips' => [['all', 'All'], ['ok', 'OK'], ['low', 'LOW'], ['inactive', 'Inactive']]])
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($tanks as $tank)
+                    <x-mobile-card :title="$tank->name" :subtitle="number_format($tank->current_stock) . ' litre baaki • ' . $tank->product->name . ' • ' . $tank->station->name" :amount="$tank->fillPercentage() . '%'" :pill="! $tank->is_active ? 'Inactive' : ($tank->isLowStock() ? 'LOW' : 'OK')" :pill-type="! $tank->is_active ? 'grey' : ($tank->isLowStock() ? 'red' : 'green')" :status="! $tank->is_active ? 'inactive' : ($tank->isLowStock() ? 'low' : 'ok')">
+                        <a class="pf-act pf-act-green" href="{{ route('stock-ledger.index') }}">View</a>
+                        @can('stock.manage')
+                            <a class="pf-act pf-act-blue" href="{{ route('tanks.dip.create') }}">Add Stock</a>
+                            <a class="pf-act pf-act-orange" href="{{ route('tanks.edit', $tank) }}">Edit Tank</a>
+                            <form class="pf-act-form" method="POST" action="{{ route('tanks.toggle', $tank) }}">
+                                @csrf
+                                <button type="submit" class="pf-act pf-act-red">{{ $tank->is_active ? 'Deactivate' : 'Reactivate' }}</button>
+                            </form>
+                        @endcan
+                        <a class="pf-act pf-act-orange" href="{{ route('reports.stock') }}">Report</a>
+                    </x-mobile-card>
+                @empty
+                    <div class="pf-empty">No tanks yet.</div>
+                @endforelse
+            </div>
+            <div class="mt-4">{{ $tanks->links() }}</div>
+        </section>
+
         {{-- Tank Visual Cards --}}
-        <div id="tankCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div id="tankCards" class="pf-desktop-only grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             @foreach ($tanks as $tank)
                 @php $pct = $tank->fillPercentage(); @endphp
                 <div data-search-card class="bg-white rounded-2xl border {{ $tank->isLowStock() ? 'border-red-300' : 'border-slate-200/80' }} card-shadow p-5 space-y-3 {{ $tank->is_active ? '' : 'opacity-60' }}">
@@ -146,7 +170,16 @@
 
         {{-- Dip History --}}
         @if ($dipReadings->isNotEmpty())
-            <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+            <section class="pf-mobile" data-pf-list>
+                <div class="pf-section-label">Dip Readings</div>
+                @include('partials.mobile-list-head', ['title' => '', 'subtitle' => '', 'chips' => [['all', 'All'], ['low', 'Variance']]])
+                <div class="pf-cards" data-pf-cards>
+                    @foreach ($dipReadings as $dip)
+                        <x-mobile-card :title="$dip->tank->name" :subtitle="'Book ' . number_format($dip->book_stock, 2) . ' L • Measured ' . number_format($dip->measured_stock, 2) . ' L • ' . $dip->reading_at->format('d M Y')" :amount="($dip->variance >= 0 ? '+' : '') . number_format($dip->variance, 2) . ' L'" :pill="$dip->variance < 0 ? 'LOW' : 'OK'" :pill-type="$dip->variance < 0 ? 'red' : 'green'" :status="$dip->variance < 0 ? 'low' : 'ok'" :today="$dip->reading_at->isToday()" />
+                    @endforeach
+                </div>
+            </section>
+            <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
                 <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Dip Readings &amp; Variances</h3>
                 <table class="w-full text-left text-xs">
                     <thead>

@@ -3,7 +3,7 @@
 @section('title', 'Customer Udhar & Credit — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="pf-page-head flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Customer Credit (Udhar) &amp; Recovery</h2>
             <p class="text-xs sm:text-sm text-slate-500">One-time customer registration, {{ collect(auth()->user()->tenant->fuelTypes())->map(fn ($t) => ['petrol' => 'Petrol', 'diesel' => 'Diesel', 'hobc' => 'HOBC', 'cng' => 'CNG', 'lubricants' => 'Lubricant'][$t])->implode('/') }} credit ledger, balances, and payment receipts.</p>
@@ -20,7 +20,7 @@
             </a>
         </div>
         @else
-            <a href="{{ route('customers.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm print:hidden">← Back to Customers</a>
+            <a href="{{ route('customers.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm print:hidden">Back to Customers</a>
         @endif
     </div>
 
@@ -80,9 +80,45 @@
     </div>
     @endif
 
+    {{-- Mobile: Design 1 Customer Khata Cards picture same-to-same --}}
+    @if (($simpleMode ?? 'index') === 'index')
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Customer Udhar', 'subtitle' => 'Baqaya wale customers', 'chips' => [['all', 'All'], ['baqaya', 'Baqaya'], ['paid', 'Paid'], ['today', 'Today']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($customers as $c)
+                <x-mobile-card :title="$c->name" :subtitle="'Customer khata' . ($c->phone ? ' • ' . $c->phone : '') . ($c->vehicle_no ? ' • ' . $c->vehicle_no : '')" :amount="'Rs ' . number_format($c->balance)" :pill="$c->balance > 0 ? 'Baqaya' : 'Paid'" :pill-type="$c->balance > 0 ? 'red' : 'green'" :status="$c->balance > 0 ? 'baqaya' : 'paid'" :today="$c->created_at?->isToday() ?? false">
+                    @if ($c->phone)
+                        <a class="pf-act pf-act-green" target="_blank" href="https://wa.me/{{ preg_replace('/\D+/', '', $c->phone) }}">WhatsApp</a>
+                    @endif
+                    <a class="pf-act pf-act-blue" target="_blank" href="{{ route('customers.print', ['customer_id' => $c->id, 'auto' => 1]) }}">PDF</a>
+                    <a class="pf-act pf-act-orange" href="{{ route('customers.pay.create') }}">Payment</a>
+                    <a class="pf-act pf-act-blue" href="{{ route('customers.edit', $c) }}">Edit</a>
+                    <form class="pf-act-form" method="POST" action="{{ route('customers.destroy', $c) }}" onsubmit="return confirm('Customer {{ addslashes($c->name) }} delete karen? History ya udhar ho to delete nahi hoga, deactivate ho jayega.')">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="pf-act pf-act-red">Delete</button>
+                    </form>
+                    <form class="pf-card-form" method="POST" action="{{ route('customers.limit', $c) }}">
+                        @csrf
+                        <input type="number" step="0.01" name="credit_limit" value="{{ $c->credit_limit }}" aria-label="Credit Limit">
+                        <button type="submit" class="pf-act pf-act-green">Save Limit</button>
+                    </form>
+                    <form class="pf-card-form" method="POST" action="{{ route('customers.email', $c) }}">
+                        @csrf
+                        <input type="email" name="email" value="{{ $c->email }}" required placeholder="email@..." aria-label="Customer Email">
+                        <button type="submit" class="pf-act pf-act-blue">Email Khata</button>
+                    </form>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No customers registered yet.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $customers->links() }}</div>
+    </section>
+    @endif
+
     {{-- Registered Customers & Balances (Paginated) --}}
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 class="text-base font-extrabold text-navy-800">Registered Customers &amp; Outstanding Udhar</h3>
             <div class="flex flex-wrap items-center gap-2 text-xs print:hidden">
@@ -152,9 +188,27 @@
     </div>
     @endif
 
+    @if (($simpleMode ?? 'index') === 'index')
+    <section class="pf-mobile" data-pf-list>
+        <div class="pf-section-label">Udhar Sales History</div>
+        @include('partials.mobile-list-head', ['title' => '', 'subtitle' => '', 'chips' => [['all', 'All'], ['baqaya', 'Baqaya'], ['today', 'Today']]])
+        <div class="pf-cards" data-pf-cards>
+            @foreach ($creditSales as $cs)
+                <x-mobile-card :title="$cs->customer?->name ?? ($cs->customer_name ?? 'Credit Customer')" :subtitle="$cs->product->name . ' • ' . number_format($cs->quantity, 2) . ' ' . $cs->product->unit . ' • ' . $cs->sold_at->format('d M Y')" :amount="'Rs ' . number_format($cs->total_amount)" pill="Baqaya" pill-type="red" status="baqaya" :today="$cs->sold_at->isToday()" />
+            @endforeach
+            @foreach (($dailyUdhar ?? collect()) as $du)
+                <x-mobile-card :title="$du->customer?->name ?? 'Credit Customer'" :subtitle="'Daily Sale (Baqaya) • ' . \Illuminate\Support\Carbon::parse($du->sale_date)->format('d M Y')" :amount="'Rs ' . number_format($du->udhar_amount)" pill="Baqaya" pill-type="red" status="baqaya" :today="\Illuminate\Support\Carbon::parse($du->sale_date)->isToday()" />
+            @endforeach
+            @if ($creditSales->isEmpty() && ($dailyUdhar ?? collect())->isEmpty())
+                <div class="pf-empty">No credit (udhar) sales recorded yet.</div>
+            @endif
+        </div>
+    </section>
+    @endif
+
     {{-- Udhar Fuel Sales History (Paginated) --}}
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Udhar (Credit) Sales History</h3>
         <table class="w-full text-left text-xs">
             <thead>
@@ -200,9 +254,23 @@
     </div>
     @endif
 
+    @if (($simpleMode ?? 'index') === 'index')
+    <section class="pf-mobile" data-pf-list>
+        <div class="pf-section-label">Payments Received</div>
+        @include('partials.mobile-list-head', ['title' => '', 'subtitle' => '', 'chips' => [['all', 'All'], ['paid', 'Paid'], ['today', 'Today']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($payments as $pay)
+                <x-mobile-card :title="$pay->customer->name" :subtitle="strtoupper($pay->payment_method) . ($pay->reference_no ? ' • ' . $pay->reference_no : '') . ' • ' . $pay->paid_at->format('d M Y')" :amount="'Rs ' . number_format($pay->amount)" pill="Paid" pill-type="green" status="paid" :today="$pay->paid_at->isToday()" />
+            @empty
+                <div class="pf-empty">No customer payments recorded yet.</div>
+            @endforelse
+        </div>
+    </section>
+    @endif
+
     {{-- Customer Payments History (Paginated) --}}
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Customer Payments Received</h3>
         <table class="w-full text-left text-xs">
             <thead>

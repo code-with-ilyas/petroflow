@@ -2,7 +2,7 @@
 @section('title', 'Cash Book Records')
 @section('content')
 <div class="space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="pf-page-head flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-extrabold text-navy-800">Cash Book Records</h1>
         <form method="GET" action="{{ route('cash-book.records') }}" class="flex items-center gap-1.5 text-xs">
             <input type="search" name="search" value="{{ $search }}" placeholder="Live search — party / type…" class="h-10 w-56 px-3 rounded-xl border border-slate-300 font-bold" oninput="clearTimeout(window._cbT);window._cbT=setTimeout(()=>this.form.requestSubmit(),350)">
@@ -17,7 +17,22 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-3"><div class="text-[11px] font-bold text-slate-400">Balance</div><div class="text-base font-extrabold text-navy-800">Rs. {{ number_format($totals->debit - $totals->credit, 0) }}</div></div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
+    {{-- Mobile: Design 1 Cash Book cards picture same-to-same --}}
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Cash Book', 'subtitle' => 'Cash in / Cash out', 'chips' => [['all', 'All'], ['cashin', 'Cash In'], ['cashout', 'Cash Out'], ['today', 'Today']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($entries as $entry)
+                <x-mobile-card :title="$entry->party_name" :subtitle="$entry->entry_type . ($entry->description ? ' • ' . $entry->description : '') . ' • ' . $entry->entry_date->format('d M Y')" :amount="'Rs ' . number_format($entry->debit ?: $entry->credit)" :pill="$entry->debit ? 'Cash In' : 'Cash Out'" pill-type="green" :status="$entry->debit ? 'cashin' : 'cashout'" :today="$entry->entry_date->isToday()">
+                    <button class="pf-act pf-act-red" form="deleteRecord{{ $entry->id }}" onclick="return confirm('Ye entry delete karen?')">Delete</button>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">Abhi koi Cash Book entry save nahi hui.</div>
+            @endforelse
+        </div>
+        @if ($entries->hasPages())<div class="mt-4">{{ $entries->links() }}</div>@endif
+    </section>
+
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
         <div class="overflow-auto">
             <table class="w-full text-xs min-w-[860px]">
                 <thead><tr class="bg-navy-800 text-white text-left">

@@ -9,7 +9,7 @@
             <p class="text-xs sm:text-sm text-slate-500">Record nozzle meter readings with automatic litre/amount calculation, rollover support, and duplicate protection.</p>
         </div>
         @if ($simpleMode !== 'index')
-            <a href="{{ route('meters.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">← Back to Meter Readings</a>
+            <a href="{{ route('meters.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">Back to Meter Readings</a>
         @endif
     </div>
 
@@ -134,7 +134,18 @@
         @endcan
 
         {{-- Meter History Table --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <section class="pf-mobile" data-pf-list>
+            @include('partials.mobile-list-head', ['title' => 'Recent Nozzle Readings', 'subtitle' => 'Meter readings aur litres sold', 'chips' => [['all', 'All'], ['morning', 'Morning'], ['evening', 'Evening'], ['night', 'Night']]])
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($readings as $r)
+                    <x-mobile-card :title="$r->nozzle->name" :subtitle="$r->reading_date->format('d M Y') . ' (' . $r->shift_label . ') • ' . $r->station->code . ' • ' . $r->previous_reading . ' → ' . $r->current_reading . ' • ' . number_format($r->quantity_sold, 2) . ' L'" :amount="'Rs. ' . number_format($r->total_amount, 2)" :pill="$r->shift_label" pill-type="blue" :status="strtolower($r->shift_label)" :today="$r->reading_date->isToday()"></x-mobile-card>
+                @empty
+                    <div class="pf-empty">No meter readings recorded yet.</div>
+                @endforelse
+            </div>
+            <div class="mt-4">{{ $readings->links() }}</div>
+        </section>
+        <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Nozzle Readings</h3>
             <table class="w-full text-left text-xs sm:text-sm">
                 <thead>
@@ -166,7 +177,18 @@
         </div>
         @if (auth()->user()->tenant?->hasFuelType('cng'))
         {{-- CNG History Table --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <section class="pf-mobile" data-pf-list>
+            @include('partials.mobile-list-head', ['title' => 'Recent CNG Readings', 'subtitle' => 'Compressor meter aur Kg sold', 'chips' => [['all', 'All'], ['today', 'Today']]])
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($cngReadings as $r)
+                    <x-mobile-card :title="$r->compressor_name" :subtitle="$r->reading_date->format('d M Y') . ' • ' . $r->station->code . ' • ' . number_format($r->previous_meter, 2) . ' → ' . number_format($r->current_meter, 2) . ' Kg • ' . number_format($r->kg_sold, 2) . ' Kg Sold'" :amount="'Rs. ' . number_format($r->total_amount, 2)" pill="CNG" pill-type="blue" :status="$r->reading_date->isToday() ? 'today' : 'older'" :today="$r->reading_date->isToday()"></x-mobile-card>
+                @empty
+                    <div class="pf-empty">No CNG readings recorded yet.</div>
+                @endforelse
+            </div>
+            <div class="mt-4">{{ $cngReadings->links() }}</div>
+        </section>
+        <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent CNG Readings</h3>
             <table class="w-full text-left text-xs sm:text-sm">
                 <thead>
