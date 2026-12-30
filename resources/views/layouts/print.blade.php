@@ -76,7 +76,7 @@
             <button type="button" onclick="closeOrReturn()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
                 Close
             </button>
-            <button type="button" onclick="window.print()" class="px-4 py-2 rounded-lg bg-[#0b2545] hover:bg-[#081c36] text-white text-xs font-bold shadow-sm">
+            <button type="button" onclick="window.print()" class="px-4 py-2 rounded-lg bg-[#f4511e] hover:bg-[#212121] text-white text-xs font-bold shadow-sm">
                 Print / Save PDF
             </button>
         </div>
@@ -93,7 +93,7 @@
                     <img src="{{ asset('favicon.svg') }}" alt="{{ $companyName }}" class="w-12 h-12 rounded-xl">
                 @endif
                 <div>
-                    <h1 class="text-xl font-extrabold text-[#0b2545] tracking-tight">{{ $companyName }}</h1>
+                    <h1 class="text-xl font-extrabold text-[#f4511e] tracking-tight">{{ $companyName }}</h1>
                     <p class="text-xs text-slate-500 font-medium">{{ $tagline }}</p>
                     @if ($stationName)
                         <p class="text-[11px] font-semibold text-slate-600">Station: {{ $stationName }}</p>
@@ -108,7 +108,7 @@
             </div>
 
             <div class="text-left sm:text-right space-y-0.5">
-                <div class="text-base font-extrabold text-[#0b2545] uppercase tracking-wide">@yield('doc_title', 'Statement')</div>
+                <div class="text-base font-extrabold text-[#f4511e] uppercase tracking-wide">@yield('doc_title', 'Statement')</div>
                 <div class="text-xs text-slate-600">@yield('doc_subtitle')</div>
                 <div class="text-[11px] text-slate-400">
                     Printed: {{ now()->format('d M Y, h:i A') }} &bull; By: {{ $user?->name ?? 'System' }}

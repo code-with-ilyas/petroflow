@@ -18,11 +18,11 @@
     @php
         $appTenantId = $brandTenantId ?? (auth()->check() ? auth()->user()->tenant_id : null);
         $appTheme = $appTenantId ? \App\Models\SiteSetting::allAsMap($appTenantId) : [];
-        $tp = $appTheme['theme_primary'] ?? '#0b2545';
-        $tpd = $appTheme['theme_primary_dark'] ?? '#081c36';
-        $tpl = $appTheme['theme_primary_light'] ?? '#10345e';
-        $ta = $appTheme['theme_accent'] ?? '#00a859';
-        $tah = $appTheme['theme_accent_hover'] ?? '#00914d';
+        $tp = $appTheme['theme_primary'] ?? '#f4511e';
+        $tpd = $appTheme['theme_primary_dark'] ?? '#212121';
+        $tpl = $appTheme['theme_primary_light'] ?? '#ff7043';
+        $ta = $appTheme['theme_accent'] ?? '#ff4d00';
+        $tah = $appTheme['theme_accent_hover'] ?? '#e63e00';
         $ts = $appTheme['theme_surface'] ?? '#f4f7fa';
         $tc = $appTheme['theme_card'] ?? '#ffffff';
         $tt = $appTheme['theme_text'] ?? '#0f2942';

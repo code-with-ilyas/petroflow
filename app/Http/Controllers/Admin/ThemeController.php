@@ -12,11 +12,11 @@ use Illuminate\View\View;
 class ThemeController extends Controller
 {
     public const THEME_KEYS = [
-        'theme_primary' => '#0b2545',
-        'theme_primary_dark' => '#081c36',
-        'theme_primary_light' => '#10345e',
-        'theme_accent' => '#00a859',
-        'theme_accent_hover' => '#00914d',
+        'theme_primary' => '#f4511e',
+        'theme_primary_dark' => '#212121',
+        'theme_primary_light' => '#ff7043',
+        'theme_accent' => '#ff4d00',
+        'theme_accent_hover' => '#e63e00',
         'theme_surface' => '#f4f7fa',
         'theme_card' => '#ffffff',
         'theme_table_header' => '#f8fafc',
