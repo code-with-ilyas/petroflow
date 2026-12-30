@@ -72,7 +72,6 @@
             main { padding: 1rem !important; }
             header { padding-left: 1rem !important; padding-right: 1rem !important; }
             .overflow-x-auto { -webkit-overflow-scrolling: touch; }
-            table { min-width: 560px; }
             input, select, textarea { font-size: 16px !important; min-height: 42px; }
             button, a[class*="rounded-xl"], a[class*="rounded-lg"] { min-height: 38px; }
             #mobileDrawer nav a { padding-top: 0.7rem; padding-bottom: 0.7rem; font-size: 13px; }
@@ -92,6 +91,40 @@
             .border-emerald-500, .focus\:border-emerald-500:focus { border-color:#ff5722 !important; }
             input:focus, select:focus, textarea:focus { border-color:#ff5722 !important; box-shadow:0 0 0 3px rgba(255,87,34,.25) !important; }
             table thead tr { background-color:#ffe8d6 !important; }
+
+            /* Mobile tables: Design 1 Customer Khata Cards style.
+               Har record ek card, side scroll nahi, arrow nishan nahi.
+               Laptop (lg+) par purani table waisi hi rehti hai. */
+            .overflow-x-auto { overflow: visible !important; }
+            table.mobile-card-table { display:block; width:100% !important; min-width:0 !important; border-collapse:separate; }
+            table.mobile-card-table > thead { display:none !important; }
+            table.mobile-card-table > tbody, table.mobile-card-table > tfoot { display:block; width:100%; }
+            table.mobile-card-table > tbody > tr, table.mobile-card-table > tfoot > tr {
+                display:block; width:100%; margin:0 0 .8rem; padding:.55rem 1rem .7rem;
+                background:#fff; border:1px solid #ffe0cc; border-radius:1.25rem;
+                box-shadow:0 6px 22px rgba(230,74,25,.08);
+            }
+            table.mobile-card-table > tfoot > tr { background:#fff3e8; border-color:#ffb27d; }
+            table.mobile-card-table td {
+                display:flex; align-items:center; justify-content:space-between; gap:1rem;
+                width:100% !important; max-width:none !important; padding:.5rem 0 !important;
+                border:0; border-bottom:1px dashed #ffe0cc; text-align:right !important;
+                white-space:normal !important; overflow-wrap:anywhere;
+            }
+            table.mobile-card-table td:last-child { border-bottom:0; }
+            table.mobile-card-table td::before {
+                content:attr(data-label); flex:0 0 38%; max-width:38%; text-align:left;
+                font-size:.68rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#a1887f;
+            }
+            table.mobile-card-table td[data-label=""]::before { display:none; }
+            table.mobile-card-table td[data-label=""] { justify-content:flex-end; }
+            table.mobile-card-table td.card-title { font-size:1rem; font-weight:800; color:#3e2723; border-bottom:2px solid #ffe0cc; padding:.65rem 0 !important; }
+            table.mobile-card-table td.card-empty { justify-content:center; text-align:center !important; color:#8d6e63; font-weight:700; }
+            table.mobile-card-table td:has(input, select, textarea) { flex-direction:column; align-items:stretch; text-align:left !important; }
+            table.mobile-card-table td:has(input, select, textarea)::before { flex:none; max-width:none; }
+            table.mobile-card-table td input, table.mobile-card-table td select, table.mobile-card-table td textarea { width:100% !important; }
+            table.mobile-card-table .action-row { flex-wrap:wrap; justify-content:flex-end; }
+            table.mobile-card-table .action-row details > form { left:auto; right:0; max-width:85vw; }
         }
         @media (max-width: 480px) {
             main { padding: 0.75rem !important; }
@@ -818,6 +851,34 @@
                     var first = tr.firstElementChild;
                     if (first && first.hasAttribute('colspan')) first.colSpan = first.colSpan + 1;
                     else if (first) tr.insertBefore(document.createElement('td'), first);
+                });
+            });
+        });
+    </script>
+    <script>
+        // Mobile card tables: har cell par us ke column ka naam label ban jata hai,
+        // taake card mein label left aur value right saaf nazar aye. Arrow nishan nahi lagta.
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('table').forEach(function (table) {
+                var headRow = table.querySelector('thead tr');
+                if (!headRow) return;
+                table.classList.add('mobile-card-table');
+                var labels = Array.from(headRow.children).map(function (th) {
+                    return th.textContent.replace(/\s+/g, ' ').trim();
+                });
+                table.querySelectorAll('tbody > tr, tfoot > tr').forEach(function (tr) {
+                    Array.from(tr.children).forEach(function (td, i) {
+                        if (td.colSpan > 1) {
+                            td.dataset.label = '';
+                            td.classList.add('card-empty');
+                            return;
+                        }
+                        var label = labels[i] || '';
+                        if (!label && td.querySelector('a, button, form')) label = 'Action';
+                        td.dataset.label = label;
+                        if (i === 1 && labels[0] === 'S.No') td.classList.add('card-title');
+                        else if (i === 0 && labels[0] !== 'S.No') td.classList.add('card-title');
+                    });
                 });
             });
         });
