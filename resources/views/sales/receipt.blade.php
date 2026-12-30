@@ -41,26 +41,26 @@
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
             <div class="text-slate-500 font-semibold">Invoice No</div>
-            <div class="font-extrabold text-[#f4511e] mt-0.5">{{ $sale->invoice_no }}</div>
+            <div class="font-extrabold text-[#0b2545] mt-0.5">{{ $sale->invoice_no }}</div>
         </div>
         <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
             <div class="text-slate-500 font-semibold">Date &amp; Time</div>
-            <div class="font-extrabold text-[#f4511e] mt-0.5">{{ $sale->sold_at?->format('d M Y, h:i A') }}</div>
+            <div class="font-extrabold text-[#0b2545] mt-0.5">{{ $sale->sold_at?->format('d M Y, h:i A') }}</div>
         </div>
         <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
             <div class="text-slate-500 font-semibold">Station</div>
-            <div class="font-extrabold text-[#f4511e] mt-0.5">{{ $sale->station?->name ?? '—' }}</div>
+            <div class="font-extrabold text-[#0b2545] mt-0.5">{{ $sale->station?->name ?? '—' }}</div>
         </div>
         <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
             <div class="text-slate-500 font-semibold">Customer</div>
-            <div class="font-extrabold text-[#f4511e] mt-0.5">{{ $customerName }}</div>
+            <div class="font-extrabold text-[#0b2545] mt-0.5">{{ $customerName }}</div>
         </div>
     </div>
 
     {{-- Items --}}
     <table class="w-full text-sm border border-slate-200 rounded-xl overflow-hidden">
         <thead>
-            <tr class="bg-[#f4511e] text-white text-left">
+            <tr class="bg-[#0b2545] text-white text-left">
                 <th class="px-3 py-2.5 font-bold">#</th>
                 <th class="px-3 py-2.5 font-bold">Product</th>
                 <th class="px-3 py-2.5 font-bold text-right">Qty</th>
@@ -72,7 +72,7 @@
             @foreach ($invoiceItems as $item)
             <tr class="border-t border-slate-100">
                 <td class="px-3 py-2.5">{{ $loop->iteration }}</td>
-                <td class="px-3 py-2.5 font-semibold text-[#f4511e]">{{ $item->product?->name ?? '—' }}</td>
+                <td class="px-3 py-2.5 font-semibold text-[#0b2545]">{{ $item->product?->name ?? '—' }}</td>
                 <td class="px-3 py-2.5 text-right">{{ number_format((float) $item->quantity, 2) }} {{ $item->product?->unit }}</td>
                 <td class="px-3 py-2.5 text-right">Rs. {{ number_format((float) $item->unit_price, 2) }}</td>
                 <td class="px-3 py-2.5 text-right font-bold">Rs. {{ number_format((float) $item->quantity * (float) $item->unit_price, 2) }}</td>
@@ -83,21 +83,21 @@
             <tr class="bg-slate-50 border-t border-slate-200"><td colspan="4" class="px-3 py-2 text-right font-bold">Subtotal</td><td class="px-3 py-2 text-right font-bold">Rs. {{ number_format($subtotal,2) }}</td></tr>
             @if ($discountTotal > 0)<tr class="bg-slate-50"><td colspan="4" class="px-3 py-2 text-right font-bold">Discount</td><td class="px-3 py-2 text-right font-bold">− Rs. {{ number_format($discountTotal,2) }}</td></tr>@endif
             <tr class="bg-slate-50 border-t-2 border-slate-300">
-                <td colspan="4" class="px-3 py-2.5 text-right font-extrabold text-[#f4511e]">Grand Total</td>
-                <td class="px-3 py-2.5 text-right font-extrabold text-[#f4511e]">Rs. {{ number_format($grandTotal, 2) }}</td>
+                <td colspan="4" class="px-3 py-2.5 text-right font-extrabold text-[#0b2545]">Grand Total</td>
+                <td class="px-3 py-2.5 text-right font-extrabold text-[#0b2545]">Rs. {{ number_format($grandTotal, 2) }}</td>
             </tr>
         </tfoot>
     </table>
 
     @if ($amountInWords)
-        <p class="text-xs text-slate-600"><span class="font-bold text-[#f4511e]">Amount in words:</span> {{ $amountInWords }}</p>
+        <p class="text-xs text-slate-600"><span class="font-bold text-[#0b2545]">Amount in words:</span> {{ $amountInWords }}</p>
     @endif
 
     {{-- Payment summary --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
             <div class="text-slate-500 font-semibold">Payment Method</div>
-            <div class="font-extrabold text-[#f4511e] mt-0.5 uppercase">{{ str_replace('_', ' ', $sale->payment_method) }}</div>
+            <div class="font-extrabold text-[#0b2545] mt-0.5 uppercase">{{ str_replace('_', ' ', $sale->payment_method) }}</div>
         </div>
         <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2.5">
             <div class="text-emerald-700 font-semibold">{{ $isCredit ? 'Credit (Udhar)' : 'Received' }}</div>
@@ -112,12 +112,12 @@
         @endif
         <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5">
             <div class="text-slate-500 font-semibold">Sold By</div>
-            <div class="font-extrabold text-[#f4511e] mt-0.5">{{ $sale->creator?->name ?? 'Staff' }}</div>
+            <div class="font-extrabold text-[#0b2545] mt-0.5">{{ $sale->creator?->name ?? 'Staff' }}</div>
         </div>
     </div>
 
     <div class="rounded-xl bg-slate-50 border border-dashed border-slate-300 px-4 py-3 text-center text-xs text-slate-600">
         Shukriya! Aap ki khidmat hamari pehchan hai. Kisi bhi sawal ke liye station par rabta karen.
-        <span class="block mt-1 font-semibold text-[#f4511e]">Thermal print ke liye URL mein <code>?paper=thermal</code> lagayen.</span>
+        <span class="block mt-1 font-semibold text-[#0b2545]">Thermal print ke liye URL mein <code>?paper=thermal</code> lagayen.</span>
     </div>
 @endsection

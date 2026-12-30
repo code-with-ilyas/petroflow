@@ -45,7 +45,7 @@
         <div class="flex flex-wrap gap-2.5 text-xs">
             @php
                 $presets = [
-                    ['name' => 'PSO Navy & Emerald', 'p' => '#f4511e', 'pd' => '#212121', 'pl' => '#ff7043', 'a' => '#ff4d00', 'ah' => '#e63e00', 's' => '#f4f7fa', 'c' => '#ffffff', 'th' => '#f8fafc', 't' => '#0f2942'],
+                    ['name' => 'PSO Navy & Emerald', 'p' => '#0b2545', 'pd' => '#081c36', 'pl' => '#10345e', 'a' => '#00a859', 'ah' => '#00914d', 's' => '#f4f7fa', 'c' => '#ffffff', 'th' => '#f8fafc', 't' => '#0f2942'],
                     ['name' => 'Royal Blue & Amber', 'p' => '#1e3a8a', 'pd' => '#172554', 'pl' => '#1d4ed8', 'a' => '#d97706', 'ah' => '#b45309', 's' => '#f1f5f9', 'c' => '#ffffff', 'th' => '#eff6ff', 't' => '#0f172a'],
                     ['name' => 'Charcoal & Crimson', 'p' => '#18181b', 'pd' => '#09090b', 'pl' => '#27272a', 'a' => '#dc2626', 'ah' => '#b91c1c', 's' => '#f4f4f5', 'c' => '#ffffff', 'th' => '#fef2f2', 't' => '#18181b'],
                     ['name' => 'Deep Teal & Cyan', 'p' => '#134e4a', 'pd' => '#042f2e', 'pl' => '#0f766e', 'a' => '#0891b2', 'ah' => '#0e7490', 's' => '#f0fdfa', 'c' => '#ffffff', 'th' => '#ecfeff', 't' => '#134e4a'],

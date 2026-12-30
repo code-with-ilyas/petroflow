@@ -15,15 +15,15 @@
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div class="text-slate-500 font-semibold">Customers</div>
-            <div class="text-base font-extrabold text-[#f4511e] mt-0.5">{{ $customers->count() }}</div>
+            <div class="text-base font-extrabold text-[#0b2545] mt-0.5">{{ $customers->count() }}</div>
         </div>
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div class="text-slate-500 font-semibold">Total Credit Limit</div>
-            <div class="text-base font-extrabold text-[#f4511e] mt-0.5">Rs. {{ number_format($customers->sum('credit_limit'), 2) }}</div>
+            <div class="text-base font-extrabold text-[#0b2545] mt-0.5">Rs. {{ number_format($customers->sum('credit_limit'), 2) }}</div>
         </div>
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div class="text-slate-500 font-semibold">Total Udhar Sales</div>
-            <div class="text-base font-extrabold text-[#f4511e] mt-0.5">Rs. {{ number_format($creditSales->sum('total_amount') + ($dailyUdhar ?? collect())->sum('udhar_amount'), 2) }}</div>
+            <div class="text-base font-extrabold text-[#0b2545] mt-0.5">Rs. {{ number_format($creditSales->sum('total_amount') + ($dailyUdhar ?? collect())->sum('udhar_amount'), 2) }}</div>
         </div>
         <div class="p-3 rounded-xl border border-amber-200 bg-amber-50">
             <div class="text-amber-700 font-semibold">Outstanding Balance</div>
@@ -33,7 +33,7 @@
 
     {{-- Customer Balances Table --}}
     <div>
-        <h2 class="text-sm font-extrabold text-[#f4511e] mb-2 uppercase tracking-wide">Customer Credit Summary</h2>
+        <h2 class="text-sm font-extrabold text-[#0b2545] mb-2 uppercase tracking-wide">Customer Credit Summary</h2>
         <table class="w-full text-left text-xs border border-slate-200">
             <thead class="bg-slate-100 text-slate-700">
                 <tr>
@@ -49,7 +49,7 @@
                 @forelse ($customers as $c)
                     <tr>
                         <td class="p-2 text-slate-500">{{ $loop->iteration }}</td>
-                        <td class="p-2 font-bold text-[#f4511e]">{{ $c->name }}</td>
+                        <td class="p-2 font-bold text-[#0b2545]">{{ $c->name }}</td>
                         <td class="p-2 text-slate-600">{{ $c->phone ?? '—' }} &bull; {{ $c->vehicle_no ?? '—' }}</td>
                         <td class="p-2">{{ $c->station->name }}</td>
                         <td class="p-2 text-right">Rs. {{ number_format($c->credit_limit, 2) }}</td>
@@ -66,7 +66,7 @@
 
     {{-- Credit Sales History --}}
     <div>
-        <h2 class="text-sm font-extrabold text-[#f4511e] mb-2 uppercase tracking-wide">Credit (Udhar) Sales Detail</h2>
+        <h2 class="text-sm font-extrabold text-[#0b2545] mb-2 uppercase tracking-wide">Credit (Udhar) Sales Detail</h2>
         <table class="w-full text-left text-xs border border-slate-200">
             <thead class="bg-slate-100 text-slate-700">
                 <tr>
@@ -108,7 +108,7 @@
 
     {{-- Payments Received --}}
     <div>
-        <h2 class="text-sm font-extrabold text-[#f4511e] mb-2 uppercase tracking-wide">Udhar Payments Received</h2>
+        <h2 class="text-sm font-extrabold text-[#0b2545] mb-2 uppercase tracking-wide">Udhar Payments Received</h2>
         <table class="w-full text-left text-xs border border-slate-200">
             <thead class="bg-slate-100 text-slate-700">
                 <tr>
