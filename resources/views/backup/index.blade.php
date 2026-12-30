@@ -31,8 +31,18 @@
             </a>
 
             @if ($isSuperAdmin && count($serverBackups))
-                <h4 class="text-xs font-extrabold text-navy-800 mt-6 mb-2 uppercase tracking-wide">Automatic Server Backups</h4>
-                <div class="space-y-1.5 text-xs">
+                <section class="pf-mobile" data-pf-list>
+                    @include('partials.mobile-list-head', ['title' => 'Server Backups', 'subtitle' => 'Automatic daily backups on the server', 'chips' => [['all', 'All']]])
+                    <div class="pf-cards" data-pf-cards>
+                        @foreach ($serverBackups as $backup)
+                            <x-mobile-card :title="$backup['name']" :subtitle="date('d-m-Y h:i A', $backup['modified'])" :amount="number_format($backup['size'] / 1024, 1) . ' KB'" pill="Backup" pill-type="blue" status="all" :today="date('Y-m-d', $backup['modified']) === now()->toDateString()">
+                                <a href="{{ route('backup.server', $backup['name']) }}" class="pf-act pf-act-green">Download</a>
+                            </x-mobile-card>
+                        @endforeach
+                    </div>
+                </section>
+                <h4 class="text-xs font-extrabold text-navy-800 mt-6 mb-2 uppercase tracking-wide pf-desktop-only">Automatic Server Backups</h4>
+                <div class="space-y-1.5 text-xs pf-desktop-only">
                     @foreach ($serverBackups as $backup)
                         <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-surface border border-slate-200/80">
                             <span class="font-semibold text-navy-800 truncate">{{ $backup['name'] }}</span>

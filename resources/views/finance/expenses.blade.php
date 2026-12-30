@@ -3,7 +3,7 @@
 @section('title', 'Station Expenses — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="pf-page-head flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Station Expenses</h2>
             <p class="text-xs sm:text-sm text-slate-500">Track utility bills, employee salaries, maintenance, and other station expenses.</p>
@@ -17,7 +17,7 @@
                     + Record Expense
                 </a>
             @else
-                <a href="{{ route('expenses.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm">← Back to Expenses</a>
+                <a href="{{ route('expenses.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-bold shadow-sm">Back to Expenses</a>
             @endif
         </div>
     </div>
@@ -49,9 +49,26 @@
     </div>
     @endif
 
+    {{-- Mobile: Design 1 Expenses cards picture same-to-same --}}
+    @if (($simpleMode ?? 'index') === 'index')
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Expenses', 'subtitle' => 'Roz ke kharchay', 'chips' => [['all', 'All'], ['paid', 'Paid'], ['today', 'Today']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($expenses as $exp)
+                <x-mobile-card :title="$exp->title" :subtitle="ucfirst($exp->category) . ' • ' . ($exp->account?->name ?? '—') . ' • ' . $exp->expense_date->format('d M Y')" :amount="'Rs ' . number_format($exp->amount)" pill="Paid" pill-type="green" status="paid" :today="$exp->expense_date->isToday()">
+                    <a class="pf-act pf-act-green" href="{{ route('expenses.create') }}">New Expense</a>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No expenses recorded yet.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $expenses->links() }}</div>
+    </section>
+    @endif
+
     {{-- Expenses Table with Category Filter --}}
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h3 class="text-base font-extrabold text-navy-800">Expenses History</h3>
             <form method="GET" action="{{ route('expenses.index') }}" class="flex items-center gap-2 text-xs">

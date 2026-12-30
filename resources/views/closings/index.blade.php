@@ -9,7 +9,7 @@
             <p class="text-xs sm:text-sm text-slate-500">Manage shift handovers, expected vs. actual cash reconciliation, and manager approvals.</p>
         </div>
         @if (($simpleMode ?? 'index') !== 'index')
-            <a href="{{ route('closings.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">&larr; Back</a>
+            <a href="{{ route('closings.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">Back</a>
         @else
             <div class="flex items-center gap-2 self-start sm:self-auto">
                 <a href="{{ route('closings.shifts.create') }}" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">+ Open Shift</a>
@@ -21,7 +21,29 @@
     @if (($simpleMode ?? 'index') === 'index')
 
     {{-- Daily Entries: nozzle + cash sale + cash book ka din ka total khud ata hai --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Daily Entries — Din Ka Total', 'subtitle' => 'Nozzle, cash sale aur cash book ka din ka total', 'chips' => [['all', 'All'], ['saved', 'Payment Saved'], ['pending', 'Payment Pending']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($dailyEntries as $row)
+                @php
+                    $pfSubtitle = collect([
+                        $row['station_name'],
+                        'Fuel ' . number_format($row['fuel_total'], 0) . ' + Lub ' . number_format($row['lub_total'], 0),
+                        'Cash ' . ($row['payment_saved'] ? number_format($row['cash'], 2) : '—'),
+                        'PSO Card ' . ($row['payment_saved'] ? number_format($row['pso_card'], 2) : '—'),
+                        'Bank ' . ($row['payment_saved'] ? number_format($row['bank'], 2) : '—'),
+                        'Udhar ' . ($row['payment_saved'] ? number_format($row['udhar'], 2) : '—'),
+                        'Cash Book ' . number_format($row['cashbook_debit'] - $row['cashbook_credit'], 2),
+                        'Expenses ' . number_format($row['expenses'], 2),
+                    ])->filter()->implode(' • ');
+                @endphp
+                <x-mobile-card :title="\Illuminate\Support\Carbon::parse($row['date'])->format('d-m-Y')" :subtitle="$pfSubtitle" :amount="'Rs. ' . number_format($row['total'], 2)" :pill="$row['payment_saved'] ? 'Payment Saved' : 'Payment Pending'" :pill-type="$row['payment_saved'] ? 'green' : 'orange'" :status="$row['payment_saved'] ? 'saved' : 'pending'" :today="\Illuminate\Support\Carbon::parse($row['date'])->isToday()"></x-mobile-card>
+            @empty
+                <div class="pf-empty">Abhi koi daily entry nahi hai — pehle Daily Entry mein nozzle reading save karen, row yahan khud ayegi.</div>
+            @endforelse
+        </div>
+    </section>
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
         <h3 class="text-base font-extrabold text-navy-800 mb-1">Daily Entries — Din Ka Total</h3>
         <p class="text-xs text-slate-500 mb-3">Daily Entry save karte hi yahan row khud ban jati hai. Neeche Generate Daily Closing se cash mila kar closing submit karen.</p>
         <table class="w-full text-left text-xs">
@@ -103,7 +125,27 @@
 
     @if (($simpleMode ?? 'index') === 'index')
     {{-- Daily Closings Table --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Daily Closing Reports', 'subtitle' => 'Expected vs actual cash', 'chips' => [['all', 'All'], ['pending', 'Pending'], ['approved', 'Approved']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($closings as $dc)
+                <x-mobile-card :title="$dc->closing_date->format('d M Y')" :subtitle="$dc->station->code . ' • Cash Sales Rs. ' . number_format($dc->cash_sales, 2) . ' • Expected Rs. ' . number_format($dc->expected_cash, 2) . ' • Difference ' . ($dc->cash_difference >= 0 ? '+' : '') . number_format($dc->cash_difference, 2)" :amount="'Rs. ' . number_format($dc->actual_cash, 2)" :pill="ucfirst($dc->status)" :pill-type="$dc->status === 'approved' ? 'green' : 'orange'" :status="$dc->status" :today="$dc->closing_date->isToday()">
+                    @if ($dc->status === 'pending')
+                        <form class="pf-act-form" method="POST" action="{{ route('closings.approve', $dc) }}">
+                            @csrf
+                            <button type="submit" class="pf-act pf-act-green">Approve</button>
+                        </form>
+                    @else
+                        <span class="pf-act pf-act-green">Approved</span>
+                    @endif
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No daily closings submitted yet — upar Daily Entries se din ka total dekh kar Generate Daily Closing karen.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $closings->links() }}</div>
+    </section>
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Daily Closing Reports</h3>
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>

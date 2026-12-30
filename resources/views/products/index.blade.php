@@ -9,7 +9,7 @@
             <p class="text-xs sm:text-sm text-slate-500">Manage station-wise products, purchase/selling rates, profit margins, and price history.</p>
         </div>
         @if ($simpleMode !== 'index')
-            <a href="{{ route('products.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">← Back to Products</a>
+            <a href="{{ route('products.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">Back to Products</a>
         @endif
     </div>
 
@@ -81,8 +81,36 @@
     @endif
 
     @if ($simpleMode === 'index')
+        {{-- Mobile: Design 1 Products & Prices cards picture same-to-same --}}
+        <section class="pf-mobile" data-pf-list>
+            @include('partials.mobile-list-head', ['title' => 'Products & Prices', 'subtitle' => 'Rate list', 'chips' => [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive'], ['low', 'Low Stock']]])
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($products as $prod)
+                    <x-mobile-card :title="$prod->name" :subtitle="'Per ' . strtolower($prod->unit) . ' rate • Stock ' . number_format($prod->current_stock, 2) . ' ' . $prod->unit . ' • ' . $prod->station->name" :amount="'Rs ' . number_format($prod->selling_price, 2)" :pill="$prod->is_active ? 'Active' : 'Inactive'" :pill-type="$prod->is_active ? 'green' : 'red'" :status="($prod->is_active ? 'active' : 'inactive') . ($prod->isLowStock() ? ' low' : '')">
+                        @can('stock.manage')
+                            <a class="pf-act pf-act-green" href="{{ route('products.edit', $prod) }}">Edit Price</a>
+                            <form class="pf-card-form" method="POST" action="{{ route('products.price', $prod) }}">
+                                @csrf
+                                <input type="number" step="0.01" name="purchase_price" value="{{ $prod->purchase_price }}" aria-label="Purchase Price">
+                                <input type="number" step="0.01" name="selling_price" value="{{ $prod->selling_price }}" aria-label="Selling Price">
+                                <button type="submit" class="pf-act pf-act-green">Update</button>
+                            </form>
+                            <form class="pf-act-form" method="POST" action="{{ route('products.toggle', $prod) }}">
+                                @csrf
+                                <button type="submit" class="pf-act pf-act-orange">{{ $prod->is_active ? 'Deactivate' : 'Reactivate' }}</button>
+                            </form>
+                        @endcan
+                        <a class="pf-act pf-act-orange" href="{{ route('stock-ledger.index') }}">Stock</a>
+                    </x-mobile-card>
+                @empty
+                    <div class="pf-empty">No products yet.</div>
+                @endforelse
+            </div>
+            <div class="mt-4">{{ $products->links() }}</div>
+        </section>
+
         {{-- Products Table --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <h3 class="text-base font-extrabold text-navy-800">Station Products</h3>
                 <div class="flex flex-wrap items-center gap-2">
@@ -159,7 +187,16 @@
 
         {{-- Price History --}}
         @if ($priceHistories->isNotEmpty())
-            <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+            <section class="pf-mobile" data-pf-list>
+                <div class="pf-section-label">Price History</div>
+                @include('partials.mobile-list-head', ['title' => '', 'subtitle' => '', 'chips' => [['all', 'All'], ['today', 'Today']]])
+                <div class="pf-cards" data-pf-cards>
+                    @foreach ($priceHistories as $h)
+                        <x-mobile-card :title="$h->product->name" :subtitle="'Old Rs ' . $h->old_selling_price . ' • ' . ($h->changedBy?->name ?? 'System') . ' • ' . $h->created_at->format('d M Y')" :amount="'Rs ' . number_format($h->new_selling_price, 2)" pill="Rate" pill-type="orange" status="rate" :today="$h->created_at->isToday()" />
+                    @endforeach
+                </div>
+            </section>
+            <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
                 <h3 class="text-base font-extrabold text-navy-800 mb-3">Recent Price History</h3>
                 <table class="w-full text-left text-xs">
                     <thead>

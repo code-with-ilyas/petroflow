@@ -2,7 +2,7 @@
 @section('title', 'Daily Entries Record')
 @section('content')
 <div class="space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="pf-page-head flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-extrabold text-navy-800">Daily Entries Record — {{ $station->name }}</h1>
         <div class="flex items-center gap-1.5 text-xs">
             <form method="GET" action="{{ route('daily-entries-record.index') }}" class="flex items-center gap-1.5">

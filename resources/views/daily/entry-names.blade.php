@@ -6,11 +6,11 @@
         <h1 class="text-lg font-extrabold text-navy-800">Cash Book Entry Names</h1>
         @if (($simpleMode ?? 'index') === 'index')
             <div class="flex flex-wrap items-center gap-2">
-                <input type="search" id="nameSearch" placeholder="Live search…" class="h-10 w-64 px-3 rounded-xl border border-slate-300 text-sm font-bold">
+                <input type="search" id="nameSearch" placeholder="Live search…" class="pf-desktop-only h-10 w-64 px-3 rounded-xl border border-slate-300 text-sm font-bold">
                 <a href="{{ route('cash-book-entry-names.create') }}" class="h-10 inline-flex items-center px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm">+ Add Name</a>
             </div>
         @else
-            <a href="{{ route('cash-book-entry-names.index') }}" class="h-10 inline-flex items-center px-4 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold shadow-sm">← Back to Entry Names</a>
+            <a href="{{ route('cash-book-entry-names.index') }}" class="h-10 inline-flex items-center px-4 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold shadow-sm">Back to Entry Names</a>
         @endif
     </div>
     <p class="text-xs text-slate-500">Yahan ek dafa naam add karen — Cash Book mein Party / Naam field par click karte hi list mein ayega. Cash Book mein manually likha naya naam bhi khud yahan save ho jayega.</p>
@@ -59,7 +59,21 @@
     @endif
 
     @if (($simpleMode ?? 'index') === 'index')
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Cash Book Entry Names', 'subtitle' => 'Naam, type aur description', 'chips' => [['all', 'All'], ['active', 'Active'], ['inactive', 'Deactive']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($names as $entryName)
+                <x-mobile-card :title="$entryName->name" :subtitle="$entryName->description ?: '—'" :amount="$entryName->entry_type" :pill="$entryName->is_active ? 'Active' : 'Deactive'" :pill-type="$entryName->is_active ? 'green' : 'grey'" :status="$entryName->is_active ? 'active' : 'inactive'" :today="false">
+                    <a href="{{ route('cash-book-entry-names.edit', $entryName->id) }}" class="pf-act pf-act-blue">Edit</a>
+                    <button form="toggleName{{ $entryName->id }}" class="pf-act {{ $entryName->is_active ? 'pf-act-orange' : 'pf-act-green' }}">{{ $entryName->is_active ? 'Deactivate' : 'Activate' }}</button>
+                    <button form="deleteName{{ $entryName->id }}" onclick="return confirm('Ye naam delete karen?')" class="pf-act pf-act-red">Delete</button>
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">Abhi koi naam add nahi — + Add Name button se pehla naam add karen.</div>
+            @endforelse
+        </div>
+    </section>
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
         <div class="overflow-auto max-h-[calc(100dvh-300px)]">
             <table class="w-full text-xs min-w-[820px]">
                 <thead><tr class="bg-navy-800 text-white text-left sticky top-0">

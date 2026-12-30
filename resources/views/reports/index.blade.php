@@ -3,7 +3,7 @@
 @section('title', 'Reports & Analytics — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('content')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="pf-page-head flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Reports &amp; Analytics</h2>
             <p class="text-xs sm:text-sm text-slate-500">Date-filtered sales, purchases, expenses, and audit logs with Excel CSV export and print support.</p>
@@ -56,8 +56,39 @@
         </div>
     </div>
 
+    {{-- Mobile: Design 1 Reports cards picture same-to-same --}}
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Reports', 'subtitle' => 'Hisaab reports', 'chips' => [['all', 'All'], ['ready', 'Ready'], ['today', 'Today']]])
+        <div class="pf-cards" data-pf-cards>
+            <x-mobile-card title="Daily Sale Report" subtitle="Aaj ki sale" :amount="'Rs ' . number_format($salesTotal)" pill="Ready" pill-type="green" status="ready">
+                <a class="pf-act pf-act-green" href="{{ route('reports.index', ['from_date' => $fromDate, 'to_date' => $toDate]) }}">View</a>
+                <a class="pf-act pf-act-blue" href="{{ route('reports.pdf', ['from_date' => $fromDate, 'to_date' => $toDate]) }}">PDF</a>
+                <a class="pf-act pf-act-orange" target="_blank" href="{{ route('reports.print', ['from_date' => $fromDate, 'to_date' => $toDate, 'auto' => 1]) }}">Print</a>
+            </x-mobile-card>
+            <x-mobile-card title="Purchases Report" subtitle="Supplier purchases" :amount="'Rs ' . number_format($purchasesTotal)" pill="Ready" pill-type="green" status="ready">
+                <a class="pf-act pf-act-green" href="{{ route('purchases.index') }}">View</a>
+                <a class="pf-act pf-act-blue" href="{{ route('reports.export-xlsx', ['from_date' => $fromDate, 'to_date' => $toDate]) }}">Excel</a>
+                <a class="pf-act pf-act-orange" href="{{ route('reports.export', ['from_date' => $fromDate, 'to_date' => $toDate]) }}">CSV</a>
+            </x-mobile-card>
+            <x-mobile-card title="Expenses Report" subtitle="Roz ke kharchay" :amount="'Rs ' . number_format($expensesTotal)" pill="Ready" pill-type="green" status="ready">
+                <a class="pf-act pf-act-green" href="{{ route('expenses.index') }}">View</a>
+                <a class="pf-act pf-act-blue" href="{{ route('reports.pdf', ['from_date' => $fromDate, 'to_date' => $toDate]) }}">PDF</a>
+                <a class="pf-act pf-act-orange" target="_blank" href="{{ route('reports.print', ['from_date' => $fromDate, 'to_date' => $toDate, 'auto' => 1]) }}">Print</a>
+            </x-mobile-card>
+            <x-mobile-card title="Stock Report" subtitle="Tank stock" amount="Stock" pill="Ready" pill-type="green" status="ready">
+                <a class="pf-act pf-act-green" href="{{ route('reports.stock') }}">View</a>
+                <a class="pf-act pf-act-blue" target="_blank" href="{{ route('reports.stock.print', ['month' => now()->format('Y-m'), 'auto' => 1]) }}">PDF</a>
+                <a class="pf-act pf-act-orange" target="_blank" href="{{ route('reports.stock.print', ['month' => now()->format('Y-m'), 'auto' => 1]) }}">Print</a>
+            </x-mobile-card>
+            @foreach ($salesPage as $sale)
+                <x-mobile-card :title="$sale->product->name" :subtitle="$sale->invoice_no . ' • ' . number_format($sale->quantity, 2) . ' ' . $sale->product->unit . ' • ' . strtoupper($sale->payment_method)" :amount="'Rs ' . number_format($sale->total_amount)" pill="Sale" pill-type="blue" status="ready" :today="$sale->created_at?->isToday() ?? false" />
+            @endforeach
+        </div>
+        <div class="mt-4">{{ $salesPage->links() }}</div>
+    </section>
+
     {{-- Sales Report Table --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Sales Report ({{ $fromDate }} to {{ $toDate }})</h3>
         <table class="w-full text-left text-xs">
             <thead>

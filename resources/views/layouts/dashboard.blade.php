@@ -126,6 +126,69 @@
             table.mobile-card-table .action-row { flex-wrap:wrap; justify-content:flex-end; }
             table.mobile-card-table .action-row details > form { left:auto; right:0; max-width:85vw; }
         }
+
+        /* Mobile lists: Design 1 Customer Khata Cards picture same-to-same.
+           Avatar circle, naam+amount ek line, subtitle, status pill, rangdar actions,
+           gol search aur filter chips. Arrow nishan nahi. Laptop par ye section
+           chhupa rehta hai aur purani table waisi hi dikhti hai. */
+        .pf-mobile { display:none; }
+        @media (max-width: 1023px) {
+            .pf-mobile { display:block; }
+            .pf-desktop-only { display:none !important; }
+            .pf-page-head h2, .pf-page-head h1, .pf-page-head p { display:none !important; }
+            .pf-list-head { margin-bottom:.9rem; }
+            .pf-list-title { font-size:1.65rem; line-height:1.15; font-weight:800; color:#1a1a1a; letter-spacing:-.01em; }
+            .pf-list-subtitle { margin-top:.15rem; font-size:.92rem; color:#7a828e; font-weight:500; }
+            .pf-search {
+                display:block; width:100%; margin-top:.85rem; padding:.8rem 1.1rem;
+                background:#fff; border:1px solid #e6d5c3; border-radius:999px;
+                font-size:.95rem; color:#1a1a1a; outline:none;
+            }
+            .pf-search::placeholder { color:#8a94a3; }
+            .pf-chips { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.8rem; }
+            .pf-chip {
+                padding:.5rem 1.15rem; background:#fff; border:1px solid #e6d5c3;
+                border-radius:999px; font-size:.92rem; font-weight:700; color:#1a1a1a; cursor:pointer;
+            }
+            .pf-chip-active { background:linear-gradient(135deg,#ff7a00,#f24e00); border-color:#f24e00; color:#fff; }
+            .pf-cards { display:flex; flex-direction:column; gap:.85rem; }
+            .pf-card {
+                display:flex; gap:.9rem; align-items:flex-start;
+                background:#fff; border:1px solid #ead9c8; border-radius:1.25rem;
+                padding:.95rem 1rem; box-shadow:0 4px 18px rgba(230,74,25,.06);
+            }
+            .pf-avatar {
+                flex:0 0 3.25rem; width:3.25rem; height:3.25rem; border-radius:50%;
+                background:#fdeadd; color:#f26522; font-size:1.35rem; font-weight:800;
+                display:flex; align-items:center; justify-content:center;
+            }
+            .pf-card-main { flex:1; min-width:0; }
+            .pf-card-line { display:flex; align-items:baseline; justify-content:space-between; gap:.75rem; }
+            .pf-card-title { font-size:1.05rem; font-weight:800; color:#1a1a1a; overflow-wrap:anywhere; }
+            .pf-card-amount { flex:none; font-size:1.05rem; font-weight:800; color:#1a1a1a; white-space:nowrap; }
+            .pf-card-subline { align-items:center; margin-top:.1rem; }
+            .pf-card-subtitle { font-size:.88rem; color:#7a828e; font-weight:500; overflow-wrap:anywhere; }
+            .pf-pill { flex:none; padding:.18rem .65rem; border-radius:999px; font-size:.78rem; font-weight:700; white-space:nowrap; }
+            .pf-pill-red { background:#fde3e3; color:#e03131; }
+            .pf-pill-green { background:#d9f5e3; color:#0a8a4d; }
+            .pf-pill-orange { background:#ffe8d6; color:#e64a19; }
+            .pf-pill-blue { background:#e1ecfd; color:#1c5fd6; }
+            .pf-pill-grey { background:#eceff3; color:#5b6672; }
+            .pf-card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem 1.6rem; margin-top:.45rem; }
+            .pf-act { font-size:.95rem; font-weight:700; text-decoration:none; background:none; border:0; padding:0; cursor:pointer; }
+            .pf-act-green { color:#0a8a4d; } .pf-act-blue { color:#1c5fd6; }
+            .pf-act-orange { color:#f26522; } .pf-act-red { color:#e03131; }
+            .pf-act-form { display:inline-flex; margin:0; }
+            .pf-card-form { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; width:100%; margin-top:.35rem; }
+            .pf-card-form input, .pf-card-form select { flex:1 1 7rem; min-width:0; padding:.55rem .7rem; border:1px solid #e6d5c3; border-radius:.75rem; font-size:.9rem; background:#fff; }
+            .pf-card-form label { font-size:.85rem; font-weight:600; color:#3e2723; }
+            .pf-empty { background:#fff; border:1px solid #ead9c8; border-radius:1.25rem; padding:1.4rem 1rem; text-align:center; color:#7a828e; font-weight:600; }
+            .pf-section-label { font-size:1.05rem; font-weight:800; color:#1a1a1a; margin:.4rem 0 -.2rem; }
+        }
+        @media print {
+            .pf-mobile { display:none !important; }
+            .pf-desktop-only { display:block !important; }
+        }
         @media (max-width: 480px) {
             main { padding: 0.75rem !important; }
             h2 { font-size: 1.25rem !important; }
@@ -424,7 +487,7 @@
                 @unless ($hideSidebar) @include('partials.notification-bell') @endunless
 
                 @if ($hideSidebar)
-                    <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold whitespace-nowrap">← Back</a>
+                    <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold whitespace-nowrap">Back</a>
                 @endif
 
                 {{-- Pro User Profile Dropdown --}}
@@ -878,6 +941,36 @@
                         td.dataset.label = label;
                         if (i === 1 && labels[0] === 'S.No') td.classList.add('card-title');
                         else if (i === 0 && labels[0] !== 'S.No') td.classList.add('card-title');
+                    });
+                });
+            });
+        });
+    </script>
+    <script>
+        // Mobile list cards: gol search aur filter chips asal mein filter karte hain.
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('[data-pf-list]').forEach(function (list) {
+                var search = list.querySelector('.pf-search');
+                var chips = Array.from(list.querySelectorAll('.pf-chip'));
+                var cards = Array.from(list.querySelectorAll('.pf-card'));
+                var filter = 'all';
+                function apply() {
+                    var q = search ? search.value.trim().toLowerCase() : '';
+                    cards.forEach(function (card) {
+                        var okText = !q || card.textContent.toLowerCase().indexOf(q) !== -1;
+                        var okFilter = filter === 'all'
+                            || (filter === 'today' && card.dataset.today === '1')
+                            || (card.dataset.status || '').split(/\s+/).indexOf(filter) !== -1;
+                        card.style.display = okText && okFilter ? '' : 'none';
+                    });
+                }
+                if (search) search.addEventListener('input', apply);
+                chips.forEach(function (chip) {
+                    chip.addEventListener('click', function () {
+                        chips.forEach(function (c) { c.classList.remove('pf-chip-active'); });
+                        chip.classList.add('pf-chip-active');
+                        filter = chip.dataset.pfFilter || 'all';
+                        apply();
                     });
                 });
             });

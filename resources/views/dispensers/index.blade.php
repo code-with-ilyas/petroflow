@@ -9,7 +9,7 @@
             <p class="text-xs sm:text-sm text-slate-500">Add and manage dispenser units and their nozzles. Each nozzle links to a tank and product, so meter readings deduct the right stock. Deactivated dispensers/nozzles disappear from the meter dropdown — history stays safe.</p>
         </div>
         @if ($simpleMode !== 'index')
-            <a href="{{ route('dispensers.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">← Back to Dispensers</a>
+            <a href="{{ route('dispensers.index') }}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-navy-800 text-xs font-bold hover:bg-slate-50">Back to Dispensers</a>
         @endif
     </div>
 
@@ -125,7 +125,33 @@
 
     @if ($simpleMode === 'index')
         {{-- Dispensers Table --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <section class="pf-mobile" data-pf-list>
+            @include('partials.mobile-list-head', ['title' => 'Dispensers', 'subtitle' => 'Dispenser units aur unke nozzles', 'chips' => [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']]])
+            @can('stock.manage')
+                <a href="{{ route('dispensers.create') }}" class="pf-act pf-act-green">+ Add Dispenser</a>
+            @endcan
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($dispensers as $d)
+                    <x-mobile-card :title="$d->name" :subtitle="$d->code . ' • ' . $d->station->name" :amount="$d->nozzles_count . ' Nozzle(s)'" :pill="$d->is_active ? 'Active' : 'Inactive'" :pill-type="$d->is_active ? 'green' : 'red'" :status="$d->is_active ? 'active' : 'inactive'" :today="false">
+                        @can('stock.manage')
+                            <a href="{{ route('dispensers.edit', $d) }}" class="pf-act pf-act-blue">Edit</a>
+                            <form class="pf-act-form" method="POST" action="{{ route('dispensers.toggle', $d) }}">
+                                @csrf
+                                <button type="submit" class="pf-act {{ $d->is_active ? 'pf-act-orange' : 'pf-act-green' }}">{{ $d->is_active ? 'Deactivate' : 'Reactivate' }}</button>
+                            </form>
+                            <form class="pf-act-form" method="POST" action="{{ route('dispensers.destroy', $d) }}" onsubmit="return confirm('Delete {{ $d->name }}? This only works if it has no meter readings.')">
+                                @csrf
+                                <button type="submit" class="pf-act pf-act-red">Delete</button>
+                            </form>
+                        @endcan
+                    </x-mobile-card>
+                @empty
+                    <div class="pf-empty">No dispensers yet. Add the first dispenser with the Add Dispenser button.</div>
+                @endforelse
+            </div>
+            <div class="mt-4">{{ $dispensers->links() }}</div>
+        </section>
+        <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <h3 class="text-base font-extrabold text-navy-800">Dispensers</h3>
                 <div class="flex flex-wrap items-center gap-2">
@@ -190,7 +216,33 @@
         </div>
 
         {{-- Nozzles Table --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <section class="pf-mobile" data-pf-list>
+            @include('partials.mobile-list-head', ['title' => 'Nozzles', 'subtitle' => 'Tank aur product se linked nozzles', 'chips' => [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']]])
+            @can('stock.manage')
+                <a href="{{ route('nozzles.create') }}" class="pf-act pf-act-green">+ Add Nozzle</a>
+            @endcan
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($nozzles as $n)
+                    <x-mobile-card :title="$n->name" :subtitle="$n->nozzle_number . ' • ' . $n->station->code . ' • ' . $n->readings_count . ' reading(s) • ' . $n->dispenser->name . ' (' . $n->dispenser->code . ') • ' . ($n->tank?->name ?? 'No tank') . ' / ' . $n->product->name" :amount="number_format($n->current_reading, 2)" :pill="$n->is_active ? 'Active' : 'Inactive'" :pill-type="$n->is_active ? 'green' : 'red'" :status="$n->is_active ? 'active' : 'inactive'" :today="false">
+                        @can('stock.manage')
+                            <a href="{{ route('nozzles.edit', $n) }}" class="pf-act pf-act-blue">Edit</a>
+                            <form class="pf-act-form" method="POST" action="{{ route('nozzles.toggle', $n) }}">
+                                @csrf
+                                <button type="submit" class="pf-act {{ $n->is_active ? 'pf-act-orange' : 'pf-act-green' }}">{{ $n->is_active ? 'Deactivate' : 'Reactivate' }}</button>
+                            </form>
+                            <form class="pf-act-form" method="POST" action="{{ route('nozzles.destroy', $n) }}" onsubmit="return confirm('Delete {{ $n->name }}? This only works if it has no meter readings.')">
+                                @csrf
+                                <button type="submit" class="pf-act pf-act-red">Delete</button>
+                            </form>
+                        @endcan
+                    </x-mobile-card>
+                @empty
+                    <div class="pf-empty">No nozzles yet. Add the first nozzle with the Add Nozzle button.</div>
+                @endforelse
+            </div>
+            <div class="mt-4">{{ $nozzles->links() }}</div>
+        </section>
+        <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <h3 class="text-base font-extrabold text-navy-800">Nozzles</h3>
                 <div class="flex flex-wrap items-center gap-2">

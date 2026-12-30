@@ -21,7 +21,25 @@
         @endif
     </form>
 
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Audit Trail', 'subtitle' => 'Who did what, and when', 'chips' => [['all', 'All'], ['today', 'Today']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($logs as $log)
+                @php
+                    $pfChange = collect([
+                        $log->old_values ? 'Was: ' . collect($log->old_values)->map(fn ($v, $k) => $k . ': ' . (is_bool($v) ? ($v ? 'yes' : 'no') : $v))->implode(', ') : null,
+                        $log->new_values ? collect($log->new_values)->map(fn ($v, $k) => $k . ': ' . (is_bool($v) ? ($v ? 'yes' : 'no') : $v))->implode(', ') : null,
+                    ])->filter()->implode(' • ');
+                    $pfSubtitle = collect([$log->user?->email, $log->created_at->format('d M Y h:i A'), $log->model_type ? class_basename($log->model_type) . ' #' . $log->model_id : '—', $pfChange, 'IP ' . ($log->ip_address ?? '—')])->filter()->implode(' • ');
+                @endphp
+                <x-mobile-card :title="$log->user?->name ?? 'System'" :subtitle="$pfSubtitle" :amount="$log->action" :pill="$log->model_type ? class_basename($log->model_type) : '—'" pill-type="blue" :status="$log->created_at->isToday() ? 'today' : 'older'" :today="$log->created_at->isToday()"></x-mobile-card>
+            @empty
+                <div class="pf-empty">No audit entries yet for this selection.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $logs->links() }}</div>
+    </section>
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500">

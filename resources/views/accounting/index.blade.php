@@ -9,7 +9,7 @@
             <p class="text-xs sm:text-sm text-slate-500">Chart of Accounts, Balanced Journal Entries, Trial Balance, Profit &amp; Loss, and Balance Sheet.</p>
         </div>
         @if (($simpleMode ?? 'index') !== 'index')
-            <a href="{{ route('accounting.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">&larr; Back</a>
+            <a href="{{ route('accounting.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto">Back</a>
         @else
             @can('accounting.manage')
                 <a href="{{ route('accounting.entries.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold self-start sm:self-auto">+ Post Journal Entry</a>
@@ -76,7 +76,18 @@
     @if (($simpleMode ?? 'index') === 'index')
     <div class="grid lg:grid-cols-12 gap-5">
         {{-- Trial Balance --}}
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <section class="pf-mobile" data-pf-list>
+            @include('partials.mobile-list-head', ['title' => 'Trial Balance', 'subtitle' => 'Account-wise debit and credit', 'chips' => [['all', 'All'], ['debit', 'Debit'], ['credit', 'Credit']]])
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($trialRows as $row)
+                    <x-mobile-card :title="$row['code'] . ' — ' . $row['name']" :subtitle="'Debit ' . number_format($row['debit'], 2) . ' • Credit ' . number_format($row['credit'], 2)" :amount="($row['debit'] > 0 ? 'Dr Rs. ' . number_format($row['debit'], 2) : 'Cr Rs. ' . number_format($row['credit'], 2))" :pill="$row['debit'] > 0 ? 'Debit' : 'Credit'" :pill-type="$row['debit'] > 0 ? 'blue' : 'green'" :status="$row['debit'] > 0 ? 'debit' : 'credit'" :today="false"></x-mobile-card>
+                @empty
+                    <div class="pf-empty">No posted entries yet.</div>
+                @endforelse
+                <x-mobile-card title="Total" :subtitle="'Credit Rs. ' . number_format($totalCredit, 2)" :amount="'Dr Rs. ' . number_format($totalDebit, 2)" pill="Total" pill-type="grey" status="all" :today="false"></x-mobile-card>
+            </div>
+        </section>
+        <div class="pf-desktop-only lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Trial Balance</h3>
             <table class="w-full text-left text-xs">
                 <thead>
@@ -110,7 +121,31 @@
         </div>
 
         {{-- Journal Entries --}}
-        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+        <section class="pf-mobile" data-pf-list>
+            @include('partials.mobile-list-head', ['title' => 'Journal Entries', 'subtitle' => 'Posted and reversed entries', 'chips' => [['all', 'All'], ['posted', 'Posted'], ['reversed', 'Reversed']]])
+            <div class="pf-cards" data-pf-cards>
+                @forelse ($entries as $je)
+                    @php
+                        $pfLines = $je->lines->map(fn ($line) => $line->account->code . ' ' . $line->account->name . ':' . ($line->debit > 0 ? ' Dr ' . number_format($line->debit, 2) : '') . ($line->credit > 0 ? ' Cr ' . number_format($line->credit, 2) : ''))->implode(' • ');
+                        $pfSubtitle = collect([$je->description, $je->entry_date->format('d M Y'), $pfLines])->filter()->implode(' • ');
+                    @endphp
+                    <x-mobile-card :title="$je->entry_no" :subtitle="$pfSubtitle" :amount="'Rs. ' . number_format($je->lines->sum('debit'), 2)" :pill="ucfirst($je->status)" :pill-type="$je->status === 'posted' ? 'green' : 'red'" :status="$je->status" :today="$je->entry_date->isToday()">
+                        @if ($je->status === 'posted')
+                            <form class="pf-act-form" method="POST" action="{{ route('accounting.entries.reverse', $je) }}">
+                                @csrf
+                                <button type="submit" class="pf-act pf-act-orange">Reverse</button>
+                            </form>
+                        @else
+                            <span class="pf-act pf-act-red">Reversed</span>
+                        @endif
+                    </x-mobile-card>
+                @empty
+                    <div class="pf-empty">No journal entries yet.</div>
+                @endforelse
+            </div>
+            <div class="mt-4">{{ $entries->links() }}</div>
+        </section>
+        <div class="pf-desktop-only lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Journal Entries</h3>
             <table class="w-full text-left text-xs">
                 <thead>

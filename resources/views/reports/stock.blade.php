@@ -54,7 +54,18 @@
     </div>
 
     {{-- Current Stock Breakdown Table --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Current Stock', 'subtitle' => $monthLabel . ' stock and valuation', 'chips' => [['all', 'All'], ['ok', 'In Stock'], ['low', 'Low Stock']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($rows as $row)
+                <x-mobile-card :title="$row['name']" :subtitle="strtoupper($row['category']) . ' • ' . $row['station_name'] . ' • Purchased ' . number_format($row['purchased_qty'], 2) . ' • Sold ' . number_format($row['sold_qty'], 2) . ' • Cost Rs ' . number_format($row['cost_value'], 2) . ' • Retail Rs ' . number_format($row['retail_value'], 2)" :amount="number_format($row['current_stock'], 2) . ' ' . $row['unit']" :pill="$row['is_low_stock'] ? 'Low Stock' : 'In Stock'" :pill-type="$row['is_low_stock'] ? 'red' : 'green'" :status="$row['is_low_stock'] ? 'low' : 'ok'" :today="false" />
+            @empty
+                <div class="pf-empty">No products configured.</div>
+            @endforelse
+        </div>
+    </section>
+
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto pf-desktop-only">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Current Stock &amp; Valuation Breakdown ({{ $monthLabel }})</h3>
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>
@@ -94,7 +105,18 @@
     </div>
 
     {{-- Saved Month-End Snapshots --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Month-End Snapshots', 'subtitle' => 'Saved month-end stock snapshots', 'chips' => [['all', 'All']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($snapshots as $snap)
+                <x-mobile-card :title="$snap->report_month" :subtitle="$snap->station->name . ' • ' . $snap->total_products . ' Products • Cost Rs ' . number_format($snap->total_cost_value, 2) . ' • Retail Rs ' . number_format($snap->total_retail_value, 2) . ' • ' . $snap->generated_at->format('d M Y H:i')" :amount="number_format($snap->total_stock_qty, 2)" pill="Saved" pill-type="blue" status="all" :today="$snap->generated_at->isToday()" />
+            @empty
+                <div class="pf-empty">No month-end snapshots saved yet.</div>
+            @endforelse
+        </div>
+    </section>
+
+    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto pf-desktop-only">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Saved Month-End Stock Snapshots</h3>
         <table class="w-full text-left text-xs">
             <thead>

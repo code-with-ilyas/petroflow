@@ -10,7 +10,7 @@
         </div>
         <div class="flex items-center gap-2 self-start sm:self-auto">
             @if (($simpleMode ?? 'index') !== 'index')
-                <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">&larr; Back</a>
+                <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Back</a>
             @else
                 @can('employees.manage')
                     <a href="{{ route('employees.create') }}" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">+ Add Employee</a>
@@ -137,8 +137,32 @@
         </div>
     </div>
 
+    {{-- Mobile: Design 1 Employees cards picture same-to-same --}}
+    <section class="pf-mobile" data-pf-list>
+        @include('partials.mobile-list-head', ['title' => 'Employees', 'subtitle' => 'Staff list', 'chips' => [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']]])
+        <div class="pf-cards" data-pf-cards>
+            @forelse ($employees as $emp)
+                @php $empRoleMobile = $emp->getRoleNames()->first() ?? 'No Role'; $empProtectedMobile = $emp->hasAnyRole(['Super Admin', 'Business Owner']); @endphp
+                <x-mobile-card :title="$emp->name" :subtitle="$empRoleMobile . ' • ' . $emp->email . ' • ' . ($emp->stations->pluck('name')->implode(', ') ?: 'All Tenant Stations')" :amount="$emp->is_active ? 'Active' : 'Inactive'" :pill="$emp->is_active ? 'On Duty' : 'Off'" :pill-type="$emp->is_active ? 'green' : 'grey'" :status="$emp->is_active ? 'active' : 'inactive'">
+                    @if ($emp->id !== auth()->id())
+                        @if (! $empProtectedMobile)
+                            <a class="pf-act pf-act-blue" href="{{ route('employees.edit', $emp) }}">Edit</a>
+                        @endif
+                        <form class="pf-act-form" method="POST" action="{{ route('employees.toggle', $emp) }}">
+                            @csrf
+                            <button type="submit" class="pf-act pf-act-orange">{{ $emp->is_active ? 'Deactivate' : 'Activate' }}</button>
+                        </form>
+                    @endif
+                </x-mobile-card>
+            @empty
+                <div class="pf-empty">No employees yet.</div>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $employees->links() }}</div>
+    </section>
+
     {{-- Staff Directory --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
+    <div class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 overflow-x-auto">
         <h3 class="text-base font-extrabold text-navy-800 mb-3">Staff Directory</h3>
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>
