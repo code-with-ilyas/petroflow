@@ -47,7 +47,7 @@
     @can('sales.create')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Dispatch New Driver Trip (Auto-Records Fuel Sale)</h3>
-            <form method="POST" action="{{ route('trips.store') }}" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <form method="POST" action="{{ route('trips.store') }}" class="pf-entry-form grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs" data-pf-mode="create">
                 @csrf
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">Station</label>

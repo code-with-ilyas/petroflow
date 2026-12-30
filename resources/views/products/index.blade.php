@@ -18,7 +18,7 @@
         @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Product</h3>
-            <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" class="pf-entry-form grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs" data-pf-mode="create">
                 @csrf
                 <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                     @foreach ($stations as $st)
@@ -56,7 +56,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Edit Product — {{ $editRecord->name }}</h3>
             @if ($editRecord->image_path)<img src="{{ $editRecord->imageUrl() }}" alt="{{ $editRecord->name }}" class="w-16 h-16 rounded-xl object-cover border border-slate-200 mb-3">@endif
-            <form method="POST" action="{{ route('products.update', $editRecord) }}" enctype="multipart/form-data" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <form method="POST" action="{{ route('products.update', $editRecord) }}" enctype="multipart/form-data" class="pf-entry-form grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs" data-pf-mode="edit">
                 @csrf
                 <input type="text" name="name" value="{{ $editRecord->name }}" required placeholder="Product Name" class="px-3 py-2 rounded-xl border border-slate-300" title="Product Name">
                 <select name="category" required class="px-3 py-2 rounded-xl border border-slate-300" title="Category">

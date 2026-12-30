@@ -29,7 +29,7 @@
     @can('employees.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Register Employee</h3>
-            <form method="POST" action="{{ route('employees.store') }}" enctype="multipart/form-data" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <form method="POST" action="{{ route('employees.store') }}" enctype="multipart/form-data" class="pf-entry-form grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs" data-pf-mode="create">
                 @csrf
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 mb-1">Full Name</label>
@@ -234,7 +234,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 max-w-2xl">
             <h3 class="text-base font-extrabold text-navy-800 mb-1">Update: {{ $editRecord->name }}</h3>
             <p class="text-xs text-slate-500 mb-4">Update Employee Assignment — role aur authorized station(s) change karen.</p>
-            <form method="POST" action="{{ route('employees.update', $editRecord) }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('employees.update', $editRecord) }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="edit">
                 @csrf
                 <div class="grid sm:grid-cols-2 gap-3">
                     <div>
@@ -279,7 +279,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800">{{ $isRoleEdit ? 'Permissions: ' . $editRecord->name : 'Create New Role' }}</h3>
             <p class="text-xs text-slate-500 mb-4">{{ $isRoleEdit ? 'Check or uncheck permissions for this role. Changes apply immediately.' : 'Define a new role and pick only the permissions it needs.' }}</p>
-            <form method="POST" action="{{ $isRoleEdit ? route('employees.roles.permissions', $editRecord) : route('employees.roles.store') }}" class="space-y-4">
+            <form method="POST" action="{{ $isRoleEdit ? route('employees.roles.permissions', $editRecord) : route('employees.roles.store') }}" class="space-y-4 pf-entry-form" data-pf-mode="{{ $isRoleEdit ? 'edit' : 'create' }}">
                 @csrf
                 @if (! $isRoleEdit)
                     <div>

@@ -63,8 +63,8 @@
                     with the backup file. A safety backup of the current data is saved on the server first.
                     Type <strong>RESTORE</strong> and enter your password to confirm.
                 </p>
-                <form method="POST" action="{{ route('backup.restore') }}" enctype="multipart/form-data" class="space-y-3 text-xs"
-                      onsubmit="return confirm('Restore will replace ALL current data. Continue?')">
+                <form method="POST" action="{{ route('backup.restore') }}" enctype="multipart/form-data" class="pf-entry-form space-y-3 text-xs"
+                      onsubmit="return confirm('Restore will replace ALL current data. Continue?')" data-pf-mode="create">
                     @csrf
                     <input type="file" name="backup_file" required accept=".json"
                         class="w-full px-3 py-2 rounded-xl border border-slate-300">

@@ -64,7 +64,7 @@
 
     <div class="grid lg:grid-cols-12 gap-6">
         {{-- Color Pickers Form --}}
-        <form id="themeForm" method="POST" action="{{ route('admin.themes.update') }}" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 card-shadow p-6 space-y-4">
+        <form id="themeForm" method="POST" action="{{ route('admin.themes.update') }}" class="pf-entry-form lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 card-shadow p-6 space-y-4" data-pf-mode="edit">
             @csrf
             <input type="hidden" name="tenant_id" value="{{ $selectedTenant?->id }}">
             <h3 class="text-base font-extrabold text-navy-800 border-b border-slate-100 pb-2">Custom Color Controls</h3>

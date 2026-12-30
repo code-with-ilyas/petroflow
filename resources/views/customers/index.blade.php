@@ -31,7 +31,7 @@
         <div id="add-customer" class="bg-white rounded-2xl border-2 border-emerald-200 card-shadow p-5 scroll-mt-24 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-1">+ Add Customer Manually</h3>
             <p class="text-[11px] text-slate-500 mb-3">Walk-in ke ilawa regular/udhar customer yahan register karen — phir woh sale screen ke customer dropdown mein foran nazar ayega.</p>
-            <form method="POST" action="{{ route('customers.store') }}" class="grid grid-cols-2 gap-3 text-xs">
+            <form method="POST" action="{{ route('customers.store') }}" class="pf-entry-form grid grid-cols-2 gap-3 text-xs" data-pf-mode="create">
                 @csrf
                 <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                     @foreach ($stations as $st)
@@ -55,7 +55,7 @@
         @if (($simpleMode ?? 'index') === 'pay')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Receive Udhar Payment</h3>
-            <form method="POST" action="{{ route('customers.pay') }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('customers.pay') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                 @csrf
                 <div class="grid grid-cols-2 gap-3">
                     <select name="customer_id" required class="px-3 py-2 rounded-xl border border-slate-300">

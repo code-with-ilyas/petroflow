@@ -26,7 +26,7 @@
         @if (($simpleMode ?? 'index') === 'create')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Fuel / Product Purchase</h3>
-            <form method="POST" action="{{ route('purchases.store') }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('purchases.store') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                 @csrf
                 <div class="grid grid-cols-2 gap-3">
                     <select name="supplier_id" required class="px-3 py-2 rounded-xl border border-slate-300">
@@ -57,7 +57,7 @@
             @if (($simpleMode ?? 'index') === 'pay')
             <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
                 <h3 class="text-base font-extrabold text-navy-800 mb-3">Pay Supplier</h3>
-                <form method="POST" action="{{ route('purchases.pay') }}" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <form method="POST" action="{{ route('purchases.pay') }}" class="pf-entry-form grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" data-pf-mode="create">
                     @csrf
                     <select name="supplier_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                         @foreach ($suppliers as $sup)
@@ -78,7 +78,7 @@
             @if (($simpleMode ?? 'index') === 'supplier')
             <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
                 <h3 class="text-base font-extrabold text-navy-800 mb-3">Register New Supplier</h3>
-                <form method="POST" action="{{ route('purchases.suppliers.store') }}" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <form method="POST" action="{{ route('purchases.suppliers.store') }}" class="pf-entry-form grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" data-pf-mode="create">
                     @csrf
                     <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                         @foreach ($stations as $st)
@@ -154,7 +154,7 @@
         @if (($simpleMode ?? 'index') === 'return')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Purchase Return</h3>
-            <form method="POST" action="{{ route('purchases.returns.store') }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('purchases.returns.store') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                 @csrf
                 <select name="purchase_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                     @foreach ($allPurchases as $pur)

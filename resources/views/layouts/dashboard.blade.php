@@ -196,6 +196,71 @@
             .text-2xl { font-size: 1.35rem !important; }
         }
 
+        /* Mobile create/edit forms: Design 1 Side by Side Pairs picture same-to-same.
+           Orange header + CREATE/EDIT pill, cream background, uppercase labels,
+           safed gol input orange dot ke saath, jahan fit ho 2 fields side by side,
+           naam/address/notes full width, neeche Cancel + Save. Create aur Edit
+           ek hi design. Laptop par kuch nahi badalta (sirf mobile media query). */
+        .pf-form-head, .pf-flabel { display:none; }
+        @media (max-width: 1023px) {
+            body.pf-form-page main { background:#fdf6ee; }
+            .pf-form-head {
+                display:block; position:relative; overflow:hidden;
+                margin:0 0 1.1rem; padding:1.15rem 1.2rem 1.25rem;
+                background:linear-gradient(120deg,#ff8a00,#ff5e00 55%,#f24e00);
+                border-radius:1.4rem; color:#fff;
+            }
+            .pf-form-head::before { content:""; position:absolute; right:-3.2rem; top:-4.5rem; width:11rem; height:11rem; border-radius:50%; background:rgba(216,67,21,.55); }
+            .pf-form-head::after { content:""; position:absolute; left:-3.5rem; bottom:-5.5rem; width:10rem; height:10rem; border-radius:50%; background:rgba(255,167,38,.45); }
+            .pf-form-brand { position:relative; z-index:1; font-size:.72rem; font-weight:800; letter-spacing:.14em; opacity:.92; }
+            .pf-form-title { position:relative; z-index:1; margin-top:.15rem; font-size:1.7rem; line-height:1.12; font-weight:800; letter-spacing:-.01em; max-width:78%; }
+            .pf-form-sub { position:relative; z-index:1; margin-top:.2rem; font-size:.92rem; font-weight:500; opacity:.95; }
+            .pf-form-pill { position:absolute; z-index:1; right:1rem; top:1.15rem; background:#fff; color:#f24e00; font-size:.78rem; font-weight:800; letter-spacing:.06em; padding:.5rem 1rem; border-radius:999px; }
+            .pf-hide-mobile { display:none !important; }
+            .pf-form-card { background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; }
+            form.pf-mform {
+                display:grid !important; grid-template-columns:1fr 1fr !important;
+                gap:.9rem .7rem; align-items:start;
+                background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important;
+            }
+            form.pf-mform > div:not(.pf-field):not(.pf-form-actions),
+            form.pf-mform > section, form.pf-mform > fieldset { display:contents; }
+            form.pf-mform > * { grid-column:span 2; min-width:0; }
+            form.pf-mform .pf-field { grid-column:span 1; min-width:0; margin:0 !important; }
+            form.pf-mform .pf-field.pf-full { grid-column:span 2; }
+            form.pf-mform h3, form.pf-mform h4 { grid-column:span 2; font-size:1rem; font-weight:800; color:#1a1a1a; margin:.4rem 0 0; }
+            .pf-flabel { display:block; font-size:.68rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#8d7b72; margin:0 0 .35rem .1rem; }
+            form.pf-mform .pf-field > label:not(.pf-flabel) { font-size:.68rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#8d7b72; }
+            form.pf-mform input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+            form.pf-mform select, form.pf-mform textarea, form.pf-mform .pro-select-trigger {
+                width:100% !important; min-height:3.1rem; box-sizing:border-box;
+                padding:.8rem .8rem .8rem 1.65rem !important;
+                background:radial-gradient(circle at 15px 50%, #ff6d00 4px, transparent 4.6px) no-repeat #fff !important;
+                border:1px solid #ecd9c6 !important; border-radius:.95rem !important;
+                font-size:1rem !important; font-weight:700; color:#1a1a1a !important;
+            }
+            form.pf-mform textarea { min-height:3.4rem; }
+            form.pf-mform input[type="file"] { padding:.7rem .8rem !important; font-size:.85rem !important; }
+            form.pf-mform input[type="color"] { padding:.3rem .3rem .3rem 1.65rem !important; }
+            form.pf-mform .pf-field-check {
+                display:flex; align-items:center; gap:.55rem; min-height:3.1rem; box-sizing:border-box;
+                background:#fff; border:1px solid #ecd9c6; border-radius:.95rem; padding:.7rem .8rem;
+                font-size:.9rem; font-weight:700; color:#1a1a1a; text-transform:none; letter-spacing:0;
+            }
+            form.pf-mform .pf-field-check input { width:1.15rem; height:1.15rem; accent-color:#ff6d00; flex:none; }
+            .pf-form-actions { grid-column:span 2; display:flex; gap:.7rem; margin-top:.6rem; }
+            .pf-form-cancel {
+                flex:0 0 32%; display:flex; align-items:center; justify-content:center;
+                background:#fdeadd; color:#f26522; font-size:1.02rem; font-weight:800;
+                border-radius:1rem; padding:1rem .5rem; text-decoration:none;
+            }
+            .pf-form-actions button[type="submit"], .pf-form-actions input[type="submit"] {
+                flex:1; background:linear-gradient(120deg,#ff8a00,#f24e00) !important; color:#fff !important;
+                font-size:1.05rem; font-weight:800; border:0; border-radius:1rem; padding:1rem .5rem;
+                box-shadow:0 10px 24px rgba(242,78,0,.28); cursor:pointer;
+            }
+        }
+
     </style>
     <script>
         tailwind.config = {
@@ -973,6 +1038,115 @@
                         apply();
                     });
                 });
+            });
+        });
+    </script>
+    <script>
+        // Mobile create/edit forms: Design 1 Side by Side Pairs picture same-to-same.
+        // Sirf pf-entry-form wale forms (Daily Entry / POS is mein nahi hain),
+        // sirf mobile par. Create aur Edit ek hi design, sirf pill aur button badalta hai.
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!window.matchMedia('(max-width: 1023px)').matches) return;
+            var forms = Array.from(document.querySelectorAll('form.pf-entry-form'));
+            if (!forms.length) return;
+            document.body.classList.add('pf-form-page');
+            var fullNames = /(^|_)(name|address|notes|note|description|email|title|remarks|reason|station_id)($|_)/;
+            function cleanLabel(text) {
+                return (text || '').replace(/\s+/g, ' ')
+                    .replace(/\((optional|e\.g\.[^)]*)\)/gi, '')
+                    .replace(/\s*\(Rs\.?\)\s*/gi, ' ')
+                    .replace(/[:*]+$/, '').trim();
+            }
+            function humanize(name) {
+                return (name || '').replace(/\[\]$/, '').replace(/_id$/, '')
+                    .split('_').map(function (w) { return w ? w[0].toUpperCase() + w.slice(1) : w; }).join(' ');
+            }
+            forms.forEach(function (form) {
+                form.classList.add('pf-mform');
+                var card = form.parentElement;
+                var heading = card ? card.querySelector(':scope > h3, :scope > h4') : null;
+                if (!heading) heading = form.querySelector('h3, h4');
+                var pageTitle = document.querySelector('main h2');
+                var title = heading ? heading.textContent.replace(/\s+/g, ' ').replace(/^\+/, '').trim()
+                    : (pageTitle ? pageTitle.textContent.trim() : 'Form');
+                var mode = form.dataset.pfMode === 'edit' ? 'EDIT' : 'CREATE';
+                var head = document.createElement('div');
+                head.className = 'pf-form-head';
+                head.innerHTML = '<div class="pf-form-brand">PETROFLOW</div>'
+                    + '<div class="pf-form-title"></div>'
+                    + '<div class="pf-form-sub">Create / Edit same design</div>'
+                    + '<span class="pf-form-pill">' + mode + '</span>';
+                head.querySelector('.pf-form-title').textContent = title;
+                var anchor = (card && heading && card.contains(form)) ? card : form;
+                anchor.parentNode.insertBefore(head, anchor);
+                if (card && heading) { card.classList.add('pf-form-card'); heading.classList.add('pf-hide-mobile'); }
+                if (pageTitle) pageTitle.classList.add('pf-hide-mobile');
+                var pageSub = document.querySelector('main h2 + p');
+                if (pageSub) pageSub.classList.add('pf-hide-mobile');
+
+                var backLink = Array.from(document.querySelectorAll('main a')).find(function (a) {
+                    return /^←?\s*Back\b/i.test(a.textContent.trim()) && !form.contains(a);
+                });
+                if (backLink) backLink.classList.add('pf-hide-mobile');
+
+                form.querySelectorAll('input, select, textarea').forEach(function (field) {
+                    var type = (field.getAttribute('type') || '').toLowerCase();
+                    if (['hidden', 'submit', 'button', 'reset', 'image'].indexOf(type) !== -1) return;
+                    if (field.closest('table, .pf-mobile, .pro-select-panel')) return;
+                    var wrapLabel = field.closest('label');
+                    var parent = field.parentElement;
+                    var siblingLabel = parent && parent !== form ? parent.querySelector(':scope > label') : null;
+                    var wrapper;
+                    if (wrapLabel && wrapLabel !== form) {
+                        wrapper = wrapLabel;
+                    } else if (siblingLabel && parent.querySelectorAll('input, select, textarea').length === 1) {
+                        wrapper = parent;
+                        siblingLabel.classList.add('pf-flabel');
+                    } else {
+                        wrapper = document.createElement('div');
+                        var target = field.closest('.pro-select-wrapper') || field;
+                        target.parentNode.insertBefore(wrapper, target);
+                        wrapper.appendChild(target);
+                        var label = (wrapper.parentElement && wrapper.parentElement !== form)
+                            ? wrapper.parentElement.querySelector(':scope > label') : null;
+                        if (label) {
+                            label.classList.add('pf-flabel');
+                        } else {
+                            label = document.createElement('label');
+                            label.className = 'pf-flabel';
+                            label.textContent = cleanLabel(field.getAttribute('placeholder') || field.getAttribute('title')
+                                || field.getAttribute('aria-label') || humanize(field.getAttribute('name')));
+                        }
+                        wrapper.insertBefore(label, wrapper.firstChild);
+                    }
+                    wrapper.classList.add('pf-field');
+                    var name = field.getAttribute('name') || '';
+                    var ph = field.getAttribute('placeholder') || '';
+                    if (field.tagName === 'TEXTAREA' || ['email', 'url', 'file'].indexOf(type) !== -1
+                        || fullNames.test(name) || /address|notes|description/i.test(ph)
+                        || /col-span-2/.test(field.className || '')) {
+                        wrapper.classList.add('pf-full');
+                    }
+                    if (type === 'checkbox' || type === 'radio') wrapper.classList.add('pf-field-check');
+                });
+
+                var submits = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
+                var submit = submits[submits.length - 1];
+                if (submit) {
+                    var actions = document.createElement('div');
+                    actions.className = 'pf-form-actions';
+                    var cancel = Array.from(form.querySelectorAll('a')).find(function (a) {
+                        return /cancel/i.test(a.textContent);
+                    });
+                    if (!cancel && backLink) {
+                        cancel = document.createElement('a');
+                        cancel.href = backLink.href;
+                        cancel.textContent = 'Cancel';
+                    }
+                    if (cancel) { cancel.className = 'pf-form-cancel'; actions.appendChild(cancel); }
+                    actions.appendChild(submit);
+                    form.appendChild(actions);
+                }
             });
         });
     </script>

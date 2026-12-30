@@ -18,7 +18,7 @@
         @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Fuel Tank</h3>
-            <form method="POST" action="{{ route('tanks.store') }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('tanks.store') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                 @csrf
                 <div class="grid sm:grid-cols-2 gap-3">
                     <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
@@ -49,7 +49,7 @@
         @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Physical Dip Reading</h3>
-            <form method="POST" action="{{ route('tanks.dip') }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('tanks.dip') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                 @csrf
                 <select name="tank_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                     @foreach ($allTanks->where('is_active', true) as $tank)
@@ -76,7 +76,7 @@
         @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Edit Tank — {{ $editRecord->name }}</h3>
-            <form method="POST" action="{{ route('tanks.update', $editRecord) }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('tanks.update', $editRecord) }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="edit">
                 @csrf
                 <input type="text" name="name" value="{{ $editRecord->name }}" required placeholder="Tank Name" class="w-full px-3 py-2 rounded-xl border border-slate-300" title="Tank Name">
                 <div class="grid sm:grid-cols-2 gap-3">

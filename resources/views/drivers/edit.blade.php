@@ -14,7 +14,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-6 max-w-2xl">
-        <form method="POST" action="{{ route('drivers.update', $driver) }}" class="space-y-4 text-xs">
+        <form method="POST" action="{{ route('drivers.update', $driver) }}" class="pf-entry-form space-y-4 text-xs" data-pf-mode="edit">
             @csrf
 
             <div class="grid sm:grid-cols-2 gap-4">

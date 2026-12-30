@@ -15,7 +15,7 @@
     @if ($tenant->canAddStation())
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Add New Station</h3>
-            <form method="POST" action="{{ route('stations.store') }}" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <form method="POST" action="{{ route('stations.store') }}" class="pf-entry-form grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs" data-pf-mode="create">
                 @csrf
                 <input type="text" name="name" required placeholder="Station Name (e.g. City Branch)" class="px-3 py-2 rounded-xl border border-slate-300">
                 <input type="text" name="code" required placeholder="Code (e.g. PHN-03)" class="px-3 py-2 rounded-xl border border-slate-300">
