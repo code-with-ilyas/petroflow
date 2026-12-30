@@ -28,7 +28,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="space-y-4 text-xs sm:text-sm">
+            <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="pf-entry-form space-y-4 text-xs sm:text-sm" data-pf-mode="edit">
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-navy-800 mb-1">Full Name</label>
@@ -51,7 +51,7 @@
         {{-- Change Password --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-6">
             <h3 class="text-base font-extrabold text-navy-800 mb-4">Change Password</h3>
-            <form method="POST" action="{{ route('profile.password') }}" class="space-y-4 text-xs sm:text-sm">
+            <form method="POST" action="{{ route('profile.password') }}" class="pf-entry-form space-y-4 text-xs sm:text-sm" data-pf-mode="edit">
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-navy-800 mb-1">Current Password</label>

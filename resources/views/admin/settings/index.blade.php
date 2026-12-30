@@ -70,7 +70,7 @@
         @endif
     </div>
 
-    <form id="siteSettingsForm" method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-6 text-xs sm:text-sm">
+    <form id="siteSettingsForm" method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="pf-entry-form space-y-6 text-xs sm:text-sm" data-pf-mode="edit">
         @csrf
         <input type="hidden" name="tenant_id" value="{{ $selectedTenant?->id }}">
 

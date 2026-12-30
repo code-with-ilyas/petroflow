@@ -86,7 +86,7 @@
         {{-- Open Shift --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Open Employee Shift</h3>
-            <form method="POST" action="{{ route('closings.shifts.open') }}" class="grid grid-cols-3 gap-2 text-xs">
+            <form method="POST" action="{{ route('closings.shifts.open') }}" class="pf-entry-form grid grid-cols-3 gap-2 text-xs" data-pf-mode="create">
                 @csrf
                 <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                     @foreach ($stations as $st)
@@ -108,7 +108,7 @@
         {{-- Daily Closing Reconciliation --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Generate Daily Closing</h3>
-            <form method="POST" action="{{ route('closings.store') }}" class="grid grid-cols-2 gap-3 text-xs">
+            <form method="POST" action="{{ route('closings.store') }}" class="pf-entry-form grid grid-cols-2 gap-3 text-xs" data-pf-mode="create">
                 @csrf
                 <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                     @foreach ($stations as $st)

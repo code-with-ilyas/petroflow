@@ -18,7 +18,7 @@
         @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Dispenser</h3>
-            <form method="POST" action="{{ route('dispensers.store') }}" class="grid sm:grid-cols-2 gap-3 text-xs">
+            <form method="POST" action="{{ route('dispensers.store') }}" class="pf-entry-form grid sm:grid-cols-2 gap-3 text-xs" data-pf-mode="create">
                 @csrf
                 <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                     @foreach ($stations as $st)
@@ -39,7 +39,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Nozzle</h3>
             @if ($dispensers->isNotEmpty() && $products->isNotEmpty())
-                <form method="POST" action="{{ route('nozzles.store') }}" class="grid sm:grid-cols-2 gap-3 text-xs">
+                <form method="POST" action="{{ route('nozzles.store') }}" class="pf-entry-form grid sm:grid-cols-2 gap-3 text-xs" data-pf-mode="create">
                     @csrf
                     <select name="dispenser_id" required class="px-3 py-2 rounded-xl border border-slate-300">
                         @foreach ($allDispensers as $d)
@@ -75,7 +75,7 @@
         @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Edit Dispenser — {{ $editRecord->name }}</h3>
-            <form method="POST" action="{{ route('dispensers.update', $editRecord) }}" class="grid sm:grid-cols-2 gap-3 text-xs">
+            <form method="POST" action="{{ route('dispensers.update', $editRecord) }}" class="pf-entry-form grid sm:grid-cols-2 gap-3 text-xs" data-pf-mode="edit">
                 @csrf
                 <input type="text" name="name" value="{{ $editRecord->name }}" required placeholder="Dispenser Name" class="px-3 py-2 rounded-xl border border-slate-300" title="Dispenser Name">
                 <input type="text" name="code" value="{{ $editRecord->code }}" required placeholder="Code" class="px-3 py-2 rounded-xl border border-slate-300" title="Code">
@@ -90,7 +90,7 @@
         @can('stock.manage')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Edit Nozzle — {{ $editRecord->name }}</h3>
-            <form method="POST" action="{{ route('nozzles.update', $editRecord) }}" class="grid sm:grid-cols-2 gap-3 text-xs">
+            <form method="POST" action="{{ route('nozzles.update', $editRecord) }}" class="pf-entry-form grid sm:grid-cols-2 gap-3 text-xs" data-pf-mode="edit">
                 @csrf
                 <select name="dispenser_id" required class="px-3 py-2 rounded-xl border border-slate-300" title="Dispenser">
                     @foreach ($allDispensers as $d)

@@ -16,7 +16,7 @@
     <p class="text-xs text-slate-500">Yahan ek dafa naam add karen — Cash Book mein Party / Naam field par click karte hi list mein ayega. Cash Book mein manually likha naya naam bhi khud yahan save ho jayega.</p>
 
     @if (($simpleMode ?? 'index') === 'create')
-    <form method="POST" action="{{ route('cash-book-entry-names.store') }}" class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-3 grid sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs items-end">
+    <form method="POST" action="{{ route('cash-book-entry-names.store') }}" class="pf-entry-form bg-white rounded-2xl border border-slate-200/80 card-shadow p-3 grid sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs items-end" data-pf-mode="create">
         @csrf
         <input type="hidden" name="station_id" value="{{ $station->id }}">
         <label class="flex flex-col gap-1 font-extrabold text-navy-800">Naam
@@ -35,7 +35,7 @@
     @endif
 
     @if (($simpleMode ?? 'index') === 'edit' && $record)
-    <form method="POST" action="{{ route('cash-book-entry-names.update', $record->id) }}" class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-3 grid sm:grid-cols-2 lg:grid-cols-6 gap-2 text-xs items-end">
+    <form method="POST" action="{{ route('cash-book-entry-names.update', $record->id) }}" class="pf-entry-form bg-white rounded-2xl border border-slate-200/80 card-shadow p-3 grid sm:grid-cols-2 lg:grid-cols-6 gap-2 text-xs items-end" data-pf-mode="edit">
         @csrf
         <label class="flex flex-col gap-1 font-extrabold text-navy-800">Naam
             <input type="text" name="name" value="{{ old('name', $record->name) }}" required maxlength="255" class="h-10 px-3 rounded-xl border border-slate-300 font-bold">

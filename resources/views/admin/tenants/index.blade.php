@@ -20,7 +20,7 @@
     {{-- Create New Client Form --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 sm:p-6">
         <h3 class="text-base font-extrabold text-navy-800 mb-4">Create New Client Tenant</h3>
-        <form method="POST" action="{{ route('admin.tenants.store') }}" enctype="multipart/form-data" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+        <form method="POST" action="{{ route('admin.tenants.store') }}" enctype="multipart/form-data" class="pf-entry-form grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs" data-pf-mode="create">
             @csrf
             <div>
                 <label class="block font-bold text-navy-800 mb-1">Company Name</label>

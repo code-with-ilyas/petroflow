@@ -50,7 +50,7 @@
         @if (($simpleMode ?? 'index') === 'transfer')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Cash Deposit / Bank Transfer</h3>
-            <form method="POST" action="{{ route('finance.transfer') }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('finance.transfer') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                 @csrf
                 <div class="grid grid-cols-2 gap-3">
                     <select name="from_account_id" required class="px-3 py-2 rounded-xl border border-slate-300">
@@ -76,7 +76,7 @@
         @if (($simpleMode ?? 'index') === 'account')
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 lg:col-span-2">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Add Cash / Bank Account</h3>
-            <form method="POST" action="{{ route('finance.accounts.store') }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('finance.accounts.store') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                 @csrf
                 <div class="grid grid-cols-2 gap-3">
                     <select name="station_id" required class="px-3 py-2 rounded-xl border border-slate-300">

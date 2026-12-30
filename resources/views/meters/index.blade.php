@@ -17,7 +17,7 @@
         {{-- Petrol/Diesel Nozzle Meter Reading --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record Nozzle Meter Reading</h3>
-            <form method="POST" action="{{ route('meters.reading') }}" class="space-y-3 text-xs">
+            <form method="POST" action="{{ route('meters.reading') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                 @csrf
                 <select name="nozzle_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                     @foreach ($nozzles as $n)
@@ -56,7 +56,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <h3 class="text-base font-extrabold text-navy-800 mb-3">Record CNG Meter &amp; Compressor Reading</h3>
             @if ($cngProducts->isNotEmpty())
-                <form method="POST" action="{{ route('meters.cng') }}" class="space-y-3 text-xs">
+                <form method="POST" action="{{ route('meters.cng') }}" class="pf-entry-form space-y-3 text-xs" data-pf-mode="create">
                     @csrf
                     <select name="product_id" id="cngProduct" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
                         @foreach ($cngProducts as $cp)
