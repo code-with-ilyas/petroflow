@@ -248,7 +248,20 @@
                 font-size:.9rem; font-weight:700; color:#1a1a1a; text-transform:none; letter-spacing:0;
             }
             form.pf-mform .pf-field-check input { width:1.15rem; height:1.15rem; accent-color:#ff6d00; flex:none; }
-            .pf-form-actions { grid-column:span 2; display:flex; gap:.7rem; margin-top:.6rem; }
+            .pf-index-actions { display:flex; gap:.7rem; margin:0 0 .9rem; }
+            .pf-index-cancel {
+                flex:0 0 32%; display:flex; align-items:center; justify-content:center;
+                background:#fdeadd; color:#e03131; font-size:1rem; font-weight:800;
+                border-radius:1rem; padding:.85rem .5rem; text-decoration:none;
+            }
+            .pf-index-add {
+                flex:1; display:flex !important; align-items:center; justify-content:center;
+                background:linear-gradient(120deg,#ff8a00,#f24e00) !important; color:#fff !important;
+                font-size:1rem !important; font-weight:800; border:0 !important; border-radius:1rem !important;
+                padding:.85rem .5rem !important; text-decoration:none;
+                box-shadow:0 10px 24px rgba(242,78,0,.28);
+            }
+            .pf-form-actions { grid-column:span 2; display:flex; gap:.7rem; margin:0 0 .2rem; position:sticky; top:.5rem; z-index:30; }
             .pf-form-cancel {
                 flex:0 0 32%; display:flex; align-items:center; justify-content:center;
                 background:#fdeadd; color:#f26522; font-size:1.02rem; font-weight:800;
@@ -1145,9 +1158,64 @@
                     }
                     if (cancel) { cancel.className = 'pf-form-cancel'; actions.appendChild(cancel); }
                     actions.appendChild(submit);
-                    form.appendChild(actions);
+                    // Save/Update button bottom ki jagah top par, Cancel ke saath
+                    form.insertBefore(actions, form.firstChild);
                 }
             });
+        });
+    </script>
+    <script>
+        // Mobile index pages: jahan Add / Cancel button reh gaya tha wahan add karo.
+        // Audit: Products par Add sirf desktop table mein tha, Meters par Add tha hi
+        // nahi, aur Cancel kisi index page par nahi tha. Baaki pages ka maujooda
+        // Add button utha kar Cancel ke saath top row mein rakha jata hai, duplicate
+        // nahi banta. Sirf mobile, laptop waisa hi.
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!window.matchMedia('(max-width: 1023px)').matches) return;
+            var main = document.querySelector('main');
+            if (!main) return;
+            var extraPages = ['/accounting/profit-loss', '/accounting/balance-sheet', '/admin/settings', '/admin/themes'];
+            var list = main.querySelector('[data-pf-list]');
+            if (!list && extraPages.indexOf(window.location.pathname) === -1) return;
+            if (main.querySelector('.pf-index-actions')) return;
+
+            var missingAdd = {};
+            @can('stock.manage')
+            missingAdd['/products'] = { url: @json(route('products.create')), label: '+ Add Product' };
+            @endcan
+            @can('sales.create')
+            missingAdd['/meters'] = { url: @json(route('meters.create')), label: '+ Add Reading' };
+            @endcan
+
+            var bar = document.createElement('div');
+            bar.className = 'pf-index-actions';
+            var cancel = document.createElement('a');
+            cancel.className = 'pf-index-cancel';
+            cancel.textContent = 'Cancel';
+            cancel.href = @json(auth()->user()?->isSuperAdmin() ? route('admin.dashboard') : route('dashboard'));
+            bar.appendChild(cancel);
+
+            var addLinks = Array.from(main.querySelectorAll('a')).filter(function (a) {
+                return !a.closest('.pf-card, .pf-desktop-only, .pf-form-actions') && a.offsetParent !== null;
+            });
+            var existing = addLinks.find(function (a) {
+                return /^\+\s*(Add|Create)\b/i.test(a.textContent.replace(/\s+/g, ' ').trim());
+            }) || addLinks.find(function (a) {
+                return /^\+?\s*(Record Expense|Open Shift|Post|Generate)\b/i.test(a.textContent.replace(/\s+/g, ' ').trim());
+            });
+            if (existing) {
+                existing.className = 'pf-index-add';
+                bar.appendChild(existing);
+            } else if (missingAdd[window.location.pathname]) {
+                var add = document.createElement('a');
+                add.className = 'pf-index-add';
+                add.href = missingAdd[window.location.pathname].url;
+                add.textContent = missingAdd[window.location.pathname].label;
+                bar.appendChild(add);
+            }
+
+            if (list) list.parentNode.insertBefore(bar, list);
+            else main.insertBefore(bar, main.firstChild);
         });
     </script>
     {{-- Mobile bottom nav: DigiKhata style (Home, Khata, Daily +, Stock, More) --}}
