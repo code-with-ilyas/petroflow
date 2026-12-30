@@ -22,15 +22,18 @@
             ->pluck('value', 'key')
             ->all();
 
-        $tp = $dashTheme['theme_primary'] ?? '#0b2545';
-        $tpd = $dashTheme['theme_primary_dark'] ?? '#081c36';
-        $tpl = $dashTheme['theme_primary_light'] ?? '#10345e';
-        $ta = $dashTheme['theme_accent'] ?? '#00a859';
-        $tah = $dashTheme['theme_accent_hover'] ?? '#00914d';
-        $ts = $dashTheme['theme_surface'] ?? '#f4f7fa';
+        $tp = $dashTheme['theme_primary'] ?? '#f4511e';
+        $tpd = $dashTheme['theme_primary_dark'] ?? '#212121';
+        $tpl = $dashTheme['theme_primary_light'] ?? '#ff7043';
+        $ta = $dashTheme['theme_accent'] ?? '#ff4d00';
+        $tah = $dashTheme['theme_accent_hover'] ?? '#e63e00';
+        $ts = $dashTheme['theme_surface'] ?? '#f6f6f6';
         $tc = $dashTheme['theme_card'] ?? '#ffffff';
-        $tth = $dashTheme['theme_table_header'] ?? '#f8fafc';
-        $tt = $dashTheme['theme_text'] ?? '#0f2942';
+        $tth = $dashTheme['theme_table_header'] ?? '#fff3e8';
+        $tt = $dashTheme['theme_text'] ?? '#3e2723';
+        // Orange DigiKhata theme: purane navy/green defaults orange mein badal jayen
+        if (in_array(strtolower($tp), ['#f4511e','#0b2545'], true)) { $tp = '#f4511e'; }
+        if (strtolower($ta) === '#00a859') { $ta = '#ff4d00'; }
     @endphp
     <style>
         :root {
@@ -69,6 +72,7 @@
         td .action-row { justify-content:flex-end; }
         /* Mobile: whole software usable on phones, desktop unchanged */
         @media (max-width: 1023px) {
+            main { padding-bottom: 6.5rem !important; }
             main { padding: 1rem !important; }
             header { padding-left: 1rem !important; padding-right: 1rem !important; }
             .overflow-x-auto { -webkit-overflow-scrolling: touch; }
@@ -105,173 +109,173 @@
 <body class="{{ $hideSidebar ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen lg:h-screen lg:overflow-hidden' }} flex bg-surface text-slate-800 antialiased">
     {{-- Deep Navy Fixed Sidebar (hidden only on POS sale page) --}}
     @unless ($hideSidebar)
-    <aside class="sidebar-scroll hidden lg:flex lg:flex-col w-[264px] lg:h-screen lg:overflow-y-auto bg-gradient-to-b from-navy-800 to-navy-900 text-white shrink-0 justify-between border-r border-navy-900/50">
+    <aside class="sidebar-scroll hidden lg:flex lg:flex-col w-[264px] lg:h-screen lg:overflow-y-auto bg-white text-stone-800 shrink-0 justify-between border-r border-orange-100 shadow-[4px_0_24px_rgba(244,81,30,0.06)]">
         <div class="min-w-0">
-            <div class="px-4 py-3.5 min-h-[4rem] flex items-center border-b border-white/10 bg-navy-900/40">
+            <div class="px-4 py-3.5 min-h-[4rem] flex items-center border-b border-orange-100 bg-[#fff7f0]">
                 @include('partials.logo', ['light' => true])
             </div>
 
             <nav class="p-3.5 space-y-1 text-[13px] font-medium">
-                <a href="{{ route('home') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white transition-all">
+                <a href="{{ route('home') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-stone-700 hover:bg-orange-50 hover:text-[#e63e00] transition-all">
                     <x-icon name="home" />
                     <span>Home Page</span>
                 </a>
                 @if (auth()->user()->isSuperAdmin())
-                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                         <x-icon name="shield" />
                         <span>Super Admin</span>
                     </a>
-                    <a href="{{ route('admin.tenants.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.tenants.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <a href="{{ route('admin.tenants.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.tenants.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                         <x-icon name="clients" />
                         <span>Clients &amp; Subscriptions</span>
                     </a>
-                    <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.settings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.settings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                         <x-icon name="settings" />
                         <span>Home Page Settings</span>
                     </a>
-                    <a href="{{ route('admin.themes.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.themes.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <a href="{{ route('admin.themes.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('admin.themes.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                         <x-icon name="palette" />
                         <span>Theme &amp; Colors</span>
                     </a>
-                    <a href="{{ route('backup.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('backup.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <a href="{{ route('backup.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('backup.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                         <x-icon name="shield" />
                         <span>Backup &amp; Restore</span>
                     </a>
                 @else
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('dashboard') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('dashboard') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                         <x-icon name="dashboard" />
                         <span>Dashboard</span>
                     </a>
 
                     @can('sales.view')
-                        <a href="{{ route('nozzle-entry.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('nozzle-entry.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('nozzle-entry.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('nozzle-entry.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="meter" />
                             <span>Daily Entry</span>
                         </a>
-                        <a href="{{ route('daily-entries-record.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('daily-entries-record.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('daily-entries-record.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('daily-entries-record.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="reports" />
                             <span>Daily Entries Record</span>
                         </a>
-                        <a href="{{ route('cash-book-entry-names.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('cash-book-entry-names.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('cash-book-entry-names.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('cash-book-entry-names.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="reports" />
                             <span>Cash Book Entry Names</span>
                         </a>
                     @endcan
 
                     @canany(['stock.view', 'sales.view'])
-                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Fuel &amp; Sales</div>
+                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-[#8d6e63]">Fuel &amp; Sales</div>
                     @endcanany
                     @can('stock.view')
-                        <a href="{{ route('products.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('products.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('products.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('products.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="fuel" />
                             <span>Products &amp; Prices</span>
                         </a>
-                        <a href="{{ route('tanks.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('tanks.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('tanks.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('tanks.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="tank" />
                             <span>Tanks &amp; Dip Stock</span>
                         </a>
-                        <a href="{{ route('stock-ledger.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('stock-ledger.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('stock-ledger.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('stock-ledger.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="reports" />
                             <span>Stock Ledger</span>
                         </a>
                     @endcan
                     @can('sales.view')
-                        @if (auth()->user()->tenant?->hasFuelType('cng'))<a href="{{ route('meters.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('meters.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        @if (auth()->user()->tenant?->hasFuelType('cng'))<a href="{{ route('meters.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('meters.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="meter" />
                             <span>Meters &amp; CNG</span>
                         </a>@endif
-                        <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('trips.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('trips.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="truck" />
                             <span>Driver Trips</span>
                         </a>
-                        <a href="{{ route('drivers.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('drivers.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('drivers.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('drivers.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="employees" />
                             <span>Drivers</span>
                         </a>
                     @endcan
 
                     @canany(['purchases.view', 'sales.view', 'expenses.view', 'daily_closing.view', 'employees.view'])
-                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Finance &amp; Closing</div>
+                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-[#8d6e63]">Finance &amp; Closing</div>
                     @endcanany
                     @can('purchases.view')
-                        <a href="{{ route('purchases.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('purchases.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('purchases.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('purchases.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="purchase" />
                             <span>Purchases &amp; Suppliers</span>
                         </a>
                     @endcan
                     @can('sales.view')
-                        <a href="{{ route('customers.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('customers.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('customers.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('customers.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="credit" />
                             <span>Customer Credit</span>
                         </a>
                     @endcan
                     @can('expenses.view')
-                        <a href="{{ route('finance.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('finance.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('finance.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('finance.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="wallet" />
                             <span>Cash &amp; Bank Accounts</span>
                         </a>
-                        <a href="{{ route('expenses.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('expenses.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('expenses.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('expenses.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="expense" />
                             <span>Expenses</span>
                         </a>
                     @endcan
                     @can('daily_closing.view')
-                        <a href="{{ route('closings.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('closings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('closings.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('closings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="closing" />
                             <span>Shifts &amp; Daily Closing</span>
                         </a>
                     @endcan
                     @can('employees.view')
-                        <a href="{{ route('employees.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('employees.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('employees.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('employees.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="employees" />
                             <span>Employees &amp; Roles</span>
                         </a>
                     @endcan
 
                     @canany(['accounting.view', 'reports.view'])
-                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Accounting &amp; Reports</div>
+                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-[#8d6e63]">Accounting &amp; Reports</div>
                     @endcanany
                     @can('accounting.view')
-                        <a href="{{ route('accounting.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.index') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('accounting.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.index') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="accounting" />
                             <span>Double-Entry Accounting</span>
                         </a>
-                        <a href="{{ route('accounting.profit-loss') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.profit-loss*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('accounting.profit-loss') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.profit-loss*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="reports" />
                             <span>Profit &amp; Loss</span>
                         </a>
-                        <a href="{{ route('accounting.balance-sheet') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.balance-sheet*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('accounting.balance-sheet') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('accounting.balance-sheet*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="accounting" />
                             <span>Balance Sheet</span>
                         </a>
                     @endcan
                     @can('reports.view')
-                        <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('reports.index') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('reports.index') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="reports" />
                             <span>Reports &amp; Export</span>
                         </a>
-                        <a href="{{ route('reports.stock') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('reports.stock*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('reports.stock') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('reports.stock*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="tank" />
                             <span>Month-End Stock Report</span>
                         </a>
                     @endcan
 
                     @can('audit.view')
-                        <a href="{{ route('audit.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('audit.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('audit.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('audit.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="settings" />
                             <span>Audit Trail</span>
                         </a>
                     @endcan
 
                     @can('settings.manage')
-                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Settings</div>
-                        <a href="{{ route('site-settings.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('site-settings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-[#8d6e63]">Settings</div>
+                        <a href="{{ route('site-settings.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('site-settings.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="settings" />
                             <span>Site Settings</span>
                         </a>
                     @endcan
                     @can('backup.manage')
-                        <a href="{{ route('backup.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('backup.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <a href="{{ route('backup.index') }}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl {{ request()->routeIs('backup.*') ? 'bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-500/20' : 'text-stone-700 hover:bg-orange-50 hover:text-[#e63e00]' }}">
                             <x-icon name="shield" />
                             <span>Backup &amp; Restore</span>
                         </a>
@@ -334,7 +338,7 @@
                             Live
                         </span>
                     </div>
-                    <p class="hidden sm:block text-[11px] font-medium text-slate-400 truncate">
+                    <p class="hidden sm:block text-[11px] font-medium text-[#8d6e63] truncate">
                         {{ auth()->user()->isSuperAdmin() ? 'SaaS Super Admin Console' : (auth()->user()->tenant->name ?? 'Station Operations') }}
                     </p>
                 </div>
@@ -393,7 +397,7 @@
                             <div class="text-xs font-bold text-navy-800">{{ auth()->user()->name }}</div>
                             <div class="text-[10px] font-semibold text-emerald-600">{{ auth()->user()->getRoleNames()->first() ?? 'User' }}</div>
                         </div>
-                        <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <svg class="w-4 h-4 text-[#8d6e63]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </button>
@@ -406,15 +410,15 @@
 
                         <div class="py-1 text-xs font-semibold text-slate-700">
                             <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface hover:text-navy-800">
-                                <x-icon name="user" class="w-4 h-4 text-slate-400" />
+                                <x-icon name="user" class="w-4 h-4 text-[#8d6e63]" />
                                 <span>My Profile &amp; Photo</span>
                             </a>
                             <a href="{{ auth()->user()->isSuperAdmin() ? route('admin.dashboard') : route('dashboard') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface hover:text-navy-800">
-                                <x-icon name="dashboard" class="w-4 h-4 text-slate-400" />
+                                <x-icon name="dashboard" class="w-4 h-4 text-[#8d6e63]" />
                                 <span>Dashboard</span>
                             </a>
                             <a href="{{ route('home') }}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-surface hover:text-navy-800">
-                                <x-icon name="home" class="w-4 h-4 text-slate-400" />
+                                <x-icon name="home" class="w-4 h-4 text-[#8d6e63]" />
                                 <span>Public Home Page</span>
                             </a>
                             @if (auth()->user()->isSuperAdmin())
@@ -483,7 +487,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
-                    <span class="hidden md:inline text-slate-400">&copy; {{ now()->year }} {{ auth()->user()->tenant->name ?? \App\Models\SiteSetting::softwareName(auth()->user()->tenant_id) }}</span>
+                    <span class="hidden md:inline text-[#8d6e63]">&copy; {{ now()->year }} {{ auth()->user()->tenant->name ?? \App\Models\SiteSetting::softwareName(auth()->user()->tenant_id) }}</span>
                     <span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 font-semibold">{{ ! empty($dashSite['app_version']) ? $dashSite['app_version'] : 'Version 1.0.0' }}</span>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-bold text-emerald-700">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> {{ ! empty($dashSite['system_status']) ? $dashSite['system_status'] : 'System Online' }}
@@ -658,7 +662,7 @@
                 labelSpan.className = 'truncate';
 
                 const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                chevron.setAttribute('class', 'w-3.5 h-3.5 text-slate-400 shrink-0');
+                chevron.setAttribute('class', 'w-3.5 h-3.5 text-[#8d6e63] shrink-0');
                 chevron.setAttribute('fill', 'none');
                 chevron.setAttribute('viewBox', '0 0 24 24');
                 chevron.setAttribute('stroke', 'currentColor');
@@ -725,7 +729,7 @@
 
                     if (visibleCount === 0) {
                         const empty = document.createElement('div');
-                        empty.className = 'px-3 py-2.5 text-center text-slate-400 text-xs';
+                        empty.className = 'px-3 py-2.5 text-center text-[#8d6e63] text-xs';
                         empty.textContent = 'No matching options';
                         list.appendChild(empty);
                     }
@@ -807,5 +811,20 @@
             });
         });
     </script>
+
+    {{-- Mobile bottom nav: DigiKhata style (Home, Khata, Daily +, Stock, More) --}}
+    @unless ($hideSidebar)
+    @auth
+    @if (! auth()->user()->isSuperAdmin())
+    <nav class="lg:hidden fixed bottom-3 left-3 right-3 z-40 bg-white rounded-[1.75rem] shadow-[0_10px_35px_rgba(0,0,0,0.16)] border border-orange-100 px-2 pt-2 pb-1.5 grid grid-cols-5 items-end text-center">
+        <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 text-[11px] font-bold {{ request()->routeIs('dashboard') ? 'text-[#ff4d00]' : 'text-stone-500' }}"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>Home</a>
+        <a href="{{ route('customers.index') }}" class="flex flex-col items-center gap-0.5 text-[11px] font-bold {{ request()->routeIs('customers.*') ? 'text-[#ff4d00]' : 'text-stone-500' }}"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6z"/></svg>Khata</a>
+        <a href="{{ route('nozzle-entry.index') }}" class="flex flex-col items-center gap-0.5 text-[11px] font-extrabold text-[#ff4d00]"><span class="-mt-9 w-14 h-14 rounded-full bg-gradient-to-br from-[#ff6d00] to-[#ff3d00] text-white text-3xl leading-[3.4rem] shadow-lg shadow-orange-500/40 border-4 border-[#f6f6f6]">+</span>Daily</a>
+        <a href="{{ route('tanks.index') }}" class="flex flex-col items-center gap-0.5 text-[11px] font-bold {{ request()->routeIs('tanks.*') ? 'text-[#ff4d00]' : 'text-stone-500' }}"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/></svg>Stock</a>
+        <button type="button" onclick="document.getElementById('mobileDrawer').classList.remove('hidden')" class="flex flex-col items-center gap-0.5 text-[11px] font-bold text-stone-500"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>More</button>
+    </nav>
+    @endif
+    @endauth
+    @endunless
 </body>
 </html>

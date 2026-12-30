@@ -9,16 +9,16 @@
 @section('content')
     <div class="grid grid-cols-2 gap-4 text-xs">
         <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-            <div class="font-extrabold text-[#0b2545] uppercase tracking-wide mb-2">Driver &amp; Route Details</div>
-            <div><span class="text-slate-500">Driver Name:</span> <strong class="text-[#0b2545]">{{ $trip->driver_name }}</strong></div>
+            <div class="font-extrabold text-[#f4511e] uppercase tracking-wide mb-2">Driver &amp; Route Details</div>
+            <div><span class="text-slate-500">Driver Name:</span> <strong class="text-[#f4511e]">{{ $trip->driver_name }}</strong></div>
             <div><span class="text-slate-500">Phone:</span> <strong>{{ $trip->driver_phone ?? '—' }}</strong></div>
-            <div><span class="text-slate-500">Vehicle No:</span> <strong class="text-[#0b2545]">{{ $trip->vehicle_no }}</strong></div>
+            <div><span class="text-slate-500">Vehicle No:</span> <strong class="text-[#f4511e]">{{ $trip->vehicle_no }}</strong></div>
             <div><span class="text-slate-500">Route:</span> <strong>{{ $trip->route_from }} → {{ $trip->route_to }}</strong></div>
             <div><span class="text-slate-500">Status:</span> <strong class="uppercase">{{ $trip->status }}</strong></div>
         </div>
 
         <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-            <div class="font-extrabold text-[#0b2545] uppercase tracking-wide mb-2">Station &amp; Billing</div>
+            <div class="font-extrabold text-[#f4511e] uppercase tracking-wide mb-2">Station &amp; Billing</div>
             <div><span class="text-slate-500">Station:</span> <strong>{{ $trip->station->name }} ({{ $trip->station->code }})</strong></div>
             <div><span class="text-slate-500">Fleet / Customer:</span> <strong>{{ $trip->customer?->name ?? 'Company / Walk-in' }}</strong></div>
             <div><span class="text-slate-500">Linked Sale Invoice:</span> <strong class="text-emerald-700">{{ $trip->sale?->invoice_no ?? 'N/A' }}</strong></div>
@@ -40,10 +40,10 @@
         <tbody>
             <tr>
                 <td class="p-2 text-slate-500">1</td>
-                <td class="p-2 font-bold text-[#0b2545]">{{ $trip->product?->name ?? 'No Fuel Issued' }}</td>
+                <td class="p-2 font-bold text-[#f4511e]">{{ $trip->product?->name ?? 'No Fuel Issued' }}</td>
                 <td class="p-2 text-right">{{ number_format($trip->litres_issued, 2) }} {{ $trip->product?->unit ?? '' }}</td>
                 <td class="p-2 text-right">{{ number_format($trip->unit_price, 2) }}</td>
-                <td class="p-2 text-right font-extrabold text-[#0b2545]">Rs. {{ number_format($trip->fuel_amount, 2) }}</td>
+                <td class="p-2 text-right font-extrabold text-[#f4511e]">Rs. {{ number_format($trip->fuel_amount, 2) }}</td>
             </tr>
         </tbody>
     </table>
