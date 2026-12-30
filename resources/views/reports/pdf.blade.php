@@ -5,11 +5,11 @@
     <title>PSO Sales Report</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #0f2942; }
-        h1 { color: #f4511e; margin-bottom: 4px; }
+        h1 { color: #0b2545; margin-bottom: 4px; }
         .meta { color: #64748b; margin-bottom: 16px; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
-        th { background-color: #f4511e; color: #ffffff; }
+        th { background-color: #0b2545; color: #ffffff; }
         .right { text-align: right; }
         .total { font-weight: bold; background-color: #f1f5f9; }
     </style>

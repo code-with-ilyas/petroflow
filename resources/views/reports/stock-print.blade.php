@@ -10,15 +10,15 @@
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div class="text-slate-500 font-semibold">Total Current Stock</div>
-            <div class="text-base font-extrabold text-[#f4511e] mt-0.5">{{ number_format($totalStockQty, 2) }}</div>
+            <div class="text-base font-extrabold text-[#0b2545] mt-0.5">{{ number_format($totalStockQty, 2) }}</div>
         </div>
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div class="text-slate-500 font-semibold">Month Purchased / Sold</div>
-            <div class="text-base font-extrabold text-[#f4511e] mt-0.5">{{ number_format($totalPurchasedQty, 2) }} / {{ number_format($totalSoldQty, 2) }}</div>
+            <div class="text-base font-extrabold text-[#0b2545] mt-0.5">{{ number_format($totalPurchasedQty, 2) }} / {{ number_format($totalSoldQty, 2) }}</div>
         </div>
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div class="text-slate-500 font-semibold">Cost Valuation</div>
-            <div class="text-base font-extrabold text-[#f4511e] mt-0.5">Rs. {{ number_format($totalCostValue, 2) }}</div>
+            <div class="text-base font-extrabold text-[#0b2545] mt-0.5">Rs. {{ number_format($totalCostValue, 2) }}</div>
         </div>
         <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50">
             <div class="text-emerald-700 font-semibold">Retail Valuation</div>
@@ -43,7 +43,7 @@
             @forelse ($rows as $row)
                 <tr>
                     <td class="p-2 text-slate-500">{{ $loop->iteration }}</td>
-                    <td class="p-2 font-bold text-[#f4511e]">{{ $row['name'] }} ({{ strtoupper($row['unit']) }})</td>
+                    <td class="p-2 font-bold text-[#0b2545]">{{ $row['name'] }} ({{ strtoupper($row['unit']) }})</td>
                     <td class="p-2">{{ $row['station_name'] }}</td>
                     <td class="p-2 text-right">{{ number_format($row['purchased_qty'], 2) }}</td>
                     <td class="p-2 text-right">{{ number_format($row['sold_qty'], 2) }}</td>
@@ -56,7 +56,7 @@
             @endforelse
         </tbody>
         <tfoot>
-            <tr class="bg-slate-100 font-extrabold text-[#f4511e] border-t-2 border-slate-300">
+            <tr class="bg-slate-100 font-extrabold text-[#0b2545] border-t-2 border-slate-300">
                 <td colspan="6" class="p-2 text-right">Total Valuation</td>
                 <td class="p-2 text-right">Rs. {{ number_format($totalCostValue, 2) }}</td>
                 <td class="p-2 text-right">Rs. {{ number_format($totalRetailValue, 2) }}</td>

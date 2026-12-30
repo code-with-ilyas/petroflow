@@ -11,9 +11,8 @@
         </div>
     @endif
 
-
-    {{-- DigiKhata style KHATA tiles + TODAY cards --}}
-    <div>
+    {{-- Mobile only DigiKhata KHATA tiles + TODAY cards (laptop purana dashboard) --}}
+    <div class="lg:hidden">
         <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-extrabold tracking-[0.18em] text-[#607d8b]">KHATA</h3>
             <a href="{{ route('reports.index') }}" class="text-sm font-extrabold text-[#ff4d00]">View Dashboard</a>
@@ -28,7 +27,7 @@
                     ['Expenses','expenses.index','#d84315','M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6'],
                     ['Reports','reports.index','#f4511e','M4 20V10h4v10zM10 20V4h4v16zM16 20v-7h4v7z'],
                 ] as [$label,$route,$color,$path])
-                <a href="{{ route($route) }}" class="rounded-3xl bg-[#fff7f0] border border-orange-200/70 py-5 px-2 flex flex-col items-center gap-2.5 hover:bg-orange-100/70 hover:-translate-y-0.5 transition-all">
+                <a href="{{ route($route) }}" class="rounded-3xl bg-white border-2 border-orange-300 shadow-[0_6px_20px_rgba(255,77,0,0.14)] py-5 px-2 flex flex-col items-center gap-2.5 hover:bg-orange-50 hover:-translate-y-0.5 transition-all">
                     <svg class="w-10 h-10" fill="{{ $color }}" viewBox="0 0 24 24"><path d="{{ $path }}"/></svg>
                     <span class="text-sm font-bold text-stone-800 text-center">{{ $label }}</span>
                 </a>
@@ -43,13 +42,13 @@
                 <div class="text-xs sm:text-sm text-stone-300 mt-1">Nozzle closing se shuru karein</div>
                 <div class="text-sm font-extrabold text-[#ffb300] mt-3 tabular-nums">Rs. {{ number_format($todaySales, 0) }}</div>
             </a>
-            <a href="{{ route('customers.index') }}" class="rounded-[1.75rem] bg-gradient-to-br from-[#ff6d00] to-[#ff3d00] text-white p-5 sm:p-6 shadow-lg shadow-orange-500/30 hover:-translate-y-0.5 transition-transform">
+            <a href="{{ route('customers.index') }}" class="rounded-[1.75rem] bg-gradient-to-br from-[#ff7a00] to-[#e63e00] text-white p-5 sm:p-6 shadow-lg shadow-orange-500/30 hover:-translate-y-0.5 transition-transform">
                 <svg class="w-10 h-10 mb-4" fill="white" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6z"/></svg>
                 <div class="text-xl sm:text-2xl font-extrabold">Baqaya</div>
                 <div class="text-xs sm:text-sm text-orange-100 mt-1">Customer khata<br>WhatsApp reminder</div>
             </a>
         </div>
-        <a href="{{ route('finance.index') }}" class="mt-3 sm:mt-4 flex items-center justify-between rounded-3xl bg-[#fff7f0] border border-orange-200/70 px-5 py-4">
+        <a href="{{ route('finance.index') }}" class="mt-3 sm:mt-4 flex items-center justify-between rounded-3xl bg-white border-2 border-orange-300 shadow-[0_6px_20px_rgba(255,77,0,0.14)] px-5 py-4">
             <span class="text-sm font-extrabold tracking-wide text-stone-800">CASH IN HAND</span>
             <span class="text-lg font-extrabold text-[#ff4d00] tabular-nums">Rs {{ number_format($cashInHand, 0) }}</span>
         </a>
@@ -115,9 +114,9 @@
 
     {{-- KPI Cards (Sales, Net Profit, Cash in Hand, Bank Balance, Purchases, Expenses) --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div class="rounded-2xl p-5 bg-gradient-to-br from-[#212121] to-[#424242] text-white shadow-lg shadow-stone-900/20 hover:-translate-y-0.5 transition-transform">
+        <div class="rounded-2xl p-5 bg-gradient-to-br from-[#0d47a1] to-[#1565c0] text-white shadow-lg shadow-blue-900/15 hover:-translate-y-0.5 transition-transform">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-orange-200">Today's Sales (All Fuels &amp; Oil)</span>
+                <span class="text-xs font-semibold text-blue-100">Today's Sales (All Fuels &amp; Oil)</span>
                 <span class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0"><x-icon name="sales" class="w-4 h-4" /></span>
             </div>
             <div class="text-2xl font-extrabold mt-2 tabular-nums">Rs. {{ number_format($todaySales, 2) }}</div>
@@ -397,7 +396,7 @@
                     datasets: [{
                         label: 'Total Sales (Rs.)',
                         data: @json(collect($categoryBreakdown)->pluck('total_sales')->values()),
-                        backgroundColor: ['#f4511e', '#ff4d00', '#f59e0b', '#0d47a1'],
+                        backgroundColor: ['#0b2545', '#00a859', '#f59e0b', '#0d47a1'],
                         borderRadius: 8,
                     }]
                 },
