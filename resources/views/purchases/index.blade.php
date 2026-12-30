@@ -99,10 +99,10 @@
     {{-- Mobile: Design 1 Purchases cards picture same-to-same --}}
     @if (($simpleMode ?? 'index') === 'index')
     <section class="pf-mobile" data-pf-list>
-        @include('partials.mobile-list-head', ['title' => 'Purchases', 'subtitle' => 'Suppliers ka hisaab', 'chips' => [['all', 'All'], ['pending', 'Pending'], ['paid', 'Paid'], ['today', 'Today']]])
+        @include('partials.mobile-list-head', ['title' => 'Purchases', 'subtitle' => 'Suppliers ka hisaab', 'chips' => [['all', 'All'], ['purchase', 'Purchases'], ['today', 'Today']]])
         <div class="pf-cards" data-pf-cards>
             @forelse ($purchases as $pur)
-                <x-mobile-card :title="$pur->supplier->name" :subtitle="$pur->product->name . ' ' . number_format($pur->quantity) . ' ' . $pur->product->unit . ' • ' . $pur->invoice_no" :amount="'Rs ' . number_format($pur->total_amount)" pill="Purchase" pill-type="orange" status="pending" :today="$pur->created_at?->isToday() ?? false">
+                <x-mobile-card :title="$pur->supplier->name" :subtitle="$pur->product->name . ' ' . number_format($pur->quantity) . ' ' . $pur->product->unit . ' • ' . $pur->invoice_no" :amount="'Rs ' . number_format($pur->total_amount)" pill="Purchase" pill-type="orange" status="purchase" :today="$pur->created_at?->isToday() ?? false">
                     <a class="pf-act pf-act-green" href="{{ route('purchases.index') }}">View</a>
                     <a class="pf-act pf-act-blue" href="{{ route('purchases.pay.create') }}">Payment</a>
                     <a class="pf-act pf-act-orange" href="{{ route('purchases.returns.create') }}">Return</a>

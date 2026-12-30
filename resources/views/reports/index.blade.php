@@ -77,8 +77,8 @@
             </x-mobile-card>
             <x-mobile-card title="Stock Report" subtitle="Tank stock" amount="Stock" pill="Ready" pill-type="green" status="ready">
                 <a class="pf-act pf-act-green" href="{{ route('reports.stock') }}">View</a>
-                <a class="pf-act pf-act-blue" href="{{ route('reports.stock') }}">PDF</a>
-                <a class="pf-act pf-act-orange" href="{{ route('reports.stock') }}">Print</a>
+                <a class="pf-act pf-act-blue" target="_blank" href="{{ route('reports.stock.print', ['month' => now()->format('Y-m'), 'auto' => 1]) }}">PDF</a>
+                <a class="pf-act pf-act-orange" target="_blank" href="{{ route('reports.stock.print', ['month' => now()->format('Y-m'), 'auto' => 1]) }}">Print</a>
             </x-mobile-card>
             @foreach ($salesPage as $sale)
                 <x-mobile-card :title="$sale->product->name" :subtitle="$sale->invoice_no . ' • ' . number_format($sale->quantity, 2) . ' ' . $sale->product->unit . ' • ' . strtoupper($sale->payment_method)" :amount="'Rs ' . number_format($sale->total_amount)" pill="Sale" pill-type="blue" status="ready" :today="$sale->created_at?->isToday() ?? false" />
