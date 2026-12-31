@@ -10,27 +10,27 @@
 @section('title', 'Daily Entry — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('flow_header')
-<span class="px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold whitespace-nowrap">Active {{ $nozzles->count() }}/{{ $totalNozzles }}</span>
+<span class="px-2.5 py-1.5 rounded-full pf-box text-[11px] font-extrabold whitespace-nowrap">Active {{ $nozzles->count() }}/{{ $totalNozzles }}</span>
 <form method="POST" action="{{ route('nozzle-entry.add') }}" class="flex items-center gap-1">
     @csrf
     <input type="hidden" name="station_id" value="{{ $station->id }}">
-    <select name="product_id" required class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold bg-white max-w-[150px]">
+    <select name="product_id" required class="pf-box px-2 py-1.5 rounded-lg text-[11px] font-bold max-w-[190px]">
         @foreach ($fuelProducts as $product)<option value="{{ $product->id }}">{{ $product->name }}</option>@endforeach
     </select>
-    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-white text-[11px] font-extrabold whitespace-nowrap">+ Add Nozzle</button>
+    <button type="submit" class="pf-black px-2.5 py-1.5 rounded-lg text-white text-[11px] font-extrabold whitespace-nowrap">+ Add Nozzle</button>
 </form>
 <form method="POST" action="{{ route('nozzle-entry.add-hobc') }}">
     @csrf
     <input type="hidden" name="station_id" value="{{ $station->id }}">
-    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold whitespace-nowrap" title="HOBC ka alag nozzle add karen">+ HOBC Nozzle</button>
+    <button type="submit" class="pf-box px-2.5 py-1.5 rounded-lg text-white text-[11px] font-extrabold whitespace-nowrap" title="HOBC ka alag nozzle add karen">+ HOBC Nozzle</button>
 </form>
-<button type="button" onclick="document.getElementById('manageNozzles').classList.remove('hidden')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold whitespace-nowrap">Manage Nozzles</button>
+<button type="button" onclick="document.getElementById('manageNozzles').classList.remove('hidden')" class="pf-box px-2.5 py-1.5 rounded-lg text-white text-[11px] font-extrabold whitespace-nowrap">Manage Nozzles</button>
 @if ($totalNozzles < 12)<form method="POST" action="{{ route('nozzle-entry.setup') }}">
     @csrf
     <input type="hidden" name="station_id" value="{{ $station->id }}">
-    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-[11px] font-extrabold whitespace-nowrap">Setup 12</button>
+    <button type="submit" class="pf-box px-2.5 py-1.5 rounded-lg text-white text-[11px] font-extrabold whitespace-nowrap">Setup 12</button>
 </form>@endif
-<form method="POST" action="{{ route('nozzle-entry.mode') }}" class="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-full bg-slate-100">
+<form method="POST" action="{{ route('nozzle-entry.mode') }}" class="pf-modebox flex items-center gap-1.5 text-[11px] px-2 py-1">
     @csrf
     <input type="hidden" name="station_id" value="{{ $station->id }}">
     <label class="inline-flex items-center gap-1 font-bold whitespace-nowrap cursor-pointer" title="One Shift — roz ek entry"><input type="radio" name="nozzle_entry_mode" value="one_shift" @checked($mode === 'one_shift')> One Shift</label>
@@ -39,12 +39,12 @@
         <input type="hidden" name="closing_lock_enabled" value="0">
         <input type="checkbox" name="closing_lock_enabled" value="1" @checked($closingLock)> Lock
     </label>
-    <button type="submit" class="px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold whitespace-nowrap">Save Setting</button>
+    <button type="submit" class="pf-whitesave px-2.5 py-1 rounded-full font-extrabold whitespace-nowrap">Save Setting</button>
 </form>
 @if (! $nozzles->isEmpty())
-    <input type="date" name="reading_date" form="nozzleEntryForm" value="{{ old('reading_date', $date) }}" required class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold" title="Date">
+    <input type="hidden" name="reading_date" form="nozzleEntryForm" value="{{ old('reading_date', $date) }}">
     @if ($mode === 'shift_wise')
-        <select name="shift_label" form="nozzleEntryForm" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold" title="Shift">
+        <select name="shift_label" form="nozzleEntryForm" class="pf-box px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Shift">
             @foreach (['Morning', 'Evening', 'Night'] as $shiftOption)<option value="{{ $shiftOption }}" @selected(old('shift_label', $shift) === $shiftOption)>{{ $shiftOption }}</option>@endforeach
         </select>
     @endif

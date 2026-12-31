@@ -18,7 +18,13 @@ class MobileDailyEntryDesignTest extends TestCase
         // Compact orange header dono views par: chhota title, chhote buttons
         $this->assertStringContainsString('pf-daily-head', $layout);
         $this->assertStringContainsString('linear-gradient(120deg,#ff8a00,#ff5e00 55%,#f24e00)', $layout);
-        $this->assertStringContainsString('.pf-daily-title { font-size:1.05rem;', $layout);
+        // Revised6: Closing Reading/title text nahi, Cancel/Save header ke sab se neeche
+        $this->assertStringNotContainsString('<div class="pf-daily-title">', $layout);
+        $this->assertLessThan(strpos($layout, 'pf-daily-cancel'), strpos($layout, "@yield('flow_header')"));
+        $this->assertStringContainsString('.pf-black { background:#212121', $layout);
+        $this->assertStringContainsString('pf-black px-2.5', $nozzle);
+        $this->assertStringContainsString('class="pf-daily-date"', $layout);
+        $this->assertStringNotContainsString('type="date" name="date" value="{{ $date }}"', $cashBook);
         $this->assertStringContainsString('class="pf-daily-cancel">Cancel</a>', $layout);
         $this->assertStringContainsString('form="{{ $flowFormId }}" class="pf-daily-save"', $layout);
         // Neeche wala duplicate Save chhupa hai, form ko zyada area

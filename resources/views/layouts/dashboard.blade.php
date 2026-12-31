@@ -305,18 +305,26 @@
         .pf-daily-chips { display:flex; gap:.35rem; flex-wrap:wrap; }
         .pf-daily-chip { text-align:center; padding:.28rem .65rem; border-radius:999px; background:rgba(255,255,255,.28); color:#fff !important; font-size:.72rem; font-weight:800; white-space:nowrap; text-decoration:none; line-height:1.25; }
         .pf-daily-chip-active { background:#fff; color:#f24e00 !important; }
-        .pf-daily-date { margin-left:auto; font-size:.72rem; font-weight:800; white-space:nowrap; }
-        .pf-daily-titlerow { position:relative; z-index:1; display:flex; align-items:center; gap:.5rem; margin-top:.3rem; }
+        .pf-daily-date { margin-left:auto; display:flex; align-items:center; gap:.35rem; background:rgba(255,255,255,.28); border-radius:999px; padding:.28rem .65rem; font-size:.72rem; font-weight:800; white-space:nowrap; }
+        .pf-daily-date input { background:transparent; border:0; color:#fff; font:inherit; outline:none; color-scheme:dark; }
+        .pf-box { background:rgba(255,255,255,.28) !important; color:#fff !important; border:0 !important; }
+        .pf-box option { color:#1a1a1a; }
+        .pf-black { background:#212121 !important; color:#fff !important; border:0 !important; }
+        .pf-whitesave { background:#fff !important; color:#f24e00 !important; border:0 !important; }
+        .pf-modebox { background:rgba(255,255,255,.28) !important; color:#fff !important; border-radius:999px; }
+        .pf-daily-titlerow { position:relative; z-index:1; display:flex; align-items:stretch; gap:.5rem; margin-top:.45rem; }
         .pf-daily-title { font-size:1.05rem; line-height:1.15; font-weight:800; letter-spacing:-.01em; white-space:nowrap; }
-        .pf-daily-actions { margin-left:auto; display:flex; gap:.45rem; }
+        .pf-daily-actions { flex:1; display:flex; gap:.5rem; }
+        .pf-daily-actions .pf-daily-cancel { flex:0 0 27%; }
+        .pf-daily-actions .pf-daily-save { flex:1; }
         .pf-daily-cancel {
             display:flex; align-items:center; justify-content:center;
             background:#fff; color:#e03131 !important; font-size:.78rem; font-weight:800;
-            border-radius:.6rem; padding:.38rem .9rem; text-decoration:none; white-space:nowrap;
+            border-radius:.7rem; padding:.55rem .9rem; text-decoration:none; white-space:nowrap;
         }
         .pf-daily-save {
             background:#212121; color:#fff; font-size:.78rem; font-weight:800;
-            border:0; border-radius:.6rem; padding:.38rem .9rem; cursor:pointer; white-space:nowrap;
+            border:0; border-radius:.7rem; padding:.55rem .9rem; cursor:pointer; white-space:nowrap;
             box-shadow:0 6px 16px rgba(33,33,33,.25);
         }
         header.pf-daily-header .pf-flow-controls {
@@ -579,16 +587,15 @@
                         <a href="{{ route('cash-sale.index', array_filter(['date' => $flowDate, 'shift' => $flowShift])) }}" class="pf-daily-chip {{ $flowStep === '2' ? 'pf-daily-chip-active' : '' }}">2. Cash Sale</a>
                         <a href="{{ route('cash-book.index', array_filter(['date' => $flowDate, 'shift' => $flowShift])) }}" class="pf-daily-chip {{ $flowStep === '3' ? 'pf-daily-chip-active' : '' }}">3. Cash Book</a>
                     </nav>
-                    <span class="pf-daily-date">{{ \Carbon\Carbon::parse($flowDate)->format('d-m-Y') }}</span>
+                    <form method="GET" action="{{ $flowStep === '1' ? route('nozzle-entry.index') : ($flowStep === '2' ? route('cash-sale.index') : route('cash-book.index')) }}" class="pf-daily-date"><span aria-hidden="true">▦</span><input type="date" name="date" value="{{ $flowDate }}" onchange="this.form.requestSubmit()" aria-label="Date">@if ($flowShift)<input type="hidden" name="shift" value="{{ $flowShift }}">@endif</form>
                 </div>
+                @if ($hideSidebar)<div class="pf-flow-controls flex flex-wrap items-center gap-x-2 gap-y-1">@yield('flow_header')</div>@endif
                 <div class="pf-daily-titlerow">
-                    <div class="pf-daily-title">{{ $flowTitle }}</div>
                     <div class="pf-daily-actions">
                         <a href="{{ route('dashboard') }}" class="pf-daily-cancel">Cancel</a>
                         <button type="submit" form="{{ $flowFormId }}" class="pf-daily-save">{{ $flowSaveLabel }}</button>
                     </div>
                 </div>
-                @if ($hideSidebar)<div class="pf-flow-controls flex flex-wrap items-center gap-x-2 gap-y-1">@yield('flow_header')</div>@endif
             </div>
             @endif
             <div class="pf-daily-desktop-only flex items-center gap-3 min-w-0">

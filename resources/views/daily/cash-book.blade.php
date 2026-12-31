@@ -7,13 +7,6 @@
 @section('flow_shift', $shift)
 @section('flow_form_id', 'cashBookForm')
 @section('flow_save_label', 'Save ✓ Finish')
-@section('flow_header')
-<form method="GET" action="{{ route('cash-book.index') }}" class="flex items-center gap-1.5 text-[11px]">
-    <input type="date" name="date" value="{{ $date }}" class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">
-    <input type="hidden" name="shift" value="{{ $shift }}">
-    <button class="px-3 py-1.5 rounded-lg bg-navy-800 text-white font-extrabold">Show</button>
-</form>
-@endsection
 @section('content')
 <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
     {{-- Ek hi table: upar saved entries, neechay khali lines — line wise manual entry, aakhir mein ek Save --}}
