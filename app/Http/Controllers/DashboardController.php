@@ -106,32 +106,6 @@ class DashboardController extends Controller
         $baqayaCustomersCount = Customer::where('tenant_id', $tenant->id)
             ->whereIn('station_id', $stationIds)->where('balance', '>', 0)->count();
 
-        // Dashboard Design 1 date-range boxes + Sale vs Purchase chart (mobile).
-        $fromDate = $request->input('from_date', now()->startOfMonth()->toDateString());
-        $toDate = $request->input('to_date', now()->toDateString());
-        if (! strtotime($fromDate)) { $fromDate = now()->startOfMonth()->toDateString(); }
-        if (! strtotime($toDate)) { $toDate = now()->toDateString(); }
-        if ($fromDate > $toDate) { [$fromDate, $toDate] = [$toDate, $fromDate]; }
-        $rangeSales = (float) Sale::where('tenant_id', $tenant->id)->whereIn('station_id', $stationIds)
-            ->where('status', 'completed')->whereDate('sold_at', '>=', $fromDate)->whereDate('sold_at', '<=', $toDate)->sum('total_amount');
-        $rangePurchases = (float) Purchase::where('tenant_id', $tenant->id)->whereIn('station_id', $stationIds)
-            ->where('status', 'completed')->whereDate('purchased_at', '>=', $fromDate)->whereDate('purchased_at', '<=', $toDate)->sum('total_amount');
-        $rangeExpenses = (float) Expense::where('tenant_id', $tenant->id)->whereIn('station_id', $stationIds)
-            ->whereDate('expense_date', '>=', $fromDate)->whereDate('expense_date', '<=', $toDate)->sum('amount');
-        $rangeNetProfit = $rangeSales - $rangePurchases - $rangeExpenses;
-        $chartLabels = []; $chartSales = []; $chartPurchases = [];
-        $cursor = \Carbon\Carbon::parse($fromDate); $end = \Carbon\Carbon::parse($toDate);
-        $stepDays = max(1, (int) ceil(($cursor->diffInDays($end) + 1) / 14));
-        while ($cursor->lte($end)) {
-            $bucketEnd = $cursor->copy()->addDays($stepDays - 1); if ($bucketEnd->gt($end)) { $bucketEnd = $end->copy(); }
-            $chartLabels[] = $cursor->format('d M');
-            $chartSales[] = (float) Sale::where('tenant_id', $tenant->id)->whereIn('station_id', $stationIds)
-                ->where('status', 'completed')->whereDate('sold_at', '>=', $cursor->toDateString())->whereDate('sold_at', '<=', $bucketEnd->toDateString())->sum('total_amount');
-            $chartPurchases[] = (float) Purchase::where('tenant_id', $tenant->id)->whereIn('station_id', $stationIds)
-                ->where('status', 'completed')->whereDate('purchased_at', '>=', $cursor->toDateString())->whereDate('purchased_at', '<=', $bucketEnd->toDateString())->sum('total_amount');
-            $cursor = $bucketEnd->addDay();
-        }
-
         $netProfit = $grossProfit - $totalExpenses;
 
         // Category-wise breakdown (Petrol, Diesel, CNG, Lubricants & Engine Oil)
@@ -208,10 +182,6 @@ class DashboardController extends Controller
             'todayFuelSales' => $todayFuelSales,
             'todayLubricantSales' => $todayLubricantSales,
             'baqayaCustomersCount' => $baqayaCustomersCount,
-            'fromDate' => $fromDate, 'toDate' => $toDate,
-            'rangeSales' => $rangeSales, 'rangePurchases' => $rangePurchases,
-            'rangeExpenses' => $rangeExpenses, 'rangeNetProfit' => $rangeNetProfit,
-            'chartLabels' => $chartLabels, 'chartSales' => $chartSales, 'chartPurchases' => $chartPurchases,
             'categoryBreakdown' => $categoryBreakdown,
             'tanks' => $tanks,
             'recentSales' => $recentSales,

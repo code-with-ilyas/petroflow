@@ -29,7 +29,7 @@
     </div>
 
     {{-- Date Filter (Auto-updates on change) --}}
-    <form method="GET" action="{{ route('reports.index') }}" class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-4 flex flex-wrap items-end gap-3 text-xs print:hidden">
+    <form method="GET" action="{{ route('reports.index') }}" class="pf-desktop-only bg-white rounded-2xl border border-slate-200/80 card-shadow p-4 flex flex-wrap items-end gap-3 text-xs print:hidden">
         <div>
             <label class="block font-bold text-navy-800 mb-1">From Date</label>
             <input type="date" name="from_date" value="{{ $fromDate }}" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300">
@@ -41,7 +41,7 @@
     </form>
 
     {{-- Totals Summary --}}
-    <div class="grid sm:grid-cols-3 gap-4">
+    <div class="pf-desktop-only grid sm:grid-cols-3 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
             <div class="text-xs font-bold text-slate-500">Total Sales ({{ $sales->count() }} txns)</div>
             <div class="text-2xl font-extrabold text-emerald-600 mt-1">Rs. {{ number_format($salesTotal, 2) }}</div>
@@ -55,6 +55,33 @@
             <div class="text-2xl font-extrabold text-red-600 mt-1">Rs. {{ number_format($expensesTotal, 2) }}</div>
         </div>
     </div>
+
+    {{-- Dashboard Design 1: View Dashboard (Reports) page ke andar, sirf mobile. Laptop waisa hi. --}}
+    <section class="pf-mobile">
+        <h3 class="text-sm font-extrabold tracking-[0.18em] text-[#607d8b] mb-3">DASHBOARD</h3>
+        <form method="GET" action="{{ route('reports.index') }}">
+            <div class="bg-white rounded-[1.75rem] border border-orange-100 shadow p-4 grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-500 mb-1">From Date</label>
+                <input type="date" name="from_date" value="{{ $fromDate }}" class="w-full px-3 py-2.5 rounded-xl border border-orange-200 bg-orange-50 font-bold text-sm"></div>
+                <div><label class="block text-xs font-bold text-slate-500 mb-1">To Date</label>
+                <input type="date" name="to_date" value="{{ $toDate }}" class="w-full px-3 py-2.5 rounded-xl border border-orange-200 bg-orange-50 font-bold text-sm"></div>
+            </div>
+            <div class="flex gap-3 mt-3">
+                <button type="submit" class="flex-[2] py-3 rounded-2xl bg-gradient-to-r from-[#ff7a00] to-[#e63e00] text-white font-extrabold shadow-lg shadow-orange-500/30">Apply / Dekhen</button>
+                <a href="{{ route('reports.index') }}" class="flex-1 py-3 rounded-2xl bg-white border-2 border-red-500 text-red-600 font-extrabold text-center">Cancel</a>
+            </div>
+        </form>
+        <div class="grid grid-cols-2 gap-3 mt-4">
+            <div class="rounded-[1.4rem] bg-[#00b578] text-white p-4 shadow-lg"><div class="text-xs font-bold">Total Sale</div><div class="text-lg font-extrabold mt-1 tabular-nums">Rs. {{ number_format($salesTotal, 0) }}</div><div class="text-[11px] text-emerald-50 mt-1">{{ \Carbon\Carbon::parse($fromDate)->format('d M Y') }} - {{ \Carbon\Carbon::parse($toDate)->format('d M Y') }}</div></div>
+            <div class="rounded-[1.4rem] bg-[#2563eb] text-white p-4 shadow-lg"><div class="text-xs font-bold">Total Purchase</div><div class="text-lg font-extrabold mt-1 tabular-nums">Rs. {{ number_format($purchasesTotal, 0) }}</div><div class="text-[11px] text-blue-100 mt-1">Supplier se</div></div>
+            <div class="rounded-[1.4rem] bg-[#dc2626] text-white p-4 shadow-lg"><div class="text-xs font-bold">Total Expenses</div><div class="text-lg font-extrabold mt-1 tabular-nums">Rs. {{ number_format($expensesTotal, 0) }}</div><div class="text-[11px] text-red-100 mt-1">Roz ke kharchay</div></div>
+            <div class="rounded-[1.4rem] bg-[#101828] text-white p-4 shadow-lg"><div class="text-xs font-bold">Net Profit</div><div class="text-lg font-extrabold mt-1 tabular-nums">Rs. {{ number_format($netProfit, 0) }}</div><div class="text-[11px] text-stone-300 mt-1">Sale - Purchase - Kharcha</div></div>
+        </div>
+        <div class="mt-4 mb-6 bg-white rounded-[1.75rem] border border-orange-100 shadow p-5">
+            <h3 class="font-extrabold text-stone-900 mb-3">Sale vs Purchase</h3>
+            <div class="h-48"><canvas id="salePurchaseChart"></canvas></div>
+        </div>
+    </section>
 
     {{-- Mobile: Design 1 Reports cards picture same-to-same --}}
     <section class="pf-mobile" data-pf-list>
@@ -120,4 +147,14 @@
         </table>
         <div class="mt-4">{{ $salesPage->links() }}</div>
     </div>
+    <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
+    <script>
+        const spCtx = document.getElementById('salePurchaseChart');
+        if (spCtx && window.Chart) {
+            new Chart(spCtx, { type: 'bar', data: { labels: @json($chartLabels), datasets: [
+                { label: 'Sale', data: @json($chartSales), backgroundColor: '#00b578', borderRadius: 6 },
+                { label: 'Purchase', data: @json($chartPurchases), backgroundColor: '#2563eb', borderRadius: 6 } ] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } } });
+        }
+    </script>
 @endsection
