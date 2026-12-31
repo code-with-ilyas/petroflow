@@ -33,4 +33,20 @@ class HomeTopBoxesDashboardDesignTest extends TestCase
         $this->assertStringContainsString('KHATA', $owner);
         $this->assertStringContainsString('CASH IN HAND', $owner);
     }
+
+    public function test_boxes_below_khata_dashboard_heading_and_site_settings_design1(): void
+    {
+        $owner = file_get_contents(resource_path('views/dashboard/owner.blade.php'));
+        // 4 boxes KHATA 6 boxes ke neeche
+        $this->assertLessThan(strpos($owner, 'Welcome Back'), strpos($owner, 'KHATA'));
+        $this->assertStringContainsString('>DASHBOARD</h3>', $owner);
+        $site = file_get_contents(resource_path('views/settings/site.blade.php'));
+        foreach (['pf-site-settings', 'data-pf-title="Site Settings"', 'brand_name', 'brand_accent',
+            'brand_tagline', 'dashboard_title', 'footer_tagline', 'logo_file', 'favicon_file',
+            'support_phone', 'support_email', 'business_address'] as $text) {
+            $this->assertStringContainsString($text, $site);
+        }
+        // Logo card sections se pehle (Design 1 picture)
+        $this->assertLessThan(strpos($site, 'Software / Station Name'), strpos($site, 'Logo &amp; Favicon'));
+    }
 }

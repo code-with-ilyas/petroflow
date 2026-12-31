@@ -1163,16 +1163,17 @@
                 var heading = card ? card.querySelector(':scope > h3, :scope > h4') : null;
                 if (!heading) heading = form.querySelector('h3, h4');
                 var pageTitle = document.querySelector('main h2');
-                var title = heading ? heading.textContent.replace(/\s+/g, ' ').replace(/^\+/, '').trim()
+                var title = form.dataset.pfTitle ? form.dataset.pfTitle : (heading ? heading.textContent.replace(/\s+/g, ' ').replace(/^\+/, '').trim()
                     : (pageTitle ? pageTitle.textContent.trim() : 'Form');
                 var mode = form.dataset.pfMode === 'edit' ? 'EDIT' : 'CREATE';
                 var head = document.createElement('div');
                 head.className = 'pf-form-head';
                 head.innerHTML = '<div class="pf-form-brand">PETROFLOW</div>'
                     + '<div class="pf-form-title"></div>'
-                    + '<div class="pf-form-sub">Create / Edit same design</div>'
+                    + '<div class="pf-form-sub"></div>'
                     + '<span class="pf-form-pill">' + mode + '</span>';
                 head.querySelector('.pf-form-title').textContent = title;
+                head.querySelector('.pf-form-sub').textContent = form.dataset.pfSubtitle || 'Create / Edit same design';
                 var anchor = (card && heading && card.contains(form)) ? card : form;
                 anchor.parentNode.insertBefore(head, anchor);
                 if (card && heading) { card.classList.add('pf-form-card'); heading.classList.add('pf-hide-mobile'); }
