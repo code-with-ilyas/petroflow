@@ -88,15 +88,6 @@ class ReportController extends Controller
             ->latest()
             ->paginate(100, ['*'], 'audit_page')->withQueryString();
 
-        // TODAY / Aaj Ka Hisaab (Home se Dashboard shift, asal aaj ka data)
-        $todaySales = Sale::with('product')->where('tenant_id', $request->user()->tenant_id)
-            ->whereIn('station_id', $scope['stationIds'])->where('status', 'completed')
-            ->whereDate('sold_at', today())->get();
-        $data['todayLubricantSales'] = (float) $todaySales->filter(fn ($s) => $s->product && in_array($s->product->category, ['lubricant', 'engine_oil'], true))->sum('total_amount');
-        $data['todayFuelSales'] = (float) $todaySales->sum('total_amount') - $data['todayLubricantSales'];
-        $data['todayExpenses'] = (float) Expense::where('tenant_id', $request->user()->tenant_id)
-            ->whereIn('station_id', $scope['stationIds'])->whereDate('expense_date', today())->sum('amount');
-
         // Dashboard Design 1 (View Dashboard / Reports page, mobile): net + chart asal totals se.
         $data['netProfit'] = $data['salesTotal'] - $data['purchasesTotal'] - $data['expensesTotal'];
         $chartLabels = []; $chartSales = []; $chartPurchases = [];

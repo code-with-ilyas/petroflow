@@ -26,9 +26,11 @@ class HomeTopBoxesDashboardDesignTest extends TestCase
         $this->assertStringContainsString('Close notifications', $bell);
         // Baki cheezein waisi hi
         $this->assertStringContainsString('KHATA', $owner);
-        // Home simple: TODAY/Aaj Hisaab duplicate dashboard Home par nahi
-        $this->assertStringNotContainsString('AAJ KA HISAAB', $owner);
-        $this->assertStringNotContainsString('>TODAY</h3>', $owner);
+        // Aaj Ka Hisaab sirf Home par hai (Dashboard se shift), asal data variables ke saath
+        foreach (['AAJ KA HISAAB', '>TODAY</h3>', 'Fuel Sale', 'Lubricant Sale', 'Kharchay',
+            '$todayFuelSales', '$todayLubricantSales', '$todayExpenses'] as $text) {
+            $this->assertStringContainsString($text, $owner);
+        }
         $this->assertStringContainsString('hidden lg:contents', $owner);
     }
 
@@ -44,12 +46,13 @@ class HomeTopBoxesDashboardDesignTest extends TestCase
         $reports = file_get_contents(resource_path('views/reports/index.blade.php'));
         foreach (['>DASHBOARD</h3>', 'From Date', 'To Date', 'Apply / Dekhen', 'Cancel',
             'Total Sale', 'Total Purchase', 'Total Expenses', 'Net Profit',
-            'Sale vs Purchase', 'salePurchaseChart', 'TODAY', 'AAJ KA HISAAB', 'Fuel Sale',
-            'Lubricant Sale', 'Kharchay', '$todayFuelSales', '$todayLubricantSales', '$todayExpenses',
+            'Sale vs Purchase', 'salePurchaseChart',
             '$salesTotal', '$purchasesTotal',
             '$expensesTotal', '$netProfit', 'Export PDF', 'Month-End Stock Report'] as $text) {
             $this->assertStringContainsString($text, $reports);
         }
+        // Aaj Ka Hisaab Dashboard (Reports) par duplicate nahi
+        $this->assertStringNotContainsString('AAJ KA HISAAB', $reports);
         $reportController = file_get_contents(app_path('Http/Controllers/ReportController.php'));
         $this->assertStringContainsString('chartLabels', $reportController);
         $site = file_get_contents(resource_path('views/settings/site.blade.php'));
