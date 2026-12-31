@@ -3,12 +3,10 @@
 @section('hide_sidebar', '1')
 @section('flow_title', 'Cash Sale')
 @section('flow_step', '2')
-@section('flow_subtitle', 'Lubricant + Payment — fuel qty nozzle se auto')
+@section('flow_date', $date)
+@section('flow_shift', $shift)
 @section('flow_form_id', 'cashSaleForm')
 @section('flow_save_label', 'Save → Next Page')
-@section('flow_header')
-<span class="px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold whitespace-nowrap">{{ $station->name }} • {{ \Carbon\Carbon::parse($date)->format('d-m-Y') }} • {{ $shift }}</span>
-@endsection
 @section('content')
 <div class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
     @if ($payment)

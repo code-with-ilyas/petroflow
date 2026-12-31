@@ -141,7 +141,12 @@ class MeterReadingController extends Controller
         $totalNozzles = Nozzle::where('tenant_id', $request->user()->tenant_id)
             ->where('station_id', $station->id)->count();
 
+        $date = $request->query('date', today()->toDateString());
+        $shift = $request->query('shift', ($station->nozzle_entry_mode ?: 'one_shift') === 'shift_wise' ? 'Morning' : 'Daily');
+
         return view('meters.nozzle-entry', [
+            'date' => $date,
+            'shift' => $shift,
             'station' => $station,
             'stations' => $scope['stations'],
             'nozzles' => $nozzles,

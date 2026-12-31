@@ -1,9 +1,10 @@
 @extends('layouts.dashboard')
 
 @section('hide_sidebar', '1')
-@section('flow_title', 'Daily Entry')
+@section('flow_title', 'Closing Reading')
 @section('flow_step', '1')
-@section('flow_subtitle', 'Nozzle Closing — sirf Closing reading likhen')
+@section('flow_date', $date)
+@section('flow_shift', $shift)
 @section('flow_form_id', 'nozzleEntryForm')
 @section('flow_save_label', 'Save → Next Page')
 @section('title', 'Daily Entry — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
@@ -41,10 +42,10 @@
     <button type="submit" class="px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold whitespace-nowrap">Save Setting</button>
 </form>
 @if (! $nozzles->isEmpty())
-    <input type="date" name="reading_date" form="nozzleEntryForm" value="{{ old('reading_date', date('Y-m-d')) }}" required class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold" title="Date">
+    <input type="date" name="reading_date" form="nozzleEntryForm" value="{{ old('reading_date', $date) }}" required class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold" title="Date">
     @if ($mode === 'shift_wise')
         <select name="shift_label" form="nozzleEntryForm" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold" title="Shift">
-            @foreach (['Morning', 'Evening', 'Night'] as $shift)<option value="{{ $shift }}" @selected(old('shift_label') === $shift)>{{ $shift }}</option>@endforeach
+            @foreach (['Morning', 'Evening', 'Night'] as $shiftOption)<option value="{{ $shiftOption }}" @selected(old('shift_label', $shift) === $shiftOption)>{{ $shiftOption }}</option>@endforeach
         </select>
     @endif
 @endif
