@@ -15,9 +15,10 @@
         @endif
     </button>
 
-    <div id="notificationBellMenu" class="hidden absolute right-0 mt-2 w-80 max-w-[85vw] bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50">
+    <div id="notificationBellMenu" class="hidden absolute right-0 mt-2 w-80 max-w-[85vw] bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50 max-lg:fixed max-lg:left-3 max-lg:right-3 max-lg:top-16 max-lg:w-auto max-lg:max-w-none max-lg:rounded-[1.75rem]">
         <div class="px-4 py-2 flex items-center justify-between border-b border-slate-100">
-            <span class="text-xs font-extrabold text-navy-800">Notifications</span>
+            <span class="text-sm font-extrabold text-navy-800">Notifications</span>
+            <button type="button" onclick="document.getElementById('notificationBellMenu').classList.add('hidden')" aria-label="Close notifications" class="w-8 h-8 rounded-full bg-orange-50 text-[#e63e00] font-extrabold flex items-center justify-center shrink-0">×</button>
             @if ($bellUnread > 0)
                 <form method="POST" action="{{ route('notifications.read-all') }}">
                     @csrf
