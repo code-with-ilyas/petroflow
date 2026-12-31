@@ -40,6 +40,9 @@ class HomeTopBoxesDashboardDesignTest extends TestCase
         // 4 boxes KHATA 6 boxes ke neeche
         $this->assertLessThan(strpos($owner, 'Welcome Back'), strpos($owner, 'KHATA'));
         $this->assertStringContainsString('>DASHBOARD</h3>', $owner);
+        // Mobile Dashboard upar visible: KHATA ke foran baad, 4 boxes/TODAY se pehle
+        $this->assertLessThan(strpos($owner, 'Welcome Back'), strpos($owner, '>DASHBOARD</h3>'));
+        $this->assertLessThan(strpos($owner, '>TODAY</h3>'), strpos($owner, '>DASHBOARD</h3>'));
         $site = file_get_contents(resource_path('views/settings/site.blade.php'));
         foreach (['pf-site-settings', 'data-pf-title="Site Settings"', 'brand_name', 'brand_accent',
             'brand_tagline', 'dashboard_title', 'footer_tagline', 'logo_file', 'favicon_file',
