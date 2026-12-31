@@ -3,6 +3,15 @@
 @section('title', 'Site Settings — ' . \App\Models\SiteSetting::softwareName(auth()->user()->tenant_id))
 
 @section('content')
+    <style>
+        @media (max-width: 1023px) {
+            .pf-site-cards { display:none !important; }
+            .pf-site-settings > div { background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; }
+            .pf-site-settings h3 { color:#e64a19 !important; text-transform:uppercase; letter-spacing:.04em; border:0 !important; font-size:.95rem !important; }
+            .pf-site-settings input[type="text"], .pf-site-settings input[type="email"] { font-weight:800; border-radius:.9rem !important; padding:.85rem 1rem !important; }
+            .pf-site-settings button[type="submit"] { background:#101828 !important; border-radius:999px !important; padding:.8rem 1.6rem !important; }
+        }
+    </style>
     <div class="pf-page-head flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-extrabold text-navy-800">Site Settings</h2>
@@ -18,7 +27,7 @@
     </div>
 
     {{-- Mobile: Design 1 Users & Settings cards picture same-to-same --}}
-    <section class="pf-mobile" data-pf-list>
+    <section class="pf-mobile pf-site-cards" data-pf-list>
         @include('partials.mobile-list-head', ['title' => 'Users & Settings', 'subtitle' => 'Software settings', 'chips' => [['all', 'All'], ['ready', 'Ready']]])
         <div class="pf-cards" data-pf-cards>
             <x-mobile-card :title="auth()->user()->name" subtitle="Petrol pump admin" amount="Active" pill="Client" pill-type="green" status="ready">
@@ -39,8 +48,46 @@
         </div>
     </section>
 
-    <form id="tenantSiteSettingsForm" method="POST" action="{{ route('site-settings.update') }}" enctype="multipart/form-data" class="pf-entry-form space-y-6 text-xs sm:text-sm" data-pf-mode="edit">
+    <form id="tenantSiteSettingsForm" method="POST" action="{{ route('site-settings.update') }}" enctype="multipart/form-data" class="pf-entry-form pf-site-settings space-y-6 text-xs sm:text-sm" data-pf-mode="edit" data-pf-title="Site Settings" data-pf-subtitle="{{ $tenant->name }}">
         @csrf
+
+        {{-- Logo & Favicon --}}
+        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-navy-800 border-b border-slate-100 pb-2">Logo &amp; Favicon</h3>
+            <div class="grid sm:grid-cols-2 gap-4 items-center p-4 rounded-xl bg-surface border border-slate-200/80">
+                <div>
+                    <label class="block text-xs font-bold text-navy-800 mb-1">Upload Logo</label>
+                    <input type="file" name="logo_file" accept="image/*" class="w-full text-xs text-slate-600">
+                    <p class="text-[11px] text-slate-500 mt-1">Square image recommended, max 2 MB. Shown in the sidebar and on every print page.</p>
+                    @if (! empty($settings['logo_path']))
+                        <label class="inline-flex items-center gap-1.5 text-xs text-red-600 font-semibold mt-2 cursor-pointer">
+                            <input type="checkbox" name="reset_logo" value="1"> Remove my logo (use platform default)
+                        </label>
+                    @endif
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold text-slate-500">Preview:</span>
+                    @include('partials.logo', ['brandTenantId' => $tenant->id])
+                </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4 items-center p-4 rounded-xl bg-surface border border-slate-200/80">
+                <div>
+                    <label class="block text-xs font-bold text-navy-800 mb-1">Upload Favicon (Browser Tab Icon)</label>
+                    <input type="file" name="favicon_file" accept=".png,.ico,.jpg,.jpeg,image/png,image/x-icon" class="w-full text-xs text-slate-600">
+                    <p class="text-[11px] text-slate-500 mt-1">PNG or ICO, square image recommended (32×32 or larger), max 1 MB. If no favicon is set, your logo is used.</p>
+                    @if (! empty($settings['favicon_path']))
+                        <label class="inline-flex items-center gap-1.5 text-xs text-red-600 font-semibold mt-2 cursor-pointer">
+                            <input type="checkbox" name="reset_favicon" value="1"> Remove my favicon
+                        </label>
+                    @endif
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold text-slate-500">Current Favicon:</span>
+                    <img src="{{ \App\Models\SiteSetting::faviconUrl($tenant->id) }}" alt="Favicon" class="w-8 h-8 rounded-full border border-slate-200 object-cover bg-white">
+                    <span class="text-[11px] text-slate-500">Appears in the browser tab on all your account pages.</span>
+                </div>
+            </div>
+        </div>
 
         {{-- Brand Name --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-6 space-y-4">
@@ -87,44 +134,6 @@
                         value="{{ old('footer_tagline', $settings['footer_tagline'] ?? ($branding['footer_tagline'] ?? 'Fueling a Better Tomorrow')) }}"
                         class="w-full px-3.5 py-2 rounded-xl border border-slate-300" placeholder="e.g. Fueling a Better Tomorrow">
                     <p class="text-[11px] text-slate-500 mt-1">Shown in the sidebar card and the dashboard footer.</p>
-                </div>
-            </div>
-        </div>
-
-        {{-- Logo & Favicon --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-6 space-y-4">
-            <h3 class="text-base font-extrabold text-navy-800 border-b border-slate-100 pb-2">Logo &amp; Favicon</h3>
-            <div class="grid sm:grid-cols-2 gap-4 items-center p-4 rounded-xl bg-surface border border-slate-200/80">
-                <div>
-                    <label class="block text-xs font-bold text-navy-800 mb-1">Upload Logo</label>
-                    <input type="file" name="logo_file" accept="image/*" class="w-full text-xs text-slate-600">
-                    <p class="text-[11px] text-slate-500 mt-1">Square image recommended, max 2 MB. Shown in the sidebar and on every print page.</p>
-                    @if (! empty($settings['logo_path']))
-                        <label class="inline-flex items-center gap-1.5 text-xs text-red-600 font-semibold mt-2 cursor-pointer">
-                            <input type="checkbox" name="reset_logo" value="1"> Remove my logo (use platform default)
-                        </label>
-                    @endif
-                </div>
-                <div class="flex items-center gap-3">
-                    <span class="text-xs font-semibold text-slate-500">Preview:</span>
-                    @include('partials.logo', ['brandTenantId' => $tenant->id])
-                </div>
-            </div>
-            <div class="grid sm:grid-cols-2 gap-4 items-center p-4 rounded-xl bg-surface border border-slate-200/80">
-                <div>
-                    <label class="block text-xs font-bold text-navy-800 mb-1">Upload Favicon (Browser Tab Icon)</label>
-                    <input type="file" name="favicon_file" accept=".png,.ico,.jpg,.jpeg,image/png,image/x-icon" class="w-full text-xs text-slate-600">
-                    <p class="text-[11px] text-slate-500 mt-1">PNG or ICO, square image recommended (32×32 or larger), max 1 MB. If no favicon is set, your logo is used.</p>
-                    @if (! empty($settings['favicon_path']))
-                        <label class="inline-flex items-center gap-1.5 text-xs text-red-600 font-semibold mt-2 cursor-pointer">
-                            <input type="checkbox" name="reset_favicon" value="1"> Remove my favicon
-                        </label>
-                    @endif
-                </div>
-                <div class="flex items-center gap-3">
-                    <span class="text-xs font-semibold text-slate-500">Current Favicon:</span>
-                    <img src="{{ \App\Models\SiteSetting::faviconUrl($tenant->id) }}" alt="Favicon" class="w-8 h-8 rounded-full border border-slate-200 object-cover bg-white">
-                    <span class="text-[11px] text-slate-500">Appears in the browser tab on all your account pages.</span>
                 </div>
             </div>
         </div>
