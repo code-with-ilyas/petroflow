@@ -2,6 +2,10 @@
 @section('title', 'Cash Book — Daily Sale Flow')
 @section('hide_sidebar', '1')
 @section('flow_title', 'Cash Book')
+@section('flow_step', '3')
+@section('flow_subtitle', 'Roz ke kharchay — line likhen, Enter se nayi line')
+@section('flow_form_id', 'cashBookForm')
+@section('flow_save_label', 'Save')
 @section('flow_header')
 <form method="GET" action="{{ route('cash-book.index') }}" class="flex items-center gap-1.5 text-[11px]">
     <input type="date" name="date" value="{{ $date }}" class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">
@@ -11,7 +15,7 @@
 @section('content')
 <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
     {{-- Ek hi table: upar saved entries, neechay khali lines — line wise manual entry, aakhir mein ek Save --}}
-    <form method="POST" action="{{ route('cash-book.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
+    <form id="cashBookForm" method="POST" action="{{ route('cash-book.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
         @csrf
         <input type="hidden" name="station_id" value="{{ $station->id }}">
         <input type="hidden" name="entry_date" value="{{ $date }}">
@@ -80,7 +84,7 @@
                 </tr></tfoot>
             </table>
         </div>
-        <div class="flex items-center justify-between gap-2 px-3 py-2 border-t border-slate-100">
+        <div class="pf-daily-bottom flex items-center justify-between gap-2 px-3 py-2 border-t border-slate-100">
             <span class="flex items-center gap-2"><a href="{{ route('daily-entries-record.index') }}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-800 text-xs font-extrabold whitespace-nowrap">Daily Entries Record</a><span class="text-[11px] text-slate-400 font-semibold whitespace-nowrap">Line poori karke Enter — nayi line khud banegi</span></span>
             <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save</button>
         </div>

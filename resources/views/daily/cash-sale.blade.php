@@ -2,6 +2,10 @@
 @section('title', 'Cash Sale — Daily Sale Flow')
 @section('hide_sidebar', '1')
 @section('flow_title', 'Cash Sale')
+@section('flow_step', '2')
+@section('flow_subtitle', 'Lubricant + Payment — fuel qty nozzle se auto')
+@section('flow_form_id', 'cashSaleForm')
+@section('flow_save_label', 'Save → Next Page')
 @section('flow_header')
 <span class="px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold whitespace-nowrap">{{ $station->name }} • {{ \Carbon\Carbon::parse($date)->format('d-m-Y') }} • {{ $shift }}</span>
 @endsection
@@ -13,7 +17,7 @@
             <a href="{{ route('cash-book.index', ['date' => $date]) }}" class="font-extrabold underline">Cash Book kholen →</a>
         </div>
     @else
-    <form method="POST" action="{{ route('cash-sale.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
+    <form id="cashSaleForm" method="POST" action="{{ route('cash-sale.store') }}" data-enter-next class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden flex-1 min-h-0 flex flex-col">
         @csrf
         <input type="hidden" name="station_id" value="{{ $station->id }}">
         <input type="hidden" name="sale_date" value="{{ $date }}">
@@ -77,7 +81,7 @@
                 </div>
             </div>
         </div>
-        <div class="flex items-center justify-between gap-2 px-3 py-2">
+        <div class="pf-daily-bottom flex items-center justify-between gap-2 px-3 py-2">
             <span></span>
             <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save → Cash Book</button>
         </div>
