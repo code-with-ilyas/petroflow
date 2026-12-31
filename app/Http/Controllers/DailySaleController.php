@@ -191,7 +191,7 @@ class DailySaleController extends Controller
             return back()->withInput()->with('limit_modal', $result);
         }
 
-        return redirect()->route('cash-book.index', ['date' => $validated['sale_date']])
+        return redirect()->route('cash-book.index', ['date' => $validated['sale_date'], 'shift' => $validated['shift_label']])
             ->with('status', 'Cash Sale save ho gayi — ab Cash Book page par roz ke kharchay add karen.');
     }
 
@@ -200,6 +200,7 @@ class DailySaleController extends Controller
     {
         $station = $this->station($request);
         $date = $request->query('date', today()->toDateString());
+        $shift = $request->query('shift', ($station->nozzle_entry_mode ?: 'one_shift') === 'shift_wise' ? 'Morning' : 'Daily');
         $tenantId = $request->user()->tenant_id;
 
         $payments = DailySalePayment::where('tenant_id', $tenantId)->where('station_id', $station->id)
@@ -233,7 +234,7 @@ class DailySaleController extends Controller
             ->merge(CashBookEntry::where('tenant_id', $tenantId)->distinct()->pluck('party_name'))
             ->unique()->values();
 
-        return view('daily.cash-book', compact('station', 'date', 'rows', 'suggestions'));
+        return view('daily.cash-book', compact('station', 'date', 'shift', 'rows', 'suggestions'));
     }
 
     public function storeCashBookEntry(Request $request): RedirectResponse

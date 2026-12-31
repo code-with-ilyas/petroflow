@@ -287,45 +287,55 @@
             }
         }
 
+        /* Daily Entry compact header: mobile + laptop dono.
+           Orange header mein sirf chhote pill links, chhota title,
+           Cancel/Save chhote buttons, controls bhi orange area mein.
+           Form ko zyada area mile is liye header jitna compact ho saka. */
+        body.pf-daily-page { background:#fff8f2; }
+        body.pf-daily-page main { background:#fff8f2; padding:.5rem !important; }
+        header.pf-daily-header { flex-direction:column; align-items:stretch; padding:0 !important; background:transparent; border:0; box-shadow:none; min-height:0; }
+        header.pf-daily-header .pf-daily-desktop-only { display:none !important; }
+        .pf-daily-head {
+            position:relative; overflow:hidden; color:#fff;
+            background:linear-gradient(120deg,#ff8a00,#ff5e00 55%,#f24e00);
+            padding:.45rem .7rem .5rem;
+        }
+        .pf-daily-head::before { content:""; position:absolute; right:-3rem; top:-4.5rem; width:10rem; height:10rem; border-radius:50%; background:rgba(216,67,21,.45); }
+        .pf-daily-toprow { position:relative; z-index:1; display:flex; align-items:center; gap:.4rem; }
+        .pf-daily-chips { display:flex; gap:.35rem; flex-wrap:wrap; }
+        .pf-daily-chip { text-align:center; padding:.28rem .65rem; border-radius:999px; background:rgba(255,255,255,.28); color:#fff !important; font-size:.72rem; font-weight:800; white-space:nowrap; text-decoration:none; line-height:1.25; }
+        .pf-daily-chip-active { background:#fff; color:#f24e00 !important; }
+        .pf-daily-date { margin-left:auto; font-size:.72rem; font-weight:800; white-space:nowrap; }
+        .pf-daily-titlerow { position:relative; z-index:1; display:flex; align-items:center; gap:.5rem; margin-top:.3rem; }
+        .pf-daily-title { font-size:1.05rem; line-height:1.15; font-weight:800; letter-spacing:-.01em; white-space:nowrap; }
+        .pf-daily-actions { margin-left:auto; display:flex; gap:.45rem; }
+        .pf-daily-cancel {
+            display:flex; align-items:center; justify-content:center;
+            background:#fff; color:#e03131 !important; font-size:.78rem; font-weight:800;
+            border-radius:.6rem; padding:.38rem .9rem; text-decoration:none; white-space:nowrap;
+        }
+        .pf-daily-save {
+            background:#212121; color:#fff; font-size:.78rem; font-weight:800;
+            border:0; border-radius:.6rem; padding:.38rem .9rem; cursor:pointer; white-space:nowrap;
+            box-shadow:0 6px 16px rgba(33,33,33,.25);
+        }
+        header.pf-daily-header .pf-flow-controls {
+            position:relative; z-index:1; margin-top:.35rem;
+            justify-content:flex-start !important; gap:.3rem !important;
+            font-size:.68rem;
+        }
+        header.pf-daily-header .pf-flow-controls:empty { display:none; }
+        header.pf-daily-header .pf-flow-controls input,
+        header.pf-daily-header .pf-flow-controls select,
+        header.pf-daily-header .pf-flow-controls button,
+        header.pf-daily-header .pf-flow-controls > span {
+            font-size:.68rem !important; padding:.24rem .5rem !important; border-radius:.5rem !important;
+            min-height:0 !important; line-height:1.3;
+        }
+        body.pf-daily-page .pf-daily-bottom button[type="submit"] { display:none !important; }
         @media (max-width: 1023px) {
-            /* Mobile Daily Entry: pehla design picture same-to-same.
-               Orange header, PAGE pill, step chips, Cancel/Save buttons upar
-               header mein, table/form clear cards. Laptop waisa hi. */
-            body.pf-daily-page { background:#fff8f2; }
-            body.pf-daily-page main { background:#fff8f2; padding:.75rem !important; }
-            header.pf-daily-header { flex-direction:column; align-items:stretch; padding:0 !important; background:transparent; border:0; box-shadow:none; }
-            header.pf-daily-header .pf-daily-desktop-only { display:none !important; }
-            .pf-daily-head {
-                position:relative; overflow:hidden; color:#fff;
-                background:linear-gradient(120deg,#ff8a00,#ff5e00 55%,#f24e00);
-                padding:1rem 1.1rem 1.05rem;
-            }
-            .pf-daily-head::before { content:""; position:absolute; right:-3rem; top:-4.5rem; width:10rem; height:10rem; border-radius:50%; background:rgba(216,67,21,.55); }
-            .pf-daily-brand { position:relative; z-index:1; font-size:.72rem; font-weight:800; letter-spacing:.14em; opacity:.92; }
-            .pf-daily-title { position:relative; z-index:1; margin-top:.1rem; font-size:1.85rem; line-height:1.1; font-weight:800; letter-spacing:-.01em; max-width:72%; }
-            .pf-daily-sub { position:relative; z-index:1; margin-top:.2rem; font-size:.92rem; font-weight:500; opacity:.96; }
-            .pf-daily-page-pill { position:absolute; z-index:1; right:1rem; top:1rem; background:#fff; color:#f24e00; font-size:.8rem; font-weight:800; letter-spacing:.05em; padding:.55rem 1rem; border-radius:999px; }
-            .pf-daily-chips { position:relative; z-index:1; display:flex; gap:.55rem; margin-top:.85rem; }
-            .pf-daily-chip { flex:1; text-align:center; padding:.55rem .3rem; border-radius:999px; background:rgba(255,255,255,.28); color:#fff; font-size:.88rem; font-weight:800; white-space:nowrap; }
-            .pf-daily-chip-active { background:#fff; color:#f24e00; }
-            .pf-daily-actions { position:relative; z-index:1; display:flex; gap:.7rem; margin-top:.85rem; }
-            .pf-daily-cancel {
-                flex:0 0 32%; display:flex; align-items:center; justify-content:center;
-                background:#fff; color:#e03131; font-size:1.02rem; font-weight:800;
-                border-radius:1rem; padding:.95rem .5rem; text-decoration:none;
-            }
-            .pf-daily-save {
-                flex:1; background:#212121; color:#fff; font-size:1.05rem; font-weight:800;
-                border:0; border-radius:1rem; padding:.95rem .5rem; cursor:pointer;
-                box-shadow:0 10px 24px rgba(33,33,33,.28);
-            }
-            header.pf-daily-header .pf-flow-controls {
-                margin:.65rem .75rem 0; padding:.6rem; background:#fff;
-                border:1px solid #ffe0cc; border-radius:1rem;
-                justify-content:flex-start !important;
-                box-shadow:0 6px 22px rgba(230,74,25,.08);
-            }
-            body.pf-daily-page .pf-daily-bottom button[type="submit"] { display:none !important; }
+            .pf-daily-title { font-size:1rem; }
+            .pf-daily-chip { font-size:.68rem; padding:.26rem .55rem; }
             body.pf-daily-page table.mobile-card-table td.card-empty {
                 justify-content:flex-start; text-align:left !important;
                 color:#e64a19; font-weight:800; text-transform:uppercase; letter-spacing:.04em;
@@ -355,7 +365,7 @@
         }
     </script>
 </head>
-@php $hideSidebar = trim($__env->yieldContent('hide_sidebar')) === '1'; $flowTitle = trim($__env->yieldContent('flow_title')); $flowStep = trim($__env->yieldContent('flow_step')); $flowSubtitle = trim($__env->yieldContent('flow_subtitle')); $flowFormId = trim($__env->yieldContent('flow_form_id')); $flowSaveLabel = trim($__env->yieldContent('flow_save_label')) ?: 'Save'; @endphp
+@php $hideSidebar = trim($__env->yieldContent('hide_sidebar')) === '1'; $flowTitle = trim($__env->yieldContent('flow_title')); $flowStep = trim($__env->yieldContent('flow_step')); $flowFormId = trim($__env->yieldContent('flow_form_id')); $flowSaveLabel = trim($__env->yieldContent('flow_save_label')) ?: 'Save'; $flowDate = trim($__env->yieldContent('flow_date')) ?: now()->toDateString(); $flowShift = trim($__env->yieldContent('flow_shift')); @endphp
 <body class="{{ $flowStep ? 'pf-daily-page ' : '' }}{{ $hideSidebar ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen lg:h-screen lg:overflow-hidden' }} flex bg-surface text-slate-800 antialiased">
     {{-- Deep Navy Fixed Sidebar (hidden only on POS sale page) --}}
     @unless ($hideSidebar)
@@ -562,20 +572,23 @@
         {{-- Premium Top Header --}}
         <header class="{{ $flowStep ? 'pf-daily-header ' : '' }}shrink-0 min-h-[68px] bg-white {{ $hideSidebar ? 'border-b-[3px] border-emerald-500' : 'border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03]' }} px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
             @if ($flowStep)
-            <div class="pf-daily-head lg:hidden">
-                <div class="pf-daily-brand">PETROFLOW</div>
-                <div class="pf-daily-title">{{ $flowTitle }}</div>
-                <div class="pf-daily-sub">{{ $flowSubtitle }}</div>
-                <span class="pf-daily-page-pill">PAGE {{ $flowStep }} / 3</span>
-                <div class="pf-daily-chips">
-                    <span class="pf-daily-chip {{ $flowStep === '1' ? 'pf-daily-chip-active' : '' }}">{{ $flowStep > 1 ? '✓ Nozzle' : '1. Nozzle' }}</span>
-                    <span class="pf-daily-chip {{ $flowStep === '2' ? 'pf-daily-chip-active' : '' }}">{{ $flowStep > 2 ? '✓ Cash Sale' : '2. Cash Sale' }}</span>
-                    <span class="pf-daily-chip {{ $flowStep === '3' ? 'pf-daily-chip-active' : '' }}">3. Cash Book</span>
+            <div class="pf-daily-head">
+                <div class="pf-daily-toprow">
+                    <nav class="pf-daily-chips" aria-label="Daily Entry pages">
+                        <a href="{{ route('nozzle-entry.index', array_filter(['date' => $flowDate, 'shift' => $flowShift])) }}" class="pf-daily-chip {{ $flowStep === '1' ? 'pf-daily-chip-active' : '' }}">1. Nozzle</a>
+                        <a href="{{ route('cash-sale.index', array_filter(['date' => $flowDate, 'shift' => $flowShift])) }}" class="pf-daily-chip {{ $flowStep === '2' ? 'pf-daily-chip-active' : '' }}">2. Cash Sale</a>
+                        <a href="{{ route('cash-book.index', array_filter(['date' => $flowDate, 'shift' => $flowShift])) }}" class="pf-daily-chip {{ $flowStep === '3' ? 'pf-daily-chip-active' : '' }}">3. Cash Book</a>
+                    </nav>
+                    <span class="pf-daily-date">{{ \Carbon\Carbon::parse($flowDate)->format('d-m-Y') }}</span>
                 </div>
-                <div class="pf-daily-actions">
-                    <a href="{{ route('dashboard') }}" class="pf-daily-cancel">Cancel</a>
-                    <button type="submit" form="{{ $flowFormId }}" class="pf-daily-save">{{ $flowSaveLabel }}</button>
+                <div class="pf-daily-titlerow">
+                    <div class="pf-daily-title">{{ $flowTitle }}</div>
+                    <div class="pf-daily-actions">
+                        <a href="{{ route('dashboard') }}" class="pf-daily-cancel">Cancel</a>
+                        <button type="submit" form="{{ $flowFormId }}" class="pf-daily-save">{{ $flowSaveLabel }}</button>
+                    </div>
                 </div>
+                @if ($hideSidebar)<div class="pf-flow-controls flex flex-wrap items-center gap-x-2 gap-y-1">@yield('flow_header')</div>@endif
             </div>
             @endif
             <div class="pf-daily-desktop-only flex items-center gap-3 min-w-0">
@@ -612,7 +625,7 @@
                 @endif
             </div>
 
-            @if ($hideSidebar)<div class="pf-flow-controls flex-1 min-w-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">@yield('flow_header')</div>@endif
+            @if ($hideSidebar && ! $flowStep)<div class="pf-flow-controls flex-1 min-w-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">@yield('flow_header')</div>@endif
             <div class="pf-daily-desktop-only flex items-center gap-3 shrink-0">
                 {{-- Multi-Pump Station Switcher OR Single Pump Badge --}}
                 @if (! $hideSidebar && ! auth()->user()->isSuperAdmin() && auth()->user()->tenant)
