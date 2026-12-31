@@ -2,6 +2,10 @@
 
 @section('hide_sidebar', '1')
 @section('flow_title', 'Daily Entry')
+@section('flow_step', '1')
+@section('flow_subtitle', 'Nozzle Closing — sirf Closing reading likhen')
+@section('flow_form_id', 'nozzleEntryForm')
+@section('flow_save_label', 'Save → Next Page')
 @section('title', 'Daily Entry — ' . \App\Models\SiteSetting::softwareName(auth()->user()?->tenant_id))
 
 @section('flow_header')
@@ -110,7 +114,7 @@
             </table>
         </div>
 
-        <div class="flex items-center justify-between gap-3 px-3 py-2 border-t border-slate-100">
+        <div class="pf-daily-bottom flex items-center justify-between gap-3 px-3 py-2 border-t border-slate-100">
             <span></span>
             <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold whitespace-nowrap">Save → Cash Sale</button>
         </div>

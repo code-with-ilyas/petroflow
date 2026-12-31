@@ -287,6 +287,58 @@
             }
         }
 
+        @media (max-width: 1023px) {
+            /* Mobile Daily Entry: pehla design picture same-to-same.
+               Orange header, PAGE pill, step chips, Cancel/Save buttons upar
+               header mein, table/form clear cards. Laptop waisa hi. */
+            body.pf-daily-page { background:#fff8f2; }
+            body.pf-daily-page main { background:#fff8f2; padding:.75rem !important; }
+            header.pf-daily-header { flex-direction:column; align-items:stretch; padding:0 !important; background:transparent; border:0; box-shadow:none; }
+            header.pf-daily-header .pf-daily-desktop-only { display:none !important; }
+            .pf-daily-head {
+                position:relative; overflow:hidden; color:#fff;
+                background:linear-gradient(120deg,#ff8a00,#ff5e00 55%,#f24e00);
+                padding:1rem 1.1rem 1.05rem;
+            }
+            .pf-daily-head::before { content:""; position:absolute; right:-3rem; top:-4.5rem; width:10rem; height:10rem; border-radius:50%; background:rgba(216,67,21,.55); }
+            .pf-daily-brand { position:relative; z-index:1; font-size:.72rem; font-weight:800; letter-spacing:.14em; opacity:.92; }
+            .pf-daily-title { position:relative; z-index:1; margin-top:.1rem; font-size:1.85rem; line-height:1.1; font-weight:800; letter-spacing:-.01em; max-width:72%; }
+            .pf-daily-sub { position:relative; z-index:1; margin-top:.2rem; font-size:.92rem; font-weight:500; opacity:.96; }
+            .pf-daily-page-pill { position:absolute; z-index:1; right:1rem; top:1rem; background:#fff; color:#f24e00; font-size:.8rem; font-weight:800; letter-spacing:.05em; padding:.55rem 1rem; border-radius:999px; }
+            .pf-daily-chips { position:relative; z-index:1; display:flex; gap:.55rem; margin-top:.85rem; }
+            .pf-daily-chip { flex:1; text-align:center; padding:.55rem .3rem; border-radius:999px; background:rgba(255,255,255,.28); color:#fff; font-size:.88rem; font-weight:800; white-space:nowrap; }
+            .pf-daily-chip-active { background:#fff; color:#f24e00; }
+            .pf-daily-actions { position:relative; z-index:1; display:flex; gap:.7rem; margin-top:.85rem; }
+            .pf-daily-cancel {
+                flex:0 0 32%; display:flex; align-items:center; justify-content:center;
+                background:#fff; color:#e03131; font-size:1.02rem; font-weight:800;
+                border-radius:1rem; padding:.95rem .5rem; text-decoration:none;
+            }
+            .pf-daily-save {
+                flex:1; background:#212121; color:#fff; font-size:1.05rem; font-weight:800;
+                border:0; border-radius:1rem; padding:.95rem .5rem; cursor:pointer;
+                box-shadow:0 10px 24px rgba(33,33,33,.28);
+            }
+            header.pf-daily-header .pf-flow-controls {
+                margin:.65rem .75rem 0; padding:.6rem; background:#fff;
+                border:1px solid #ffe0cc; border-radius:1rem;
+                justify-content:flex-start !important;
+                box-shadow:0 6px 22px rgba(230,74,25,.08);
+            }
+            body.pf-daily-page .pf-daily-bottom button[type="submit"] { display:none !important; }
+            body.pf-daily-page table.mobile-card-table td.card-empty {
+                justify-content:flex-start; text-align:left !important;
+                color:#e64a19; font-weight:800; text-transform:uppercase; letter-spacing:.04em;
+            }
+            body.pf-daily-page table.mobile-card-table td input,
+            body.pf-daily-page table.mobile-card-table td select {
+                background:#fdeadd !important; border:1px solid #ffd8bd !important;
+                color:#e64a19 !important; font-weight:800; border-radius:.8rem;
+            }
+            body.pf-daily-page form .grid { grid-template-columns:1fr 1fr !important; }
+            body.pf-daily-page form .grid > * { min-width:0; }
+        }
+
     </style>
     <script>
         tailwind.config = {
@@ -303,8 +355,8 @@
         }
     </script>
 </head>
-@php $hideSidebar = trim($__env->yieldContent('hide_sidebar')) === '1'; $flowTitle = trim($__env->yieldContent('flow_title')); @endphp
-<body class="{{ $hideSidebar ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen lg:h-screen lg:overflow-hidden' }} flex bg-surface text-slate-800 antialiased">
+@php $hideSidebar = trim($__env->yieldContent('hide_sidebar')) === '1'; $flowTitle = trim($__env->yieldContent('flow_title')); $flowStep = trim($__env->yieldContent('flow_step')); $flowSubtitle = trim($__env->yieldContent('flow_subtitle')); $flowFormId = trim($__env->yieldContent('flow_form_id')); $flowSaveLabel = trim($__env->yieldContent('flow_save_label')) ?: 'Save'; @endphp
+<body class="{{ $flowStep ? 'pf-daily-page ' : '' }}{{ $hideSidebar ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen lg:h-screen lg:overflow-hidden' }} flex bg-surface text-slate-800 antialiased">
     {{-- Deep Navy Fixed Sidebar (hidden only on POS sale page) --}}
     @unless ($hideSidebar)
     <aside class="sidebar-scroll hidden lg:flex lg:flex-col w-[264px] lg:h-screen lg:overflow-y-auto bg-gradient-to-b from-navy-800 to-navy-900 text-white shrink-0 justify-between border-r border-navy-900/50">
@@ -508,8 +560,25 @@
     {{-- Main Column (Locked Header + Independent Scrollable Content) --}}
     <div class="flex-1 flex flex-col min-w-0 {{ $hideSidebar ? 'h-full overflow-hidden' : 'lg:h-screen lg:overflow-hidden' }}">
         {{-- Premium Top Header --}}
-        <header class="shrink-0 min-h-[68px] bg-white {{ $hideSidebar ? 'border-b-[3px] border-emerald-500' : 'border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03]' }} px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
-            <div class="flex items-center gap-3 min-w-0">
+        <header class="{{ $flowStep ? 'pf-daily-header ' : '' }}shrink-0 min-h-[68px] bg-white {{ $hideSidebar ? 'border-b-[3px] border-emerald-500' : 'border-b border-slate-200/80 shadow-sm shadow-navy-900/[0.03]' }} px-5 sm:px-7 py-2.5 flex items-center justify-between gap-4 z-30">
+            @if ($flowStep)
+            <div class="pf-daily-head lg:hidden">
+                <div class="pf-daily-brand">PETROFLOW</div>
+                <div class="pf-daily-title">{{ $flowTitle }}</div>
+                <div class="pf-daily-sub">{{ $flowSubtitle }}</div>
+                <span class="pf-daily-page-pill">PAGE {{ $flowStep }} / 3</span>
+                <div class="pf-daily-chips">
+                    <span class="pf-daily-chip {{ $flowStep === '1' ? 'pf-daily-chip-active' : '' }}">{{ $flowStep > 1 ? '✓ Nozzle' : '1. Nozzle' }}</span>
+                    <span class="pf-daily-chip {{ $flowStep === '2' ? 'pf-daily-chip-active' : '' }}">{{ $flowStep > 2 ? '✓ Cash Sale' : '2. Cash Sale' }}</span>
+                    <span class="pf-daily-chip {{ $flowStep === '3' ? 'pf-daily-chip-active' : '' }}">3. Cash Book</span>
+                </div>
+                <div class="pf-daily-actions">
+                    <a href="{{ route('dashboard') }}" class="pf-daily-cancel">Cancel</a>
+                    <button type="submit" form="{{ $flowFormId }}" class="pf-daily-save">{{ $flowSaveLabel }}</button>
+                </div>
+            </div>
+            @endif
+            <div class="pf-daily-desktop-only flex items-center gap-3 min-w-0">
                 @unless ($hideSidebar)
                 <button type="button" onclick="document.getElementById('mobileDrawer').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-surface border border-slate-200 text-navy-800 hover:bg-slate-100 shrink-0" aria-label="Menu">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -543,8 +612,8 @@
                 @endif
             </div>
 
-            @if ($hideSidebar)<div class="flex-1 min-w-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">@yield('flow_header')</div>@endif
-            <div class="flex items-center gap-3 shrink-0">
+            @if ($hideSidebar)<div class="pf-flow-controls flex-1 min-w-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">@yield('flow_header')</div>@endif
+            <div class="pf-daily-desktop-only flex items-center gap-3 shrink-0">
                 {{-- Multi-Pump Station Switcher OR Single Pump Badge --}}
                 @if (! $hideSidebar && ! auth()->user()->isSuperAdmin() && auth()->user()->tenant)
                     @php
