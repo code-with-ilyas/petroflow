@@ -13,29 +13,6 @@
 
     {{-- Mobile only DigiKhata KHATA tiles + TODAY cards (laptop purana dashboard) --}}
     <div class="lg:hidden">
-        {{-- Home Design 1: 4 top boxes (asal data) --}}
-        <div class="grid grid-cols-2 gap-3 sm:gap-4 mb-5">
-            <div class="rounded-[1.4rem] bg-[#101828] text-white p-4 shadow-lg">
-                <div class="text-xs font-bold text-orange-200">Welcome Back</div>
-                <div class="text-lg font-extrabold leading-tight mt-1">{{ $user->name }}</div>
-                <div class="text-[11px] text-stone-300 mt-1">{{ $activeStation?->name ?? $tenant->name }}</div>
-            </div>
-            <a href="{{ route('finance.index') }}" class="rounded-[1.4rem] bg-white p-4 shadow-lg border-t-8 border-[#ff6d00]">
-                <div class="text-xs font-bold text-slate-500">Cash in Hand</div>
-                <div class="text-lg font-extrabold text-stone-900 mt-1 tabular-nums">Rs. {{ number_format($cashInHand, 0) }}</div>
-                <div class="text-[11px] text-slate-500 mt-1">Aaj ka cash</div>
-            </a>
-            <a href="{{ route('nozzle-entry.index') }}" class="rounded-[1.4rem] bg-[#00b578] text-white p-4 shadow-lg">
-                <div class="text-xs font-bold">Aaj Ki Sale</div>
-                <div class="text-lg font-extrabold mt-1 tabular-nums">Rs. {{ number_format($todaySales, 0) }}</div>
-                <div class="text-[11px] text-emerald-50 mt-1">Fuel + Lubricant</div>
-            </a>
-            <a href="{{ route('customers.index') }}" class="rounded-[1.4rem] bg-[#2563eb] text-white p-4 shadow-lg">
-                <div class="text-xs font-bold">Baqaya (Udhar)</div>
-                <div class="text-lg font-extrabold mt-1 tabular-nums">Rs. {{ number_format($customerReceivables, 0) }}</div>
-                <div class="text-[11px] text-blue-100 mt-1">{{ $baqayaCustomersCount }} customers</div>
-            </a>
-        </div>
         <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-extrabold tracking-[0.18em] text-[#607d8b]">KHATA</h3>
             <a href="{{ route('reports.index') }}" class="text-sm font-extrabold text-[#ff4d00]">View Dashboard</a>
@@ -56,6 +33,30 @@
                 </a>
                 @endforeach
             </div>
+        </div>
+        {{-- 4 boxes Khata 6 boxes ke neeche (user 31Dec) --}}
+        {{-- Home Design 1: 4 top boxes (asal data) --}}
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 mt-5 mb-5">
+            <div class="rounded-[1.4rem] bg-[#101828] text-white p-4 shadow-lg">
+                <div class="text-xs font-bold text-orange-200">Welcome Back</div>
+                <div class="text-lg font-extrabold leading-tight mt-1">{{ $user->name }}</div>
+                <div class="text-[11px] text-stone-300 mt-1">{{ $activeStation?->name ?? $tenant->name }}</div>
+            </div>
+            <a href="{{ route('finance.index') }}" class="rounded-[1.4rem] bg-white p-4 shadow-lg border-t-8 border-[#ff6d00]">
+                <div class="text-xs font-bold text-slate-500">Cash in Hand</div>
+                <div class="text-lg font-extrabold text-stone-900 mt-1 tabular-nums">Rs. {{ number_format($cashInHand, 0) }}</div>
+                <div class="text-[11px] text-slate-500 mt-1">Aaj ka cash</div>
+            </a>
+            <a href="{{ route('nozzle-entry.index') }}" class="rounded-[1.4rem] bg-[#00b578] text-white p-4 shadow-lg">
+                <div class="text-xs font-bold">Aaj Ki Sale</div>
+                <div class="text-lg font-extrabold mt-1 tabular-nums">Rs. {{ number_format($todaySales, 0) }}</div>
+                <div class="text-[11px] text-emerald-50 mt-1">Fuel + Lubricant</div>
+            </a>
+            <a href="{{ route('customers.index') }}" class="rounded-[1.4rem] bg-[#2563eb] text-white p-4 shadow-lg">
+                <div class="text-xs font-bold">Baqaya (Udhar)</div>
+                <div class="text-lg font-extrabold mt-1 tabular-nums">Rs. {{ number_format($customerReceivables, 0) }}</div>
+                <div class="text-[11px] text-blue-100 mt-1">{{ $baqayaCustomersCount }} customers</div>
+            </a>
         </div>
         <h3 class="text-sm font-extrabold tracking-[0.18em] text-[#607d8b] mt-6 mb-3">TODAY</h3>
         <div class="grid grid-cols-2 gap-3 sm:gap-4">
@@ -83,6 +84,7 @@
             <div class="flex justify-between py-2.5 text-sm"><span>Kharchay</span><strong class="tabular-nums">Rs. {{ number_format($todayExpenses, 0) }}</strong></div>
         </div>
         {{-- Dashboard Design 1: date range + totals + chart --}}
+        <h3 class="text-sm font-extrabold tracking-[0.18em] text-[#607d8b] mt-8 mb-3">DASHBOARD</h3>
         <form method="GET" action="{{ route('dashboard') }}" class="mt-6">
             <div class="bg-white rounded-[1.75rem] border border-orange-100 shadow p-4 grid grid-cols-2 gap-3">
                 <div><label class="block text-xs font-bold text-slate-500 mb-1">From Date</label>
