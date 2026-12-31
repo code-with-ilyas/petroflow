@@ -58,6 +58,14 @@
                 <div class="text-[11px] text-blue-100 mt-1">{{ $baqayaCustomersCount }} customers</div>
             </a>
         </div>
+        {{-- Aaj Ka Hisaab: Dashboard se Home shift (user 31Dec), design mojooda --}}
+        <h3 class="text-sm font-extrabold tracking-[0.18em] text-[#607d8b] mb-3">TODAY</h3>
+        <div class="mb-4 rounded-[1.75rem] bg-[#101828] text-white p-5 shadow-lg">
+            <div class="text-xs font-extrabold tracking-[0.18em] text-[#ffb37a]">AAJ KA HISAAB</div>
+            <div class="flex justify-between py-2.5 border-b border-white/15 text-sm"><span>Fuel Sale</span><strong class="tabular-nums">Rs. {{ number_format($todayFuelSales, 0) }}</strong></div>
+            <div class="flex justify-between py-2.5 border-b border-white/15 text-sm"><span>Lubricant Sale</span><strong class="tabular-nums">Rs. {{ number_format($todayLubricantSales, 0) }}</strong></div>
+            <div class="flex justify-between py-2.5 text-sm"><span>Kharchay</span><strong class="tabular-nums">Rs. {{ number_format($todayExpenses, 0) }}</strong></div>
+        </div>
     </div>
 
     {{-- Laptop dashboard (mobile Home simple: sirf 6 links + 4 boxes) --}}
