@@ -88,6 +88,21 @@ class ReportController extends Controller
             ->latest()
             ->paginate(100, ['*'], 'audit_page')->withQueryString();
 
+        // Dashboard Design 1 (View Dashboard / Reports page, mobile): net + chart asal totals se.
+        $data['netProfit'] = $data['salesTotal'] - $data['purchasesTotal'] - $data['expensesTotal'];
+        $chartLabels = []; $chartSales = []; $chartPurchases = [];
+        $cursor = \Carbon\Carbon::parse($data['fromDate']); $end = \Carbon\Carbon::parse($data['toDate']);
+        if ($cursor->gt($end)) { [$cursor, $end] = [$end, $cursor]; }
+        $stepDays = max(1, (int) ceil(($cursor->diffInDays($end) + 1) / 14));
+        while ($cursor->lte($end)) {
+            $bucketEnd = $cursor->copy()->addDays($stepDays - 1); if ($bucketEnd->gt($end)) { $bucketEnd = $end->copy(); }
+            $chartLabels[] = $cursor->format('d M');
+            $chartSales[] = (float) $data['sales']->filter(fn ($sale) => $sale->sold_at && $sale->sold_at->betweenIncluded($cursor->copy()->startOfDay(), $bucketEnd->copy()->endOfDay()))->sum('total_amount');
+            $chartPurchases[] = (float) $data['purchases']->filter(fn ($purchase) => $purchase->purchased_at && $purchase->purchased_at->betweenIncluded($cursor->copy()->startOfDay(), $bucketEnd->copy()->endOfDay()))->sum('total_amount');
+            $cursor = $bucketEnd->addDay();
+        }
+        $data['chartLabels'] = $chartLabels; $data['chartSales'] = $chartSales; $data['chartPurchases'] = $chartPurchases;
+
         return view('reports.index', $data);
     }
 
