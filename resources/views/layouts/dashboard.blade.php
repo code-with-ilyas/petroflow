@@ -261,6 +261,19 @@
                 padding:.85rem .5rem !important; text-decoration:none;
                 box-shadow:0 10px 24px rgba(242,78,0,.28);
             }
+
+            /* Mobile More page: Design 1 Classic Orange Pro picture */
+            .pf-more-page { background:#fff3e8; }
+            .pf-more-head { display:flex; align-items:center; gap:.8rem; background:#fff; border-radius:999px; padding:.55rem .7rem .55rem 1.1rem; box-shadow:0 8px 24px rgba(242,78,0,.10); }
+            .pf-more-head h2 { flex:1; font-size:1.25rem; font-weight:800; color:#1a1a1a; margin:0; }
+            .pf-more-close { background:none; border:0; font-size:1.3rem; font-weight:800; color:#1a1a1a; cursor:pointer; padding:0; min-height:0; }
+            .pf-more-p { width:2.6rem; height:2.6rem; flex:none; border-radius:999px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#ff8a00,#f24e00); color:#fff; font-size:1.15rem; font-weight:800; }
+            .pf-more-sub { color:#8d7b72; font-weight:700; margin:1rem .2rem .4rem; }
+            .pf-more-group { color:#f24e00; font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; margin:1.1rem .2rem .55rem; }
+            .pf-more-grid { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; }
+            .pf-more-link { display:flex; align-items:center; gap:.55rem; background:#fff; border-radius:999px; padding:.45rem .8rem .45rem .45rem; color:#1a1a1a !important; font-size:.82rem; font-weight:800; text-decoration:none; box-shadow:0 4px 14px rgba(26,26,26,.05); min-height:2.9rem; box-sizing:border-box; }
+            .pf-more-link span:last-child { line-height:1.15; }
+            .pf-more-letter { width:2rem; height:2rem; flex:none; border-radius:999px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:.9rem; font-weight:800; }
             .pf-form-actions { grid-column:span 2; display:flex; gap:.7rem; margin:0 0 .2rem; position:sticky; top:.5rem; z-index:30; }
             .pf-form-cancel {
                 flex:0 0 32%; display:flex; align-items:center; justify-content:center;
@@ -725,72 +738,53 @@
         </div>
     @endif
 
-    {{-- Mobile Slide-Over Sidebar --}}
+    {{-- Mobile More page: Design 1 Classic Orange Pro picture, sirf ye page --}}
     @unless ($hideSidebar)
-    <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden">
-        <div class="fixed inset-0 bg-navy-900/60 backdrop-blur-sm" onclick="document.getElementById('mobileDrawer').classList.add('hidden')"></div>
-        <div class="sidebar-scroll relative w-72 max-w-[85vw] h-full bg-navy-800 text-white p-4 overflow-y-auto shadow-2xl flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
-                    @include('partials.logo', ['light' => true])
-                    <button type="button" onclick="document.getElementById('mobileDrawer').classList.add('hidden')" class="p-1.5 rounded-lg bg-white/10 text-white text-xs font-bold">✕</button>
-                </div>
-                <nav class="space-y-1 text-xs font-semibold">
-                    <a href="{{ route('home') }}" class="block px-3 py-2 rounded-xl text-slate-300 hover:bg-white/10">Home Page</a>
-                    @if (auth()->user()->isSuperAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Super Admin</a>
-                        <a href="{{ route('admin.tenants.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Clients &amp; Subscriptions</a>
-                        <a href="{{ route('admin.settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Home Page Settings</a>
-                        <a href="{{ route('admin.themes.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Theme &amp; Colors</a>
-                    @else
-                        <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Dashboard</a>
-                        @can('stock.view')
-                            <a href="{{ route('products.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Products &amp; Prices</a>
-                            <a href="{{ route('tanks.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Tanks &amp; Dip Stock</a>
-                            <a href="{{ route('stock-ledger.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Stock Ledger</a>
-                        @endcan
-                        @can('sales.view')
-                            <a href="{{ route('nozzle-entry.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Daily Entry</a>
-                            <a href="{{ route('daily-entries-record.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Daily Entries Record</a>
-                            <a href="{{ route('cash-book-entry-names.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash Book Entry Names</a>
-                            @if (auth()->user()->tenant?->hasFuelType('cng'))<a href="{{ route('meters.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Meters &amp; CNG</a>@endif
-                            <a href="{{ route('trips.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Driver Trips</a>
-                            <a href="{{ route('drivers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Drivers</a>
-                        @endcan
-                        @can('purchases.view')
-                            <a href="{{ route('purchases.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Purchases &amp; Suppliers</a>
-                        @endcan
-                        @can('sales.view')
-                            <a href="{{ route('customers.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Customer Credit</a>
-                        @endcan
-                        @can('expenses.view')
-                            <a href="{{ route('finance.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Cash &amp; Bank Accounts</a>
-                            <a href="{{ route('expenses.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Expenses</a>
-                        @endcan
-                        @can('daily_closing.view')
-                            <a href="{{ route('closings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Shifts &amp; Daily Closing</a>
-                        @endcan
-                        @can('employees.view')
-                            <a href="{{ route('employees.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Employees &amp; Roles</a>
-                        @endcan
-                        @can('accounting.view')
-                            <a href="{{ route('accounting.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Double-Entry Accounting</a>
-                            <a href="{{ route('accounting.profit-loss') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Profit &amp; Loss</a>
-                            <a href="{{ route('accounting.balance-sheet') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Balance Sheet</a>
-                        @endcan
-                        @can('reports.view')
-                            <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Reports &amp; Export</a>
-                            <a href="{{ route('reports.stock') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Month-End Stock Report</a>
-                        @endcan
-                        @can('audit.view')
-                            <a href="{{ route('audit.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Audit Trail</a>
-                        @endcan
-                        @can('settings.manage')
-                            <a href="{{ route('site-settings.index') }}" class="block px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10">Site Settings</a>
-                        @endcan
-                    @endif
-                </nav>
+    <div id="mobileDrawer" class="hidden fixed inset-0 z-50 lg:hidden pf-more-page overflow-y-auto">
+        <div class="p-4 pb-32 max-w-xl mx-auto">
+            <div class="pf-more-head">
+                <button type="button" class="pf-more-close" onclick="document.getElementById('mobileDrawer').classList.add('hidden')" aria-label="Close">&#9776;</button>
+                <h2>More</h2>
+                <span class="pf-more-p">{{ strtoupper(substr($softwareName ?? 'P', 0, 1)) }}</span>
             </div>
+            <p class="pf-more-sub">Saare links, groups mein</p>
+            @if (auth()->user()->isSuperAdmin())
+                <p class="pf-more-group">Super Admin</p>
+                <div class="pf-more-grid">
+                    <a href="{{ route('admin.dashboard') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#f24e00">S</span><span>Super Admin</span></a><a href="{{ route('admin.tenants.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#d81b60">C</span><span>Clients &amp; Subscriptions</span></a><a href="{{ route('admin.settings.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#00897b">H</span><span>Home Page Settings</span></a><a href="{{ route('admin.themes.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#fb8c00">T</span><span>Theme &amp; Colors</span></a><a href="{{ route('backup.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#5e35b1">B</span><span>Backup</span></a><a href="{{ route('home') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#1e88e5">H</span><span>Home Page</span></a>
+                </div>
+            @else
+                <p class="pf-more-group">Roz ka Kaam</p>
+                <div class="pf-more-grid">
+                    <a href="{{ route('dashboard') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#f24e00">D</span><span>Dashboard</span></a>
+                    @can('sales.view')
+                    <a href="{{ route('daily-entries-record.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#f24e00">D</span><span>Daily Record</span></a><a href="{{ route('cash-book-entry-names.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#d81b60">E</span><span>Entry Names</span></a>
+                    @if (auth()->user()->tenant?->hasFuelType('cng'))<a href="{{ route('meters.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#00897b">M</span><span>Meters &amp; CNG</span></a>@endif
+                    <a href="{{ route('trips.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#fb8c00">T</span><span>Driver Trips</span></a><a href="{{ route('drivers.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#5e35b1">D</span><span>Drivers</span></a>
+                    @endcan
+                    @can('daily_closing.view')<a href="{{ route('closings.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#1e88e5">S</span><span>Shifts &amp; Closing</span></a>@endcan
+                </div>
+                <p class="pf-more-group">Khata &amp; Paisay</p>
+                <div class="pf-more-grid">
+                    @can('sales.view')<a href="{{ route('customers.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#f24e00">C</span><span>Cust. Credit</span></a>@endcan
+                    @can('purchases.view')<a href="{{ route('purchases.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#d81b60">P</span><span>Purchases</span></a>@endcan
+                    @can('expenses.view')<a href="{{ route('finance.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#00897b">C</span><span>Cash &amp; Bank</span></a><a href="{{ route('expenses.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#fb8c00">E</span><span>Expenses</span></a>@endcan
+                </div>
+                <p class="pf-more-group">Stock</p>
+                <div class="pf-more-grid">
+                    @can('stock.view')<a href="{{ route('products.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#f24e00">P</span><span>Products</span></a><a href="{{ route('tanks.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#d81b60">T</span><span>Tanks &amp; Dip</span></a><a href="{{ route('stock-ledger.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#00897b">S</span><span>Stock Ledger</span></a>@endcan
+                </div>
+                <p class="pf-more-group">Reports &amp; Settings</p>
+                <div class="pf-more-grid">
+                    @can('reports.view')<a href="{{ route('reports.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#f24e00">R</span><span>Reports</span></a><a href="{{ route('reports.stock') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#1e88e5">S</span><span>Stock Report</span></a>@endcan
+                    @can('accounting.view')<a href="{{ route('accounting.profit-loss') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#d81b60">P</span><span>Profit &amp; Loss</span></a><a href="{{ route('accounting.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#5e35b1">A</span><span>Accounting</span></a><a href="{{ route('accounting.balance-sheet') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#00897b">B</span><span>Balance Sheet</span></a>@endcan
+                    @can('settings.manage')<a href="{{ route('site-settings.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#00897b">S</span><span>Settings</span></a>@endcan
+                    @can('employees.view')<a href="{{ route('employees.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#fb8c00">E</span><span>Employees</span></a>@endcan
+                    @can('audit.view')<a href="{{ route('audit.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#5e35b1">A</span><span>Audit Trail</span></a>@endcan
+                    @can('backup.manage')<a href="{{ route('backup.index') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#5e35b1">B</span><span>Backup</span></a>@endcan
+                    <a href="{{ route('home') }}" class="pf-more-link"><span class="pf-more-letter" style="background:#1e88e5">H</span><span>Home Page</span></a>
+                </div>
+            @endif
         </div>
     </div>
     @endunless
@@ -1225,7 +1219,7 @@
     <nav class="lg:hidden fixed bottom-3 left-3 right-3 z-40 bg-white rounded-[1.75rem] shadow-[0_10px_35px_rgba(0,0,0,0.16)] border border-orange-100 px-2 pt-2 pb-1.5 grid grid-cols-5 items-end text-center">
         <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 text-[11px] font-bold {{ request()->routeIs('dashboard') ? 'text-[#ff4d00]' : 'text-stone-500' }}"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>Home</a>
         <a href="{{ route('customers.index') }}" class="flex flex-col items-center gap-0.5 text-[11px] font-bold {{ request()->routeIs('customers.*') ? 'text-[#ff4d00]' : 'text-stone-500' }}"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6z"/></svg>Khata</a>
-        <a href="{{ route('nozzle-entry.index') }}" class="flex flex-col items-center gap-0.5 text-[11px] font-extrabold text-[#ff4d00]"><span class="-mt-9 w-14 h-14 rounded-full bg-gradient-to-br from-[#ff7a00] to-[#e63e00] text-white text-3xl leading-[3.4rem] shadow-lg shadow-orange-500/40 border-4 border-[#fff8f2]">+</span>Daily</a>
+        <a href="{{ route('nozzle-entry.index') }}" class="flex flex-col items-center text-[11px] font-extrabold text-[#ff4d00]" aria-label="Daily Entry"><span class="-mt-9 w-16 h-16 rounded-full bg-gradient-to-br from-[#ff7a00] to-[#e63e00] text-white text-[11px] leading-tight font-extrabold flex items-center justify-center text-center px-1 shadow-lg shadow-orange-500/40 border-4 border-[#fff8f2]">Daily Entry</span></a>
         <a href="{{ route('tanks.index') }}" class="flex flex-col items-center gap-0.5 text-[11px] font-bold {{ request()->routeIs('tanks.*') ? 'text-[#ff4d00]' : 'text-stone-500' }}"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/></svg>Stock</a>
         <button type="button" onclick="document.getElementById('mobileDrawer').classList.remove('hidden')" class="flex flex-col items-center gap-0.5 text-[11px] font-bold text-stone-500"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>More</button>
     </nav>
