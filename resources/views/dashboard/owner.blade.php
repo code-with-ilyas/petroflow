@@ -23,7 +23,7 @@
                     ['Daily Entry','nozzle-entry.index','#ff4d00','M6 3h7v18H6zM13 7l5 4v7a2 2 0 0 0 4 0V9l-4-4'],
                     ['Khata','customers.index','#ff6d00','M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z'],
                     ['Stock','tanks.index','#e64a19','M12 2l9 5v10l-9 5-9-5V7z'],
-                    ['Cash Book','cash-book.index','#fb8c00','M4 6h16v12H4zM12 15a3 3 0 1 0-3-3 3 3 0 0 0 3 3z'],
+                    ['Daily Record','daily-entries-record.index','#fb8c00','M4 6h16v12H4zM12 15a3 3 0 1 0-3-3 3 3 0 0 0 3 3z'],
                     ['Expenses','expenses.index','#d84315','M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6'],
                     ['Reports','reports.index','#f4511e','M4 20V10h4v10zM10 20V4h4v16zM16 20v-7h4v7z'],
                 ] as [$label,$route,$color,$path])
@@ -58,33 +58,10 @@
                 <div class="text-[11px] text-blue-100 mt-1">{{ $baqayaCustomersCount }} customers</div>
             </a>
         </div>
-        <h3 class="text-sm font-extrabold tracking-[0.18em] text-[#607d8b] mt-6 mb-3">TODAY</h3>
-        <div class="grid grid-cols-2 gap-3 sm:gap-4">
-            <a href="{{ route('nozzle-entry.index') }}" class="rounded-[1.75rem] bg-[#212121] text-white p-5 sm:p-6 shadow-lg hover:-translate-y-0.5 transition-transform">
-                <div class="text-3xl mb-6">⛽</div>
-                <div class="text-xl sm:text-2xl font-extrabold">Daily Sale</div>
-                <div class="text-xs sm:text-sm text-stone-300 mt-1">Nozzle closing se shuru karein</div>
-                <div class="text-sm font-extrabold text-[#ffb300] mt-3 tabular-nums">Rs. {{ number_format($todaySales, 0) }}</div>
-            </a>
-            <a href="{{ route('customers.index') }}" class="rounded-[1.75rem] bg-gradient-to-br from-[#ff7a00] to-[#e63e00] text-white p-5 sm:p-6 shadow-lg shadow-orange-500/30 hover:-translate-y-0.5 transition-transform">
-                <svg class="w-10 h-10 mb-4" fill="white" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6z"/></svg>
-                <div class="text-xl sm:text-2xl font-extrabold">Baqaya</div>
-                <div class="text-xs sm:text-sm text-orange-100 mt-1">Customer khata<br>WhatsApp reminder</div>
-            </a>
-        </div>
-        <a href="{{ route('finance.index') }}" class="mt-3 sm:mt-4 flex items-center justify-between rounded-3xl bg-white border-2 border-orange-300 shadow-[0_6px_20px_rgba(255,77,0,0.14)] px-5 py-4">
-            <span class="text-sm font-extrabold tracking-wide text-stone-800">CASH IN HAND</span>
-            <span class="text-lg font-extrabold text-[#ff4d00] tabular-nums">Rs {{ number_format($cashInHand, 0) }}</span>
-        </a>
-        {{-- Aaj Ka Hisaab dark box (asal aaj ka data) --}}
-        <div class="mt-4 rounded-[1.75rem] bg-[#101828] text-white p-5 shadow-lg">
-            <div class="text-xs font-extrabold tracking-[0.18em] text-[#ffb37a]">AAJ KA HISAAB</div>
-            <div class="flex justify-between py-2.5 border-b border-white/15 text-sm"><span>Fuel Sale</span><strong class="tabular-nums">Rs. {{ number_format($todayFuelSales, 0) }}</strong></div>
-            <div class="flex justify-between py-2.5 border-b border-white/15 text-sm"><span>Lubricant Sale</span><strong class="tabular-nums">Rs. {{ number_format($todayLubricantSales, 0) }}</strong></div>
-            <div class="flex justify-between py-2.5 text-sm"><span>Kharchay</span><strong class="tabular-nums">Rs. {{ number_format($todayExpenses, 0) }}</strong></div>
-        </div>
     </div>
 
+    {{-- Laptop dashboard (mobile Home simple: sirf 6 links + 4 boxes) --}}
+    <div class="hidden lg:contents">
     {{-- Executive Greeting + Live Clock Banner --}}
     <div class="rounded-2xl bg-gradient-to-r from-navy-900 via-navy-800 to-navy-700 text-white p-5 sm:p-6 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="space-y-1.5">
@@ -391,6 +368,7 @@
         </div>
     @endif
 
+    </div>
     <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
     <script>
         (function updateDashboardClock() {
