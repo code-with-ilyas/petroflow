@@ -12,12 +12,11 @@ class HomeTopBoxesDashboardDesignTest extends TestCase
         $bell = file_get_contents(resource_path('views/partials/notification-bell.blade.php'));
         $controller = file_get_contents(app_path('Http/Controllers/DashboardController.php'));
 
-        foreach (['Welcome Back', 'Cash in Hand', 'Aaj Ki Sale', 'Baqaya (Udhar)', 'AAJ KA HISAAB',
-            'Fuel Sale', 'Lubricant Sale', 'Kharchay'] as $text) {
+        foreach (['Welcome Back', 'Cash in Hand', 'Aaj Ki Sale', 'Baqaya (Udhar)', 'Daily Record'] as $text) {
             $this->assertStringContainsString($text, $owner);
         }
         // Asal data variables, sample amounts nahi
-        foreach (['$cashInHand', '$todaySales', '$customerReceivables', '$todayFuelSales'] as $var) {
+        foreach (['$cashInHand', '$todaySales', '$customerReceivables'] as $var) {
             $this->assertStringContainsString($var, $owner);
         }
         $this->assertStringContainsString('baqayaCustomersCount', $controller);
@@ -27,7 +26,10 @@ class HomeTopBoxesDashboardDesignTest extends TestCase
         $this->assertStringContainsString('Close notifications', $bell);
         // Baki cheezein waisi hi
         $this->assertStringContainsString('KHATA', $owner);
-        $this->assertStringContainsString('CASH IN HAND', $owner);
+        // Home simple: TODAY/Aaj Hisaab duplicate dashboard Home par nahi
+        $this->assertStringNotContainsString('AAJ KA HISAAB', $owner);
+        $this->assertStringNotContainsString('>TODAY</h3>', $owner);
+        $this->assertStringContainsString('hidden lg:contents', $owner);
     }
 
     public function test_boxes_below_khata_dashboard_heading_and_site_settings_design1(): void
@@ -42,7 +44,9 @@ class HomeTopBoxesDashboardDesignTest extends TestCase
         $reports = file_get_contents(resource_path('views/reports/index.blade.php'));
         foreach (['>DASHBOARD</h3>', 'From Date', 'To Date', 'Apply / Dekhen', 'Cancel',
             'Total Sale', 'Total Purchase', 'Total Expenses', 'Net Profit',
-            'Sale vs Purchase', 'salePurchaseChart', '$salesTotal', '$purchasesTotal',
+            'Sale vs Purchase', 'salePurchaseChart', 'TODAY', 'AAJ KA HISAAB', 'Fuel Sale',
+            'Lubricant Sale', 'Kharchay', '$todayFuelSales', '$todayLubricantSales', '$todayExpenses',
+            '$salesTotal', '$purchasesTotal',
             '$expensesTotal', '$netProfit', 'Export PDF', 'Month-End Stock Report'] as $text) {
             $this->assertStringContainsString($text, $reports);
         }
